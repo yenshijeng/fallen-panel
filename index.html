@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>fallen-panel M1-2 引擎試玩</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="row1">
+      <span id="lvl">Lv 1</span>
+      <span id="area">荒原</span>
+      <span id="gold">💰 0</span>
+    </div>
+    <div class="bar hp"><div id="hpFill" class="fill"></div><span id="hpText"></span></div>
+    <div class="bar mp"><div id="mpFill" class="fill"></div><span id="mpText"></span></div>
+    <div class="bar xp"><div id="xpFill" class="fill"></div></div>
+  </header>
+
+  <div id="tbar" class="invis"><span id="tName"></span><div class="bar t"><div id="tFill" class="fill"></div></div></div>
+
+  <div id="stage">
+    <div id="view"><div id="world"><div id="tiles"></div><div id="ents"></div></div></div>
+    <canvas id="mini"></canvas>
+  </div>
+
+  <div id="log"></div>
+
+  <div id="hotbar">
+    <div id="skills"></div>
+    <div id="belt"></div>
+  </div>
+
+  <div id="controls">
+    <div id="dpad"></div>
+    <div id="actions">
+      <button id="btnPick">拾取</button>
+      <button id="btnStairs">樓梯</button>
+      <button id="btnBag">背包</button>
+    </div>
+  </div>
+
+  <footer>
+    <span id="seed"></span>
+    <button id="btnNew" class="ghost">重新開始</button>
+  </footer>
+</div>
+
+<div id="bagModal" class="modal hidden">
+  <div class="sheet">
+    <div class="sheet-head"><b>角色與背包</b><button id="btnClose">關閉</button></div>
+    <div id="stats"></div>
+    <h3>裝備</h3>
+    <div id="equip"></div>
+    <h3>背包 <span id="bagCount"></span></h3>
+    <div id="bag"></div>
+  </div>
+</div>
+
+<div id="deathModal" class="modal hidden">
+  <div class="sheet death">
+    <div class="dead-title">你倒下了</div>
+    <p>你會在荒原的起點醒來，並遺失一成金幣。</p>
+    <button id="btnRespawn">復活</button>
+  </div>
+</div>
+
+<script src="js/rng.js"></script>
+<script src="js/data.js"></script>
+<script src="js/mapgen.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
