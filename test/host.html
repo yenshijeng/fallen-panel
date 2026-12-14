@@ -1,0 +1,25 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>假 LunaTalk 聊天頁</title>
+<style>body{font:14px sans-serif;margin:0}#chat{padding:10px;height:70vh;overflow:auto}.message-item{border:1px solid #ccc;margin:4px;padding:4px}.is-user{background:#eef}</style></head>
+<body>
+<div id="chat">
+  <div class="message-item is-ai"><div class="message-bubble"><p class="hc-p">你從灰燼裡醒來。踏上灰燼之路吧。</p></div></div>
+</div>
+<textarea class="uni-textarea-textarea"></textarea><button data-lt="send">送出</button>
+<script>
+/* 假的 luna API：送出後 0.8 秒回一則 AI 訊息 */
+var cbs={},bs=null,nrep=0;
+window.luna={beforeSend:function(f){bs=f},on:function(n,f){(cbs[n]=cbs[n]||[]).push(f)}};
+window.SENT=[];
+document.querySelector('[data-lt="send"]').onclick=function(){
+  var ta=document.querySelector('textarea'),t=ta.value;if(!t)return;
+  if(bs)t=bs(t);window.SENT.push(t);ta.value='';
+  var u=document.createElement('div');u.className='message-item is-user';u.innerHTML='<div class="message-bubble"></div>';u.firstChild.textContent=t.replace(/\[\[FP\]\][\s\S]*?\[\[\/FP\]\]/,'🕯️ 已附遊戲狀態').replace(/（以上是面板狀態[\s\S]*?）/,'');document.getElementById('chat').appendChild(u);
+  setTimeout(function(){
+    var a=document.createElement('div');a.className='message-item is-ai';
+    a.innerHTML='<div class="message-bubble"><p class="hc-st">灰燼哨站｜黃昏</p><p class="hc-p">篝火噼啪作響（第'+(++nrep)+'次回覆）。</p><p class="hc-d">【伊蘿絲】「你回來了。」</p><hc-btn send="坐到她身邊">1. 坐到她身邊</hc-btn><hc-btn send="問她妹妹的事">2. 問她妹妹的事</hc-btn></div>';
+    document.getElementById('chat').appendChild(a);
+    (cbs['message:done']||[]).forEach(function(f){f()});
+  },800);
+};
+</script>
+</body></html>

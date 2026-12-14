@@ -1,0 +1,90 @@
+/* fallen-panel 與 LunaTalk 的橋接（面板端）v1.0
+ * 面板放在 LunaTalk 頁面的 iframe 裡（由 loader/loader.js 建立），用 postMessage 溝通。
+ * AI 只負責演出（不改數值）：面板把「劇情節點」和狀態快照送進聊天，AI 的回覆由載入器讀回來，在面板的劇情頁顯示。
+ * 面板 → 宿主：hello、fill(text,send)、arm(obj,tail)、min
+ * 宿主 → 面板：hist(items,busy)、busy(on)、fillres(s)、consumed
+ * 直接開網頁（沒有宿主）時 Bridge.on 為 false，劇情功能整個隱藏。 */
+(function () {
+  const FP = window.FP;
+  const OPN = '[[' + 'FP]]', CLS = '[[' + '/FP]]';
+  const TAIL = '（以上是面板狀態。請照這些已發生的事演出：純演出，不寫數值、獎勵、物品；不替主角做決定；交談時由那位角色回應主角。）';
+  const B = FP.Bridge = {
+    on: window.parent !== window,
+    ready: false, busy: false, items: [], note: '',
+    onChange: null
+  };
+  function post(m) { try { window.parent.postMessage(Object.assign({ lt: 1, fp: 1 }, m), '*'); } catch (e) {} }
+  function changed() { if (B.onChange) B.onChange(); }
+
+  // 劇情節點 → 給 AI 看的一行字
+  B.beatLine = function (b) {
+    switch (b.k) {
+      case 'area': return `【劇情】第一次踏入${b.area}。`;
+      case 'event': return b.choice ? `【抉擇】${b.title}：選擇「${b.pick}」。` : `【劇情】${b.title}（${b.area}）。`;
+      case 'boss': return `【劇情】${b.name}倒下了（${b.area}）。`;
+      case 'death': return `【劇情】在${b.area}倒下${b.by ? '（' + b.by + '）' : ''}，醒來時回到了營地。`;
+      case 'corr': return `【劇情】腐化加深：${b.from}→${b.to}。`;
+      case 'chend': return `【章末】第 ${b.ch} 章結束。`;
+      default: return '';
+    }
+  };
+  B.beatShort = function (b) {
+    switch (b.k) {
+      case 'area': return '踏入' + b.area;
+      case 'event': return (b.choice ? '抉擇：' : '') + b.title.replace(/^抉擇.　/, '');
+      case 'boss': return b.name + '倒下';
+      case 'death': return '倒下';
+      case 'corr': return '腐化：' + b.to;
+      case 'chend': return '章末';
+      default: return '';
+    }
+  };
+  // 組成要送出的訊息：可見的文字＋藏起來的狀態區塊（版面規則會把區塊換成「🕯️ 已附遊戲狀態」）
+  B.compose = function (o) {
+    const E = FP.E, beats = E.beats();
+    const lines = beats.map(B.beatLine).filter(Boolean);
+    if (o.npc) lines.push(`【交談：${o.npc.name}】${o.text ? o.text : '（走過去搭話）'}`);
+    else if (o.text) lines.push(o.text);
+    const snap = Object.assign(E.snapshot(), { beats });
+    if (o.npc) snap.npc = { name: o.npc.name, title: o.npc.title || '', line: o.npc.line || '' };
+    return { text: lines.join('\n') + '\n\n' + OPN + JSON.stringify(snap) + CLS + TAIL, n: beats.length };
+  };
+  // 送出：填入聊天輸入框並按送出（由載入器代按）
+  B.send = function (o) {
+    if (!B.on) return false;
+    if (B.busy) { B.note = 'AI 還在回覆，等它寫完再送。'; changed(); return false; }
+    const c = B.compose(o || {});
+    if (!c.text.trim()) return false;
+    post({ t: 'fill', text: c.text, send: true, keep: true });
+    FP.E.clearBeats(c.n);
+    B.busy = true; B.note = '已送出，AI 回覆中…';
+    changed();
+    return true;
+  };
+  // 平常就把狀態交給載入器：玩家在原生聊天自己打字時，載入器會在送出前附上
+  let armSig = '';
+  B.arm = function () {
+    if (!B.on || !B.ready) return;
+    const snap = Object.assign(FP.E.snapshot(), { beats: FP.E.beats() });
+    const sig = JSON.stringify(snap);
+    if (sig === armSig) return;
+    armSig = sig;
+    post({ t: 'arm', obj: snap, tail: TAIL, lines: FP.E.beats().map(B.beatLine).filter(Boolean) });
+  };
+  B.min = () => post({ t: 'min' });
+
+  window.addEventListener('message', e => {
+    const d = e.data;
+    if (!d || d.lt !== 1 || e.source !== window.parent) return;
+    if (d.t === 'hist') { B.items = d.items || []; if (typeof d.busy === 'boolean') B.busy = d.busy; if (!B.busy && /回覆中/.test(B.note)) B.note = ''; changed(); }
+    else if (d.t === 'busy') { B.busy = !!d.on; if (!B.busy && /回覆中/.test(B.note)) B.note = ''; changed(); }
+    else if (d.t === 'fillres') { if (d.s && d.s !== '已送出') { B.note = d.s; B.busy = false; } changed(); }
+    else if (d.t === 'consumed') { FP.E.clearBeats(); armSig = ''; changed(); }
+  });
+  B.start = function () {
+    if (!B.on) return;
+    B.ready = true;
+    post({ t: 'hello', ver: '1.0' });
+    setInterval(B.arm, 1500);
+  };
+})();

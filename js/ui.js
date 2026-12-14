@@ -1,21 +1,24 @@
-// fallen-panel M1-2 — 畫面與操作（移動動畫、點擊操作）
+// fallen-panel M2 — 畫面與操作（職業、技能樹、技能特效、存檔）
 (function () {
   const FP = window.FP, D = FP.DATA, T = D.TILE, E = FP.E;
   const $ = id => document.getElementById(id);
-  const P_MS = 130, M_MS = 170;           // 玩家、怪物一步的動畫時間
-  let VIEW = 11, HALF = 5, CS = 40;       // 視窗格數、格子像素
+  const P_MS = 130, M_MS = 170;
+  let VIEW = 11, HALF = 5, CS = 40;
   let tiles = [], tileCache = [], curLevel = null;
-  const sprites = new Map();              // uid → div
-  let busy = false, queued = null, walk = null, lastLogSeq = -1, mini, miniCtx;
+  const sprites = new Map();
+  let busy = false, queued = null, walk = null, lastLogSeq = -1, mini, miniCtx, store = null;
+  const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  const DIR8 = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+  const BELT_KEYS = ['Q', 'W', 'E', 'R'];
 
-  // ---------- 版面尺寸 ----------
+  // ---------- 版面 ----------
   function layout() {
     VIEW = window.innerWidth < 480 ? 9 : 11;
     HALF = (VIEW - 1) >> 1;
     CS = Math.floor(Math.min(43, (Math.min(window.innerWidth, 520) - 20) / VIEW));
     document.documentElement.style.setProperty('--cs', CS + 'px');
     document.documentElement.style.setProperty('--view', VIEW);
-    curLevel = null;   // 強制重建
+    curLevel = null;
   }
 
   function build() {
@@ -30,14 +33,12 @@
       pad.appendChild(b);
     });
     const sk = $('skills'); sk.innerHTML = '';
-    D.SKILLS.forEach((s, i) => {
+    for (let i = 0; i < D.HOTBAR; i++) {
       const b = document.createElement('button');
       b.className = 'skill'; b.id = 'sk' + i;
-      b.innerHTML = `<span class="ico">${s.ch}</span><span class="nm">${s.name}</span><span class="mp">${s.mp}</span><span class="key">${i + 1}</span>`;
-      b.title = s.desc;
-      b.onclick = () => { stopWalk(); act(() => E.skill(i)); };
+      b.onclick = () => { stopWalk(); const id = E.state().p.hotbar[i]; if (id) act(() => E.skill(id)); else openSkills(); };
       sk.appendChild(b);
-    });
+    }
     const belt = $('belt'); belt.innerHTML = '';
     for (let i = 0; i < 4; i++) {
       const b = document.createElement('button');
@@ -48,39 +49,98 @@
     $('btnPick').onclick = () => act(E.pickup);
     $('btnStairs').onclick = () => act(E.useStairs);
     $('btnBag').onclick = openBag;
-    $('btnClose').onclick = () => $('bagModal').classList.add('hidden');
+    $('btnSkills').onclick = openSkills;
+    $('btnShrineYes').onclick = () => { $('shrineModal').classList.add('hidden'); E.acceptShrine(); render(); };
+    $('btnShrineNo').onclick = () => { $('shrineModal').classList.add('hidden'); render(); };
+    $('btnEventLater').onclick = () => { $('eventModal').classList.add('hidden'); render(); };
+    // 劇情（只在 LunaTalk 裡顯示）
+    $('embedBar').classList.toggle('hidden', !FP.Bridge.on);
+    $('btnStory').onclick = () => openStory(null);
+    $('btnChat').onclick = () => FP.Bridge.min();
+    $('btnStoryClose').onclick = closeStory;
+    $('btnStorySend').onclick = storySend;
+    $('storyIn').addEventListener('input', () => renderStory(true));
+    $('storyIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); storySend(); } });
+    $('btnTalkAI').onclick = () => { const n = talkNpc; closeTown(); openStory(n); };
+    FP.Bridge.onChange = () => renderStory();
+    $('btnTown').onclick = () => { stopWalk(); if (E.useTownPortal()) render(); else render(); };
+    $('btnLeaveTown').onclick = closeTown;
+    document.querySelectorAll('#townTabs button').forEach(b => b.onclick = () => { townTab = b.dataset.tab; renderTown(); });
+    document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { $(b.dataset.close).classList.add('hidden'); render(); });
     $('btnRespawn').onclick = () => act(E.respawn);
-    $('btnNew').onclick = () => { if (confirmNew()) start(Date.now()); };
+    $('btnNew').onclick = () => { if (twoStep($('btnNew'), '重新開始')) openClassSelect(); };
+    $('btnDebug').onclick = () => { E.debugLevels(5); render(); };
+    $('btnDebug').classList.toggle('hidden', !FP.CONFIG.debug.levelUp);
     $('view').addEventListener('click', onTap);
   }
 
-  function confirmNew() {
-    const b = $('btnNew');
-    if (b.dataset.armed) { delete b.dataset.armed; b.textContent = '重新開始'; return true; }
+  // 二次確認（不用 confirm()）
+  function twoStep(b, label) {
+    if (b.dataset.armed) { delete b.dataset.armed; b.textContent = label; return true; }
     b.dataset.armed = '1'; b.textContent = '再按一次確認';
-    setTimeout(() => { delete b.dataset.armed; b.textContent = '重新開始'; }, 2500);
+    setTimeout(() => { if (b.dataset.armed) { delete b.dataset.armed; b.textContent = label; } }, 2500);
     return false;
   }
 
   // ---------- 行動與兩段動畫 ----------
-  // 1. 玩家動作 → 畫面播放玩家移動／攻擊
-  // 2. 停頓後執行怪物回合 → 播放怪物移動／攻擊
+  let shrineShownAt = '';
+  function checkShrine() {
+    const sh = E.shrineHere();
+    if (!sh) { shrineShownAt = ''; return; }
+    const key = E.state().lv.id + ':' + sh.x + ',' + sh.y;
+    if (shrineShownAt === key) return;
+    shrineShownAt = key; stopWalk();
+    const t = D.SHRINE.types.find(x => x.id === sh.type);
+    $('shrineText').innerHTML = `<div class="sh-name">「${esc(t.name)}」</div><div>${esc(t.desc)}</div>` +
+      `<div class="cwarn">⛧ 代價：腐化加深（約 ${D.SHRINE.corruption} 點）</div><div class="hint">祭壇只能使用一次。</div>`;
+    $('shrineModal').classList.remove('hidden');
+  }
+  let eventShownAt = '';
+  function checkEvent() {
+    const ev = E.eventHere();
+    if (!ev) { eventShownAt = ''; return false; }
+    const key = E.state().lv.id + ':' + ev.x + ',' + ev.y;
+    if (eventShownAt === key) return false;
+    eventShownAt = key; stopWalk();
+    const def = E.eventDef(ev.id);
+    $('eventTitle').textContent = `${def.icon} ${def.title}`;
+    $('eventText').innerHTML = def.text.split('\n').map(t => `<p>${esc(t)}</p>`).join('');
+    const box = $('eventOpts'); box.innerHTML = '';
+    for (const { i, o } of E.eventOptions(ev.id)) {
+      const b = document.createElement('button'); b.className = 'ev-opt' + (o.need ? ' dark' : '');
+      b.innerHTML = `<b>${esc(o.t)}</b>` + (o.d ? `<small>${esc(o.d)}</small>` : '');
+      b.onclick = () => {
+        $('eventModal').classList.add('hidden'); E.chooseEvent(i); render();
+        // 抉擇（含章末）直接交給 AI 演出
+        if (FP.Bridge.on && def.choice) { openStory(); FP.Bridge.send({}); renderStory(); }
+      };
+      box.appendChild(b);
+    }
+    $('btnEventLater').classList.toggle('hidden', !def.choice);
+    $('eventModal').classList.remove('hidden');
+    return true;
+  }
   function act(fn, done) {
     if (busy) { queued = { fn, done }; return; }
-    if (!fn()) { if (done) done(false); return; }
+    const r = fn();
+    if (!r) { if (done) done(false); return; }
     const S = E.state();
-    render();
-    if (!S.turnPending) { if (done) done(true); return; }
+    const fxLen = render();
+    if (r === 'talk' || S.talk) { stopWalk(); if (done) done(false); return checkTalk(); }
+    if (!S.turnPending) { if (done) done(true); checkTalk(); return; }
     busy = true;
     setTimeout(() => {
       E.finishTurn();
-      render();
+      const fx2 = render();
       setTimeout(() => {
         busy = false;
+        checkShrine();
+        if (checkEvent()) { stopWalk(); queued = null; return; }
+        if (checkTalk()) { stopWalk(); queued = null; return; }
         if (done) done(true);
         if (queued) { const q = queued; queued = null; act(q.fn, q.done); }
-      }, M_MS);
-    }, P_MS);
+      }, Math.max(M_MS, fx2));
+    }, Math.max(P_MS, fxLen));
   }
 
   // ---------- 點擊地圖 ----------
@@ -88,65 +148,51 @@
     const r = $('world').getBoundingClientRect();
     return { x: Math.floor((ev.clientX - r.left) / CS), y: Math.floor((ev.clientY - r.top) / CS) };
   }
-
   function onTap(ev) {
-    const S = E.state(), lv = S.lv, p = S.p;
-    if (S.dead) return;
+    const S = E.state(); if (!S || S.dead) return;
+    const lv = S.lv, p = S.p;
     const { x, y } = tileFromEvent(ev);
     if (x < 0 || y < 0 || x >= lv.w || y >= lv.h) return;
     stopWalk();
-    const dx = x - p.x, dy = y - p.y, adx = Math.abs(dx), ady = Math.abs(dy);
+    if (S.mode === 'target') return act(() => E.castAt(x, y));
+    const dx = x - p.x, dy = y - p.y;
     const m = lv.vis[x + y * lv.w] ? E.monAt(x, y) : null;
-
-    // 點自己：樓梯 → 拾取 → 等待
     if (!dx && !dy) {
       const t = lv.map[x + y * lv.w];
-      if (t === T.DOWN || t === T.UP) return act(E.useStairs);
+      if (t === T.DOWN || t === T.UP || t === T.NEXT) return act(E.useStairs);
+      if (E.eventHere()) { eventShownAt = ''; return checkEvent(); }
       if (E.itemsAt(x, y).some(f => f.kind === 'gear')) return act(E.pickup);
       return act(E.wait);
     }
-    const sx = Math.sign(dx), sy = Math.sign(dy);
-
-    // 技能瞄準中：點怪物（或任一格）＝朝那個方向施放
-    if (S.mode === 'target') {
-      const sk = D.SKILLS[S.pending];
-      if (sk.id === 'bash' && Math.max(adx, ady) !== 1) { note('重擊只能打相鄰的敵人。'); return; }
-      if (sk.id === 'charge' && !(dx === 0 || dy === 0 || adx === ady)) { note('突進只能朝直線或斜線方向。'); return; }
-      return act(() => E.move(sx, sy));
-    }
-    // 相鄰怪物：攻擊
-    if (m && Math.max(adx, ady) === 1) return act(() => E.move(sx, sy));
-    // 其他：自動走過去（走到怪物旁邊就停）
+    const near = Math.max(Math.abs(dx), Math.abs(dy)) === 1;
+    const npc = E.npcAt(x, y) || (lv.box && lv.box.x === x && lv.box.y === y);
+    if ((m || npc) && near) return act(() => E.move(Math.sign(dx), Math.sign(dy)));
     if (!lv.seen[x + y * lv.w]) return;
-    startWalk(x, y, !!m);
+    startWalk(x, y, !!(m || npc), !!npc);
   }
-
   function note(text) { const S = E.state(); S.log.push({ text, cls: 'warn' }); S.logSeq++; render(); }
-
   function visibleMonIds() {
     const S = E.state(), lv = S.lv;
     return new Set(lv.mons.filter(m => lv.vis[m.x + m.y * lv.w]).map(m => m.uid));
   }
-
-  function startWalk(tx, ty, toMonster) {
-    walk = { tx, ty, toMonster, seen: visibleMonIds(), hp: E.state().p.hp, steps: 0 };
-    walkStep();
-  }
+  function startWalk(tx, ty, toMonster, talk) { walk = { tx, ty, toMonster, talk, seen: visibleMonIds(), hp: E.state().p.hp, steps: 0 }; walkStep(); }
   function stopWalk() { walk = null; }
-
   function walkStep() {
     if (!walk) return;
     const S = E.state(), lv = S.lv, p = S.p, w = walk;
     if (S.dead || w.steps++ > 40) return stopWalk();
     if (p.x === w.tx && p.y === w.ty) return stopWalk();
-    if (w.toMonster && Math.max(Math.abs(w.tx - p.x), Math.abs(w.ty - p.y)) <= 1) return stopWalk();
-    // 只走已探索的格子
+    if (w.toMonster && Math.max(Math.abs(w.tx - p.x), Math.abs(w.ty - p.y)) <= 1) {
+      stopWalk();
+      if (w.talk) act(() => E.move(Math.sign(w.tx - p.x), Math.sign(w.ty - p.y)));
+      return;
+    }
     const map = new Uint8Array(lv.map);
     for (let i = 0; i < map.length; i++) if (!lv.seen[i]) map[i] = T.WALL;
     const dist = FP.bfs(map, lv.w, lv.h, w.tx, w.ty);
     let best = null, bd = dist[p.x + p.y * lv.w];
     if (bd < 0) return stopWalk();
-    for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]) {
+    for (const [dx, dy] of DIR8) {
       const nx = p.x + dx, ny = p.y + dy;
       if (!E.passable(nx, ny) || E.monAt(nx, ny)) continue;
       const d = dist[nx + ny * lv.w];
@@ -155,11 +201,9 @@
     if (!best) return stopWalk();
     act(() => E.move(best[0], best[1]), ok => {
       if (!walk || !ok) return stopWalk();
-      const S2 = E.state();
-      // 看到新怪物或受傷就停下
       const now = visibleMonIds();
       for (const id of now) if (!walk.seen.has(id)) { note('發現敵人，停下腳步。'); return stopWalk(); }
-      if (S2.p.hp < walk.hp) return stopWalk();
+      if (E.state().p.hp < walk.hp) return stopWalk();
       walk.seen = now;
       walkStep();
     });
@@ -184,41 +228,89 @@
     sprites.clear();
     world.classList.add('noanim');
   }
-
+  // 區域畫面樣式：地板 class、牆 class、牆上的裝飾字
+  const STYLE = {
+    wild:  ['f-floor', 'f-wall', ['🌲', '🪨', '🌲', '']],
+    swamp: ['sw-floor', 'sw-wall', ['🌳', '', '🪵', '']],
+    ruin:  ['r-floor', 'r-wall', ['🧱', '', '🏚️', '']],
+    crypt: ['d-floor', 'd-wall', ['', '', '', '']],
+    sewer: ['s-floor', 's-wall', ['', '', '', '']],
+    yard:  ['y-floor', 'y-wall', ['', '🕯️', '', '']],
+    abbey: ['a-floor', 'a-wall', ['', '', '', '']]
+  };
   function tileLook(lv, i) {
-    const t = lv.map[i], field = lv.area.type === 'field', v = lv.variant[i];
-    if (t === T.WALL) return field ? ['f-wall', ['🌲', '🪨', '🌲', ''][v]] : ['d-wall', ''];
-    const base = field ? 'f-floor' : 'd-floor';
+    const t = lv.map[i], type = lv.area.type, field = type === 'field', v = lv.variant[i];
+    if (type === 'camp') {
+      const ab = lv.campId === 'abbey';
+      if (t === T.WALL) return [ab ? 'a-wall' : 'c-wall', ''];
+      const base = v === 4 ? (ab ? 'carpet' : 'c-ash') : (ab ? 'a-floor' : 'c-floor');
+      const look = (D.CAMPS[lv.campId] || {}).look || {};
+      if (t === T.TENT) return [base + ' deco', look.T || '⛺'];
+      if (t === T.FIRE) return lv.altar && lv.altar.x + lv.altar.y * lv.w === i ? [base + ' fire altar', look.A || '⛧'] : [base + ' fire', look.F || '🔥'];
+      if (t === T.BOX) return [base + ' deco', '📦'];
+      if (t === T.PORTAL) return [base + ' portal' + (E.state().portal ? '' : ' off'), '🌀'];
+      if (t === T.WP) return [base + ' wp', '✴'];
+      if (t === T.DOWN) return [base + ' stair', '▼'];
+      return [base, ''];
+    }
+    const st = STYLE[lv.area.style] || (field ? STYLE.wild : STYLE.crypt);
+    if (t === T.WALL) return [st[1], st[2][v] || ''];
+    if (t === T.WATER) return ['water', v === 0 ? '〰' : ''];
+    const base = st[0];
     if (t === T.DOWN) return [base + ' stair', '▼'];
     if (t === T.UP) return [base + ' stair', '▲'];
+    if (t === T.NEXT) return [base + ' stair', '»'];
+    if (t === T.WP) return [base + ' wp' + (E.state().wps.includes(lv.id) ? '' : ' off'), '✴'];
     return [base, ''];
   }
+  const pos = (x, y) => `translate(${x * CS}px, ${y * CS}px)`;
 
-  function placeSprite(id, x, y, ch, cls) {
-    let el = sprites.get(id), instant = false;
+  function placeSprite(id, x, y, ch, cls, instant) {
+    let el = sprites.get(id);
     if (!el) {
       el = document.createElement('div');
-      el.innerHTML = '<span class="body"></span>';
+      el.innerHTML = '<span class="body"></span><span class="badge"></span>';
       $('ents').appendChild(el);
       sprites.set(id, el);
       instant = true;
     }
     if (el.dataset.hidden) instant = true;
     if (instant) el.style.transition = 'none';
-    el.style.transform = `translate(${x * CS}px, ${y * CS}px)`;
+    el.style.transform = pos(x, y);
     if (instant) { void el.offsetWidth; el.style.transition = ''; }
     delete el.dataset.hidden;
     el.className = 'spr ' + cls;
-    const body = el.firstChild;
-    if (body.textContent !== ch) body.textContent = ch;
+    if (el.firstChild.textContent !== ch) el.firstChild.textContent = ch;
     return el;
   }
 
+  function targetCells(S) {
+    if (S.mode !== 'target') return null;
+    const sk = D.SKILLS[S.pending], p = S.p, lv = S.lv, out = new Set();
+    if (sk.type === 'dir') {
+      const r = sk.id === 'charge' ? sk.v(E.sl(sk.id)).steps : sk.id === 'rift' ? 4 : 1;
+      for (const [dx, dy] of DIR8) for (let i = 1; i <= r; i++) {
+        const x = p.x + dx * i, y = p.y + dy * i;
+        if (!E.passable(x, y)) break;
+        out.add(x + y * lv.w);
+      }
+      return out;
+    }
+    const r = E.skillRange(sk.id);
+    for (let y = p.y - r; y <= p.y + r; y++) for (let x = p.x - r; x <= p.x + r; x++) {
+      if (x < 0 || y < 0 || x >= lv.w || y >= lv.h) continue;
+      const i = x + y * lv.w;
+      if (lv.vis[i] && lv.map[i] !== T.WALL && !(x === p.x && y === p.y)) out.add(i);
+    }
+    return out;
+  }
+
+  // 回傳本次特效需要的時間（毫秒），讓回合等它播完
   function render() {
     const S = E.state(), lv = S.lv, p = S.p;
     if (curLevel !== lv) buildLevel(lv);
+    const inRange = targetCells(S);
 
-    // 地形與地上物品
     const itemAt = new Map();
     for (const f of lv.items) itemAt.set(f.x + f.y * lv.w, f);
     for (let i = 0; i < lv.w * lv.h; i++) {
@@ -230,22 +322,65 @@
         const f = itemAt.get(i);
         if (f) {
           txt = f.kind === 'gold' ? '💰' : f.item.ch;
-          if (f.kind === 'gear') cls += f.item.rarity === 'magic' ? ' it-magic' : ' it-normal';
+          if (f.kind === 'gear') cls += ' it-' + f.item.rarity;
         }
+        if (lv.shrine && lv.shrine.x + lv.shrine.y * lv.w === i) { txt = '⛧'; cls += ' shrine' + (lv.shrine.used ? ' used' : ''); }
+        if (S.portal && S.portal.id === lv.id && S.portal.x + S.portal.y * lv.w === i) { txt = '🌀'; cls += ' portal'; }
+        if (lv.event && !lv.event.used && lv.event.x + lv.event.y * lv.w === i) { txt = D.EVENTS[lv.event.id].icon; cls += ' event' + (D.EVENTS[lv.event.id].choice ? ' choice' : ''); }
+        if (inRange && inRange.has(i)) cls += ' inrange';
       }
       const c = tileCache[i];
       if (c.cls !== cls) { tiles[i].className = cls; c.cls = cls; }
       if (c.txt !== txt) { tiles[i].textContent = txt; c.txt = txt; }
     }
 
-    // 鏡頭跟著玩家
+    // 地面效果（火牆、隕火警示）
+    const g = $('ground'); g.innerHTML = '';
+    for (const gd of lv.ground) if (lv.seen[gd.x + gd.y * lv.w]) {
+      const d = document.createElement('div'); d.className = 'gfx firewall'; d.style.transform = pos(gd.x, gd.y);
+      d.innerHTML = '<span>🔥</span>'; g.appendChild(d);
+    }
+    for (const c of lv.corpses || []) {
+      if (!lv.vis[c.x + c.y * lv.w]) continue;
+      const d = document.createElement('div'); d.className = 'gfx corpse'; d.style.transform = pos(c.x, c.y); d.textContent = '🦴'; g.appendChild(d);
+    }
+    for (const h of lv.hazard || []) {
+      const d = document.createElement('div'); d.className = 'gfx crack'; d.style.transform = pos(h.x, h.y); g.appendChild(d);
+    }
+    for (const mp of lv.mpend || []) for (const [x, y] of mp.cells) {
+      const d = document.createElement('div'); d.className = 'gfx warn cold'; d.style.transform = pos(x, y); g.appendChild(d);
+    }
+    for (const pd of lv.pend) for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+      const d = document.createElement('div'); d.className = 'gfx warn'; d.style.transform = pos(pd.x + dx, pd.y + dy); g.appendChild(d);
+    }
+
     const world = $('world');
     world.style.transform = `translate(${(HALF - p.x) * CS}px, ${(HALF - p.y) * CS}px)`;
     if (world.classList.contains('noanim')) { void world.offsetWidth; world.classList.remove('noanim'); }
 
-    // 角色
+    const blink = S.fx.some(f => f.k === 'blink');
+    if (blink) { world.style.transition = 'none'; void world.offsetWidth; world.style.transition = ''; }
     const alive = new Set(['p']);
-    placeSprite('p', p.x, p.y, '⚔️', 'player');
+    let pcls = 'player';
+    if (p.aura === 'might') pcls += ' aura-might';
+    if (p.aura === 'judgement') pcls += ' aura-judge';
+    if (p.buffs.frost) pcls += ' buff-frost';
+    if (p.buffs.aegis) pcls += ' buff-aegis';
+    if (p.status.slow) pcls += ' slowed';
+    if (p.buffs.avatar) pcls += ' avatar';
+    const pel = placeSprite('p', p.x, p.y, p.buffs.avatar ? '😈' : D.CLASSES[p.cls].ch, pcls, blink);
+    const pb = (p.status.slow ? '🐌' : '') + (p.status.burn ? '🔥' : '') + (p.status.poison ? '🤢' : '');
+    if (pel.lastChild.textContent !== pb) pel.lastChild.textContent = pb;
+    for (const a of S.allies) {
+      alive.add(a.uid);
+      const el = placeSprite(a.uid, a.x, a.y, a.ch, 'ally' + (a.status.slow ? ' slowed' : '') + (a.status.poison ? ' poisoned' : ''));
+      el.style.setProperty('--hp', Math.max(0, a.hp / a.maxhp));
+    }
+    for (const n of E.npcs()) {
+      const id = 'npc-' + n.id; alive.add(id);
+      const el = placeSprite(id, n.x, n.y, n.ch, 'npc');
+      if (el.lastChild.textContent !== n.name) el.lastChild.textContent = n.name;
+    }
     for (const m of lv.mons) {
       alive.add(m.uid);
       if (!lv.vis[m.x + m.y * lv.w]) {
@@ -253,10 +388,18 @@
         if (el) { el.dataset.hidden = '1'; el.className = 'spr gone'; }
         continue;
       }
-      const el = placeSprite(m.uid, m.x, m.y, m.ch, 'mon' + (m.boss ? ' boss' : '') + (S.target === m ? ' targeted' : '') + (m.stun ? ' stunned' : ''));
+      let cls = 'mon' + (m.boss ? ' boss' : '') + (m.elite ? ' elite' : m.minion ? ' minion' : '') + (S.target === m ? ' targeted' : '');
+      if (m.faction === 'neutral') cls += ' kneel';
+      if (m.status.rot) cls += ' rotting';
+      if (m.status.freeze) cls += ' frozen';
+      else if (m.status.slow) cls += ' slowed';
+      if (inRange && inRange.has(m.x + m.y * lv.w)) cls += ' aimable';
+      const el = placeSprite(m.uid, m.x, m.y, m.ch, cls);
       el.style.setProperty('--hp', Math.max(0, m.hp / m.maxhp));
+      const badge = (m.status.freeze ? '🧊' : '') + (m.status.stun ? '💫' : '') + (m.status.burn ? '🔥' : '');
+      if (el.lastChild.textContent !== badge) el.lastChild.textContent = badge;
     }
-    playFx(S);
+    const fxLen = playFx(S);
     for (const [id, el] of sprites) if (!alive.has(id)) { sprites.delete(id); el.remove(); }
 
     renderMini(S);
@@ -264,43 +407,74 @@
     renderLog(S);
     $('deathModal').classList.toggle('hidden', !S.dead);
     document.body.classList.toggle('targeting', S.mode === 'target');
+    return fxLen;
+  }
+
+  function later(ms, fn) { if (ms > 0) setTimeout(fn, ms); else fn(); }
+  function addEnt(cls, x, y, html, life) {
+    const d = document.createElement('div');
+    d.className = cls; d.style.transform = pos(x, y);
+    if (html != null) d.innerHTML = html;
+    $('ents').appendChild(d);
+    setTimeout(() => d.remove(), life);
+    return d;
   }
 
   function playFx(S) {
     const list = S.fx.splice(0);
+    let end = 0;
     for (const f of list) {
+      const dl = f.delay || 0;
       if (f.k === 'lunge') {
-        const el = sprites.get(f.who); if (!el) continue;
-        const b = el.firstChild;
-        b.style.setProperty('--lx', f.dx * CS * 0.35 + 'px');
-        b.style.setProperty('--ly', f.dy * CS * 0.35 + 'px');
-        b.classList.remove('lunge'); void b.offsetWidth; b.classList.add('lunge');
+        end = Math.max(end, dl + 160);
+        later(dl, () => {
+          const el = sprites.get(f.who); if (!el) return;
+          const b = el.firstChild;
+          b.style.setProperty('--lx', f.dx * CS * 0.35 + 'px');
+          b.style.setProperty('--ly', f.dy * CS * 0.35 + 'px');
+          b.classList.remove('lunge'); void b.offsetWidth; b.classList.add('lunge');
+        });
       } else if (f.k === 'float') {
-        const d = document.createElement('div');
-        d.className = 'float ' + f.c;
-        d.innerHTML = '<span></span>';
-        d.firstChild.textContent = f.t;
-        d.style.transform = `translate(${f.x * CS}px, ${f.y * CS}px)`;
-        $('ents').appendChild(d);
-        setTimeout(() => d.remove(), 900);
+        end = Math.max(end, dl + 200);
+        later(dl, () => {
+          const d = addEnt('float ' + f.c + (f.big ? ' big' : ''), f.x, f.y, '<span></span>', 900);
+          d.firstChild.textContent = f.t;
+        });
       } else if (f.k === 'die') {
         const el = sprites.get(f.uid); if (!el) continue;
         sprites.delete(f.uid);
-        el.className = el.className + ' dying';
-        setTimeout(() => el.remove(), 400);
-      } else if (f.k === 'shot') {
-        const d = document.createElement('div');
-        d.className = 'shot'; d.textContent = '➶';
-        d.style.transform = `translate(${f.x0 * CS}px, ${f.y0 * CS}px)`;
-        $('ents').appendChild(d);
-        void d.offsetWidth;
-        d.style.transform = `translate(${f.x1 * CS}px, ${f.y1 * CS}px)`;
-        setTimeout(() => d.remove(), 260);
+        end = Math.max(end, dl + 200);
+        later(dl, () => { el.className += ' dying'; setTimeout(() => el.remove(), 400); });
+      } else if (f.k === 'proj') {
+        const ms = f.ms || Math.max(120, 40 * Math.max(Math.abs(f.x1 - f.x0), Math.abs(f.y1 - f.y0)));
+        end = Math.max(end, dl + ms);
+        later(dl, () => {
+          const d = addEnt('proj' + (f.fall ? ' fall' : ''), f.x0, f.y0, '<span></span>', ms + 60);
+          d.firstChild.textContent = f.ch;
+          d.style.transitionDuration = ms + 'ms';
+          void d.offsetWidth;
+          d.style.transform = pos(f.x1, f.y1);
+        });
+      } else if (f.k === 'area') {
+        end = Math.max(end, dl + 250);
+        later(dl, () => {
+          f.cells.forEach(([x, y], i) => {
+            const d = addEnt('area ' + f.c + (f.slash ? ' slash' : ''), x, y, null, 700);
+            if (f.ring) d.style.animationDelay = (Math.max(Math.abs(x - S.p.x), Math.abs(y - S.p.y)) * 50) + 'ms';
+          });
+        });
+      } else if (f.k === 'trail') {
+        f.cells.forEach(([x, y], i) => addEnt('trail ' + f.c, x, y, `<span>${esc(f.ch || D.CLASSES[S.p.cls].ch)}</span>`, 500));
       } else if (f.k === 'spin') {
         const el = sprites.get('p'); if (!el) continue;
         const b = el.firstChild; b.classList.remove('spin'); void b.offsetWidth; b.classList.add('spin');
+        end = Math.max(end, 260);
+      } else if (f.k === 'shake') {
+        later(dl, () => { const v = $('view'); v.classList.remove('shake'); void v.offsetWidth; v.classList.add('shake'); });
+        end = Math.max(end, dl + 200);
       }
     }
+    return end;
   }
 
   function renderMini(S) {
@@ -311,10 +485,14 @@
       const i = x + y * lv.w;
       if (!lv.seen[i]) continue;
       const t = lv.map[i];
-      miniCtx.fillStyle = t === T.WALL ? '#4a4038' : t === T.FLOOR ? (lv.vis[i] ? '#a89878' : '#6b6050') : '#ffd34d';
+      miniCtx.fillStyle = FP.solid(t) ? (t === T.WALL ? '#4a4038' : '#5a5040') : t === T.FLOOR ? (lv.vis[i] ? '#a89878' : '#6b6050')
+        : t === T.WP ? '#7fd4ff' : t === T.PORTAL ? '#b07fff' : t === T.WATER ? '#2f5f78' : '#ffd34d';
       miniCtx.fillRect(x * k, y * k, k, k);
     }
     for (const m of lv.mons) if (lv.vis[m.x + m.y * lv.w]) { miniCtx.fillStyle = '#e04040'; miniCtx.fillRect(m.x * k, m.y * k, k, k); }
+    for (const n of E.npcs()) { miniCtx.fillStyle = '#9fe0a8'; miniCtx.fillRect(n.x * k, n.y * k, k, k); }
+    if (lv.event && !lv.event.used && lv.seen[lv.event.x + lv.event.y * lv.w]) { miniCtx.fillStyle = '#ff9f40'; miniCtx.fillRect(lv.event.x * k, lv.event.y * k, k, k); }
+    if (S.portal && S.portal.id === lv.id) { miniCtx.fillStyle = '#b07fff'; miniCtx.fillRect(S.portal.x * k, S.portal.y * k, k, k); }
     miniCtx.fillStyle = '#4de0ff'; miniCtx.fillRect(S.p.x * k - 1, S.p.y * k - 1, k + 2, k + 2);
   }
 
@@ -324,30 +502,65 @@
     $('hpText').textContent = `${p.hp}/${st.maxhp}`;
     $('mpFill').style.width = (100 * p.mp / st.maxmp) + '%';
     $('mpText').textContent = `${p.mp}/${st.maxmp}`;
-    $('xpFill').style.width = (100 * p.xp / D.xpNeed(p.lvl)) + '%';
-    $('lvl').textContent = `Lv ${p.lvl}`;
+    $('xpFill').style.width = (p.lvl >= D.MAX_LVL ? 100 : 100 * p.xp / D.xpNeed(p.lvl)) + '%';
+    $('lvl').textContent = `${D.CLASSES[p.cls].name} Lv ${p.lvl}`;
     $('gold').textContent = `💰 ${S.gold}`;
     $('area').textContent = S.lv.area.name;
-    $('seed').textContent = `種子 ${S.seed}`;
+    const ps = [];
+    if (p.status.slow) ps.push(`🐌 緩速 ${p.status.slow}`);
+    if (p.status.burn) ps.push(`🔥 燃燒 ${p.status.burn.t}`);
+    if (p.status.poison) ps.push(`🤢 中毒 ${p.status.poison.t}`);
+    const cl = E.carryLeft(); if (cl !== null) ps.push(`🧍 背著村民：${cl} 回合內回營`);
+    if (p.buffs.frost) ps.push(`🧊 霜甲 ${p.buffs.frost.t}`);
+    if (p.buffs.aegis) ps.push(`🔰 誓約之盾 ${p.buffs.aegis.t}`);
+    if (p.buffs.shrine) ps.push(`⛧ ${D.SHRINE.types.find(t => t.id === p.buffs.shrine.type).name} ${p.buffs.shrine.t}`);
+    $('pstat').textContent = ps.join('　');
+    const a0 = S.allies[0], downOne = S.roster.find(r => r.down);
+    if (a0) {
+      $('mercbar').classList.remove('hidden');
+      $('mercbar').innerHTML = `<span class="mb-name">${a0.ch} ${esc(a0.name)} Lv${a0.lvl}</span>` +
+        `<span class="bar mb"><span class="fill" style="width:${100 * a0.hp / a0.maxhp}%"></span><span>${a0.hp}/${a0.maxhp}</span></span>` +
+        `<button id="btnMode" class="ghost">${D.MERC_MODE[a0.mode]}</button>`;
+      $('btnMode').onclick = () => { E.cycleMode(); render(); };
+    } else if (downOne) {
+      $('mercbar').classList.remove('hidden');
+      $('mercbar').innerHTML = `<span class="mb-name down">${downOne.ch} ${esc(downOne.name)} 倒下了（回城找卡爾德復活）</span>`;
+    } else $('mercbar').classList.add('hidden');
+    const ci = E.CG.stage(p.corr);
+    $('corr').textContent = `${D.CORRUPTION.icons[ci]} ${D.CORRUPTION.stages[ci]}`;
+    $('corr').className = 'corr c' + ci + (E.CG.near(p.corr) ? ' near' : '');
+    $('seed').textContent = `種子 ${S.seed}` + (store ? `｜存檔：${store.mode === 'idb' ? 'IndexedDB' : store.mode === 'local' ? '本機' : '僅記憶體'}` : '');
     const tg = S.target && S.target.hp > 0 && S.lv.mons.includes(S.target) ? S.target : null;
     $('tbar').classList.toggle('invis', !tg);
     if (tg) {
-      $('tName').textContent = tg.name + (tg.boss ? '（首領）' : '');
+      const st2 = [tg.status.freeze ? '凍結' : '', tg.status.stun ? '暈眩' : '', tg.status.slow ? '緩速' : '', tg.status.burn ? '燃燒' : ''].filter(Boolean).join('・');
+      const af = tg.aff && tg.aff.length ? '［' + tg.aff.map(k => D.ELITE_AFFIX[k].name).join('・') + '］' : '';
+      $('tName').textContent = tg.name + (tg.boss ? '（首領）' : '') + af + (st2 ? '　' + st2 : '');
       $('tFill').style.width = (100 * tg.hp / tg.maxhp) + '%';
     }
-    D.SKILLS.forEach((s, i) => {
-      const b = $('sk' + i);
-      b.classList.toggle('nomp', p.mp < s.mp);
-      b.classList.toggle('armed', S.mode === 'target' && S.pending === i);
-    });
+    for (let i = 0; i < D.HOTBAR; i++) {
+      const id = p.hotbar[i], b = $('sk' + i), sk = id && D.SKILLS[id];
+      if (!sk) { b.className = 'skill empty'; b.innerHTML = `<span class="ico">＋</span><span class="key">${i + 1}</span>`; continue; }
+      const cd = p.cd[id];
+      b.className = 'skill' + (p.mp < sk.mp ? ' nomp' : '') + (S.mode === 'target' && S.pending === id ? ' armed' : '') +
+        (p.aura === id ? ' on' : '') + (cd ? ' cooling' : '');
+      b.innerHTML = `<span class="ico">${sk.ch}</span><span class="nm">${sk.name}</span>` +
+        `<span class="mp">${sk.type === 'aura' ? (p.aura === id ? '開' : '光環') : sk.mp}</span><span class="key">${i + 1}</span>` +
+        (cd ? `<span class="cd">${cd}</span>` : '');
+    }
     for (let i = 0; i < 4; i++) {
       const it = p.belt[i], b = $('belt' + i);
-      b.innerHTML = it ? `${it.ch}<span class="key">${i + 5}</span>` : `<span class="key">${i + 5}</span>`;
+      b.innerHTML = (it ? it.ch : '') + `<span class="key">${BELT_KEYS[i]}</span>`;
       b.classList.toggle('empty', !it);
     }
     const t = S.lv.map[p.x + p.y * S.lv.w];
-    $('btnStairs').classList.toggle('lit', t === T.DOWN || t === T.UP);
+    $('btnStairs').classList.toggle('lit', t === T.DOWN || t === T.UP || t === T.NEXT);
     $('btnPick').classList.toggle('lit', E.itemsAt(p.x, p.y).some(f => f.kind === 'gear'));
+    $('btnTown').innerHTML = `回城<small>${E.matCount('scroll_tp')}</small>`;
+    $('btnTown').disabled = E.inCamp();
+    if (FP.Bridge.on) renderStory();
+    $('btnBag').classList.toggle('dot', p.attrPts > 0);
+    $('btnSkills').classList.toggle('dot', p.skillPts > 0);
   }
 
   function renderLog(S) {
@@ -355,23 +568,51 @@
     lastLogSeq = S.logSeq;
     $('log').innerHTML = S.log.slice(-7).map(l => `<div class="l ${l.cls}">${esc(l.text)}</div>`).join('');
   }
-  const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 
-  // ---------- 背包 ----------
+  // ---------- 職業選擇 ----------
+  function openClassSelect() {
+    const box = $('classCards'); box.innerHTML = '';
+    for (const id in D.CLASSES) {
+      const c = D.CLASSES[id], tr = c.trees.map(t => D.TREES[t].name).join('、');
+      const b = document.createElement('button');
+      b.className = 'classcard';
+      b.innerHTML = `<div class="cc-ico">${c.ch}</div><div class="cc-name">${c.name}</div><div class="cc-desc">${esc(c.desc)}</div>` +
+        `<div class="cc-stat">力量 ${c.base.str}　敏捷 ${c.base.dex}　體魄 ${c.base.vit}　靈力 ${c.base.ene}</div><div class="cc-tree">技能：${tr}</div>`;
+      b.onclick = () => { $('classModal').classList.add('hidden'); start(Date.now(), id); };
+      box.appendChild(b);
+    }
+    $('classModal').classList.remove('hidden');
+  }
+
+  // ---------- 角色與背包 ----------
   function openBag() { stopWalk(); $('bagModal').classList.remove('hidden'); renderBag(); }
   function itemCard(it) {
-    const cls = it.kind === 'pot' ? 'pot' : it.rarity;
-    const lines = it.kind === 'gear' ? E.itemLines(it).map(esc).join('<br>') : '';
-    return `<div class="iname ${cls}">${it.ch} ${esc(it.name)}</div><div class="ilines">${lines}</div>`;
+    if (it.kind === 'mat') return `<div class="iname mat">${it.ch} ${esc(it.name)} ×${it.n}</div><div class="ilines">${esc(E.itemLines(it)[0])}</div>`;
+    if (it.kind === 'pot') return `<div class="iname pot">${it.ch} ${esc(it.name)}</div>`;
+    const rn = D.RARITY[it.rarity].name;
+    let lines = E.itemLines(it).map(esc).join('<br>');
+    if (it.corrupt && !it.unid) lines += '<br><span class="cwarn">⛧ 穿著時每 30 回合腐化 +1</span>';
+    if (it.lore && !it.unid) lines += `<br><span class="lore">「${esc(it.lore)}」</span>`;
+    return `<div class="iname ${it.rarity}${it.unid ? ' unid' : ''}">${it.ch} ${esc(E.itemName(it))}${it.rarity !== 'normal' ? ` <small>${rn}</small>` : ''}</div><div class="ilines">${lines}</div>`;
   }
   function renderBag() {
     const S = E.state(), p = S.p, st = S.st;
+    const attr = (k, name, hint) => `<div class="attr"><span class="an">${name}</span><b>${st[k]}</b><span class="ah">${hint}</span>` +
+      (p.attrPts > 0 ? `<button data-attr="${k}">＋</button>` : '') + '</div>';
+    const ci = E.CG.stage(p.corr), cf = D.CORRUPTION.effects[ci];
     $('stats').innerHTML =
-      `<b>斷誓騎士（暫名）</b> Lv ${p.lvl}　經驗 ${p.xp}/${D.xpNeed(p.lvl)}<br>` +
-      `力量 ${st.str}　敏捷 ${st.dex}　體魄 ${st.vit}　靈力 ${st.ene}<br>` +
-      `傷害 ${Math.round(st.dmin * st.mult)}–${Math.round(st.dmax * st.mult)}` +
+      `<div class="st-head"><b>${D.CLASSES[p.cls].name}</b> Lv ${p.lvl}　經驗 ${p.lvl >= D.MAX_LVL ? '（已滿級）' : p.xp + '/' + D.xpNeed(p.lvl)}</div>` +
+      (p.attrPts > 0 ? `<div class="pts">可分配屬性點：<b>${p.attrPts}</b></div>` : '') +
+      D.ATTRS.map(a => attr(a.key, a.name, a.hint)).join('') +
+      `<div class="st-line">生命 ${st.maxhp}　法力 ${st.maxmp}　傷害 ${Math.round(st.dmin * st.mult)}–${Math.round(st.dmax * st.mult)}` +
       (st.fire ? `　🔥+${st.fire}` : '') + (st.cold ? `　❄️+${st.cold}` : '') +
-      `　命中值 ${st.arTotal}　防禦 ${st.defTotal}` + (st.ls ? `　生命竊取 ${st.ls}%` : '');
+      `<br>命中值 ${st.arTotal}　防禦 ${st.defTotal}　法術加成 ${Math.round((st.spell - 1) * 100)}%` + (st.ls ? `　生命竊取 ${st.ls}%` : '') +
+      `<br>抗性：火 ${st.resF}%　冰 ${st.resC}%　雷 ${st.resL}%　毒 ${st.resP}%` +
+      (st.crit ? `　致命一擊 ${st.crit}%` : '') + (st.mfPct ? `　魔法尋獲 +${st.mfPct}%` : '') + '</div>' +
+      `<div class="st-corr corr c${ci}">${D.CORRUPTION.icons[ci]} 腐化：<b>${D.CORRUPTION.stages[ci]}</b>` +
+      (ci ? `　傷害 +${cf.dmg}%` + (cf.ls ? `、生命竊取 +${cf.ls}%` : '') + (cf.pot ? `、藥水 −${cf.pot}%` : '') + (cf.oath ? `、誓約系 −${cf.oath}%` : '') + (cf.fallenPeace ? '、低階墮落者不主動攻擊' : '') : '') + '</div>' +
+      `<div class="hint">洗點、淨化請用回城卷軸到城鎮。</div>`;
+    $('stats').querySelectorAll('[data-attr]').forEach(b => b.onclick = () => { E.allocAttr(b.dataset.attr); renderBag(); render(); });
     const eq = $('equip'); eq.innerHTML = '';
     for (const slot of D.SLOTS) {
       const it = p.equip[slot], row = document.createElement('div');
@@ -390,7 +631,13 @@
       const row = document.createElement('div');
       row.className = 'irow';
       row.innerHTML = `<div class="ibody">${itemCard(it)}</div>`;
-      if (it.kind === 'gear') {
+      if (it.kind === 'gear' && it.unid) {
+        const n = E.matCount('scroll_id');
+        const b = document.createElement('button'); b.textContent = n ? `鑑定（${n}）` : '需鑑定卷軸';
+        b.disabled = !n;
+        b.onclick = () => { E.identify(idx); renderBag(); render(); };
+        row.appendChild(b);
+      } else if (it.kind === 'gear') {
         const b = document.createElement('button'); b.textContent = '裝備';
         b.onclick = () => { E.equip(idx); renderBag(); render(); };
         row.appendChild(b);
@@ -403,6 +650,294 @@
     if (!p.bag.length) bag.innerHTML = '<div class="emptyslot">背包是空的</div>';
   }
 
+  // ---------- 技能樹 ----------
+  let pickSlotFor = null;
+  function openSkills() { stopWalk(); pickSlotFor = null; $('skillModal').classList.remove('hidden'); renderSkills(); }
+  function renderSkills() {
+    const S = E.state(), p = S.p, c = D.CLASSES[p.cls];
+    $('skillPts').textContent = p.skillPts;
+    const hb = $('hotbarEdit'); hb.innerHTML = '';
+    p.hotbar.forEach((id, i) => {
+      const b = document.createElement('button');
+      b.className = 'hbslot' + (pickSlotFor ? ' picking' : '');
+      b.innerHTML = `<span class="key">${i + 1}</span>${id ? D.SKILLS[id].ch + '<small>' + D.SKILLS[id].name + '</small>' : '<small>空</small>'}`;
+      b.onclick = () => {
+        if (pickSlotFor) { E.setHotbar(i, pickSlotFor); pickSlotFor = null; }
+        else if (id) { E.setHotbar(i, null); }
+        renderSkills(); render();
+      };
+      hb.appendChild(b);
+    });
+    $('hbHint').textContent = pickSlotFor ? `選一格放入「${D.SKILLS[pickSlotFor].name}」` : '點技能卡的「放技能欄」，再點上面一格；點已放的格子可以清空。';
+    const box = $('trees'); box.innerHTML = '';
+    const fallenOpen = E.fallenUnlocked();
+    for (const t of c.trees.concat(['fallen'])) {
+      const col = document.createElement('div'); col.className = 'tree' + (t === 'fallen' ? ' fallen-tree' : '');
+      col.innerHTML = `<h3>${D.TREES[t].name}</h3>`;
+      if (t === 'fallen' && !fallenOpen) {
+        col.insertAdjacentHTML('beforeend', '<div class="emptyslot cwarn">尚未解鎖。吞噬院長的核心、接受修女妹妹的「交換」，或是找無面者用腐化結晶交換。<br>墮落系的需求看腐化階段，施放時消耗生命。</div>');
+        box.appendChild(col); continue;
+      }
+      D.TREES[t].skills.forEach(id => {
+        const sk = D.SKILLS[id], L = E.sl(id), why = E.canLearn(id);
+        const card = document.createElement('div');
+        card.className = 'scard' + (L ? ' learned' : '') + (why && !L ? ' locked' : '');
+        const req = sk.req.length ? `前置：${sk.req.map(r => D.SKILLS[r].name).join('、')}` : '';
+        card.innerHTML =
+          `<div class="sc-top"><span class="sc-ico">${sk.ch}</span><span class="sc-name">${sk.name}</span>` +
+          `<span class="sc-lv">${L}/${D.SKILL_MAX}${E.slx(id) > L ? ` <em>(+${E.slx(id) - L})</em>` : ''}</span></div>` +
+          `<div class="sc-meta">${D.TYPE_NAME[sk.type]}　需求 ${sk.corr ? '腐化「' + D.CORRUPTION.stages[sk.corr] + '」' : 'Lv' + D.TIER_LVL[sk.tier - 1]}${sk.mp ? '　法力 ' + sk.mp : ''}${sk.hp ? '　生命 ' + sk.hp : ''}${req ? '　' + req : ''}</div>` +
+          `<div class="sc-desc">${L ? '目前：' + esc(sk.desc(E.slx(id))) : esc(sk.desc(1))}</div>` +
+          (L && L < D.SKILL_MAX ? `<div class="sc-next">下一級：${esc(sk.desc(E.slx(id) + 1))}</div>` : '');
+        const row = document.createElement('div'); row.className = 'sc-btns';
+        const lb = document.createElement('button');
+        lb.textContent = L ? '升級' : '學習';
+        lb.disabled = !!why;
+        lb.title = why;
+        lb.onclick = () => { E.learn(id); renderSkills(); render(); };
+        row.appendChild(lb);
+        if (why) { const s = document.createElement('span'); s.className = 'sc-why'; s.textContent = why; row.appendChild(s); }
+        if (L && sk.type !== 'passive') {
+          const hb2 = document.createElement('button'); hb2.className = 'ghost';
+          hb2.textContent = p.hotbar.includes(id) ? `技能欄 ${p.hotbar.indexOf(id) + 1}` : '放技能欄';
+          hb2.onclick = () => { pickSlotFor = id; renderSkills(); };
+          row.appendChild(hb2);
+        }
+        card.appendChild(row);
+        col.appendChild(card);
+      });
+      box.appendChild(col);
+    }
+  }
+
+  // ---------- 城鎮 ----------
+  let townTab = 'shop', talkSvc = [], talkNpc = null;
+  const SVC_NAME = { talk: '交談', shop: '商店', stash: '倉庫', identify: '鑑定', merc: '傭兵', purify: '淨化', respec: '洗點', quest: '委託', faceless: '黑市', wp: '傳送點' };
+  // ---------- 劇情頁（M5：LunaTalk 的 AI 演出，面板讀回來顯示） ----------
+  let storyNpc = null;
+  function openStory(npc) {
+    if (npc !== undefined) storyNpc = npc;
+    $('storyModal').classList.remove('hidden');
+    renderStory(true);
+    if (storyNpc) setTimeout(() => $('storyIn').focus(), 50);
+  }
+  function closeStory() { $('storyModal').classList.add('hidden'); storyNpc = null; render(); }
+  let storySig = '';
+  function renderStory(force) {
+    const Bd = FP.Bridge, S = E.state();
+    // 頂欄徽章
+    const n = S ? E.beats().length : 0;
+    $('beatN').textContent = n ? ' ' + n : '';
+    $('btnStory').classList.toggle('pulse', n > 0);
+    $('aiNote').textContent = Bd.busy ? '⏳ AI 回覆中' : '';
+    if ($('storyModal').classList.contains('hidden')) return;
+    const sig = JSON.stringify(Bd.items) + Bd.busy + Bd.note + n + (storyNpc ? storyNpc.name : '');
+    if (sig === storySig && !force) return;
+    storySig = sig;
+    const box = $('storyList'), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+    box.innerHTML = '';
+    const items = Bd.items.slice(-12);
+    if (!items.length) box.innerHTML = '<div class="emptyslot">還沒有劇情。踏入新區域、做出抉擇、或在營地跟人「交談」時，這裡會出現 AI 的演出。</div>';
+    for (const it of items) {
+      if (it.r === 'u') {
+        const t = String(it.t || '').split('\n').filter(l => l.trim() && !/已附遊戲狀態/.test(l)).join('　');
+        box.insertAdjacentHTML('beforeend', `<div class="st-u">${esc(t.length > 120 ? t.slice(0, 120) + '…' : t)}</div>`);
+        continue;
+      }
+      const d = document.createElement('div'); d.className = 'st-a';
+      for (const b of it.b || []) {
+        if (b.k === 'hr') { d.insertAdjacentHTML('beforeend', '<hr>'); continue; }
+        if (b.k === 'btn') {
+          const bt = document.createElement('button'); bt.className = 'st-btn'; bt.textContent = b.t;
+          bt.disabled = Bd.busy;
+          bt.onclick = () => { FP.Bridge.send({ text: b.s || b.t, npc: storyNpc }); storyNpc = null; renderStory(true); };
+          d.appendChild(bt); continue;
+        }
+        if (b.k === 'col') { d.insertAdjacentHTML('beforeend', `<details class="st-col"><summary>${esc(b.h || '狀態')}</summary><div>${esc(b.t).replace(/\n/g, '<br>')}</div></details>`); continue; }
+        d.insertAdjacentHTML('beforeend', `<p class="st-${b.k}">${esc(b.t).replace(/\n/g, '<br>')}</p>`);
+      }
+      box.appendChild(d);
+    }
+    if (Bd.busy) box.insertAdjacentHTML('beforeend', '<div class="st-wait">⏳ AI 正在寫……</div>');
+    if (atEnd || force) box.scrollTop = box.scrollHeight;
+    // 待播劇情
+    const pend = $('storyPend'); pend.innerHTML = '';
+    const bs = E.beats();
+    if (bs.length) pend.innerHTML = '<span class="hint">待播：</span>' + bs.map(b => `<span class="chip">${esc(FP.Bridge.beatShort(b))}</span>`).join('');
+    $('storyNpc').classList.toggle('hidden', !storyNpc);
+    if (storyNpc) $('storyNpc').innerHTML = `💬 正在跟<b>${esc(storyNpc.name)}</b>說話 <button class="ghost small" id="btnNpcX">取消</button>`;
+    const x = $('btnNpcX'); if (x) x.onclick = () => { storyNpc = null; renderStory(true); };
+    $('storyNote').textContent = Bd.note || '';
+    $('btnStorySend').disabled = Bd.busy;
+    $('btnStorySend').textContent = storyNpc ? '說出口' : bs.length && !$('storyIn').value.trim() ? `讓 AI 演出（${bs.length}）` : '送出';
+  }
+  function storySend() {
+    const t = $('storyIn').value.trim();
+    if (!t && !storyNpc && !E.beats().length) { FP.Bridge.note = '寫點什麼，或等有待播的劇情再送。'; renderStory(true); return; }
+    if (FP.Bridge.send({ text: t, npc: storyNpc })) { $('storyIn').value = ''; storyNpc = null; }
+    renderStory(true);
+  }
+
+  // 對話：S.talk（撞到 NPC／箱子）或 S.wpOpen（踩到傳送點）
+  function checkTalk() {
+    const S = E.state(); if (!S) return false;
+    if (S.talk) {
+      const t = S.talk, n = t.npc ? E.npcs().find(x => x.id === t.npc) : null;
+      E.endTalk();
+      talkNpc = n ? { name: n.name, title: n.title || n.name, line: E.npcLine(n) } : null;
+      if (n) openTalk(n.svc, `${n.ch} ${n.title || n.name}`, E.npcLine(n));
+      else openTalk(t.svc, `📦 ${t.title}`, t.line);
+      return true;
+    }
+    if (S.wpOpen) { E.closeWaypoint(); talkNpc = null; openTalk(['wp'], '✴ 傳送點', '選一個已經啟動的地方。'); return true; }
+    return false;
+  }
+  function openTalk(svc, title, line) {
+    talkSvc = svc; townTab = svc[0];
+    const [t0, t1] = title.split('　');
+    $('townTitle').innerHTML = esc(t0) + (t1 ? `<small class="npc-role">${esc(t1)}</small>` : '');
+    $('townLine').textContent = line ? `「${line}」` : '';
+    $('townLine').classList.toggle('hidden', !line);
+    document.querySelectorAll('#townTabs button').forEach(b => b.classList.toggle('hidden', !svc.includes(b.dataset.tab)));
+    $('townTabs').classList.toggle('hidden', svc.length < 2);
+    $('btnTalkAI').classList.toggle('hidden', !(FP.Bridge.on && talkNpc));
+    $('townModal').classList.remove('hidden'); renderTown();
+  }
+  function closeTown() { $('townModal').classList.add('hidden'); render(); }
+  function btn(label, fn, cls, disabled) {
+    const b = document.createElement('button'); b.textContent = label; if (cls) b.className = cls;
+    b.disabled = !!disabled; b.onclick = () => { fn(); renderTown(); render(); }; return b;
+  }
+  function row(html, ...buttons) {
+    const r = document.createElement('div'); r.className = 'irow';
+    r.innerHTML = `<div class="ibody">${html}</div>`; buttons.forEach(b => b && r.appendChild(b)); return r;
+  }
+  function renderTown() {
+    const S = E.state(), p = S.p, box = $('townBody');
+    $('townGold').textContent = `💰 ${S.gold}`;
+    document.querySelectorAll('#townTabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === townTab));
+    box.innerHTML = '';
+    const h = t => { const d = document.createElement('h3'); d.textContent = t; box.appendChild(d); };
+    if (townTab === 'wp') {
+      h('傳送點');
+      for (const w of E.waypoints())
+        box.appendChild(row(`<div class="iname normal">✴ ${esc(w.name)}</div>`,
+          w.here ? btn('你在這裡', () => {}, 'ghost', true) : btn('傳送', () => { E.useWaypoint(w.id); closeTown(); })));
+      box.insertAdjacentHTML('beforeend', '<p class="hint">每個區域入口附近都有一座傳送點，第一次走上去就會啟動。</p>');
+    } else if (townTab === 'quest') {
+      h('第 1 章　霜燭修道院');
+      let cur = true;
+      for (const st of D.QUEST.ch1) {
+        const done = st.flag && S.flags[st.flag];
+        const cls = done ? 'q-done' : cur ? 'q-cur' : 'q-todo';
+        box.insertAdjacentHTML('beforeend', `<div class="qstep ${cls}">${done ? '✔' : cur ? '▶' : '・'} ${esc(st.text)}</div>`);
+        if (!done) cur = false;
+      }
+      if (S.flags.c3_done) box.insertAdjacentHTML('beforeend', '<div class="qstep q-cur">【第 1 章　完】第 2 章將在之後的版本開放。</div>');
+      if (S.flags.ch1_warden) {
+        h('看守者');
+        box.insertAdjacentHTML('beforeend', `<div class="qstep">蕾雅娜：${S.flags.leia_stays ? '留在你身邊' : '離開了，第 2 章會來追殺你'}</div>`);
+        const vs = E.vassals();
+        box.insertAdjacentHTML('beforeend', `<div class="qstep">部下 ${vs.length}/${D.WARDEN.vassalMax}${vs.length ? '：' + vs.map(v => esc(v.name)).join('、') : '（撞一下跪著的精英墮落者就能收為部下）'}</div>`);
+      }
+      h('支線');
+      for (const st of D.QUEST.side) {
+        const done = S.flags[st.flag];
+        box.insertAdjacentHTML('beforeend', `<div class="qstep ${done ? 'q-done' : 'q-todo'}">${done ? '✔' : '・'} ${esc(st.text)}</div>`);
+      }
+    } else if (townTab === 'talk') {
+    } else if (townTab === 'faceless') {
+      const n = E.shardCount();
+      h('收購腐化結晶');
+      box.appendChild(row(`<div class="iname mat">🔻 腐化結晶 ×${n}</div><div class="ilines">每顆 ${D.CAMP_RULES.faceless.shardPrice} 金幣（其他人只出一半）</div>`,
+        btn(n ? `全賣 ${n * D.CAMP_RULES.faceless.shardPrice}` : '沒有結晶', () => E.sellShards(), '', !n)));
+      if (!E.fallenUnlocked()) {
+        const need = D.FALLEN_TREE.shardPrice;
+        h('墮落之力');
+        box.appendChild(row(`<div class="iname corrupt">🖤 墮落系技能</div><div class="ilines">用 ${need} 顆腐化結晶交換，解鎖第三棵技能樹（你有 ${n} 顆）</div>`,
+          btn(`交換（${need} 顆）`, () => E.unlockFallenTree(), '', n < need)));
+      }
+      h('暗紅裝（每次回營刷新）');
+      (p.black || []).forEach((it, i) => box.appendChild(row(itemCard(it) + `<div class="ilines price">${it.price} 金幣</div>`, btn('買', () => E.buyBlack(i), '', S.gold < it.price))));
+      if (!(p.black || []).length) box.insertAdjacentHTML('beforeend', '<div class="emptyslot">他兩手空空地看著你</div>');
+    } else if (townTab === 'shop') {
+      h('雜貨' + (E.shopMul() > 1 ? '（赫德漲價了）' : ''));
+      D.TOWN.stock.forEach((s0, i) => {
+        const nm = s0.kind === 'pot' ? D.POTIONS[s0.id] : D.MATS[s0.id], pr = E.stockPrice(i);
+        box.appendChild(row(`<div class="iname ${s0.kind === 'pot' ? 'pot' : 'mat'}">${nm.ch} ${esc(nm.name)}</div><div class="ilines">${pr} 金幣</div>`,
+          btn('買', () => E.buyStock(i), '', S.gold < pr)));
+      });
+      h('裝備（每次回營刷新）');
+      p.shop.forEach((it, i) => box.appendChild(row(itemCard(it) + `<div class="ilines price">${it.price} 金幣</div>`, btn('買', () => E.buyGear(i), '', S.gold < it.price))));
+      if (!p.shop.length) box.insertAdjacentHTML('beforeend', '<div class="emptyslot">賣完了</div>');
+      h(`賣出（背包 ${p.bag.length}/20）`);
+      p.bag.forEach((it, i) => box.appendChild(row(itemCard(it), btn(`賣 ${E.sellPrice(it)}`, () => E.sell(i), 'ghost'))));
+      if (!p.bag.length) box.insertAdjacentHTML('beforeend', '<div class="emptyslot">背包是空的</div>');
+    } else if (townTab === 'stash') {
+      h(`倉庫（${p.stash.length}/${D.TOWN.stashSize}）— 放在這裡的東西死亡也不會遺失`);
+      p.stash.forEach((it, i) => box.appendChild(row(itemCard(it), btn('取出', () => E.stashTake(i)))));
+      if (!p.stash.length) box.insertAdjacentHTML('beforeend', '<div class="emptyslot">倉庫是空的</div>');
+      h(`背包（${p.bag.length}/20）`);
+      p.bag.forEach((it, i) => box.appendChild(row(itemCard(it), btn('存入', () => E.stashPut(i)))));
+    } else if (townTab === 'identify') {
+      const n = p.bag.filter(b => b.unid).length, cost = E.identifyAllCost();
+      h('鑑定');
+      box.insertAdjacentHTML('beforeend', `<p class="hint">一次鑑定背包裡全部未鑑定的物品，每件 ${D.TOWN.identifyPrice} 金幣。</p>`);
+      box.appendChild(btn(n ? `鑑定 ${n} 件（${cost} 金幣）` : '沒有未鑑定的物品', () => E.identifyAll(), 'big', !n || S.gold < cost));
+    } else if (townTab === 'purify') {
+      const ci = E.CG.stage(p.corr), cost = E.purifyCost();
+      h('淨化');
+      box.insertAdjacentHTML('beforeend', `<p class="corr c${ci}">${D.CORRUPTION.icons[ci]} 目前腐化：<b>${D.CORRUPTION.stages[ci]}</b></p>` +
+        `<p class="hint">伊蘿絲能洗去你身上的黑氣，但曾經到達過的深處，會留下洗不掉的痕跡。到了「侵蝕」費用加倍，「墮落」之後她做不到了。</p>`);
+      if (E.purifyRefused()) box.insertAdjacentHTML('beforeend', '<div class="emptyslot cwarn">伊蘿絲搖頭。她的禱詞已經碰不到你了。</div>');
+      else box.appendChild(btn(cost ? `淨化（${cost} 金幣）` : '已經無法再淨化', () => E.purify(), 'big', !cost || S.gold < cost));
+    } else if (townTab === 'merc') {
+      h('雇用');
+      box.insertAdjacentHTML('beforeend', `<p class="hint">雇用價格＝你的等級 × ${D.MERC_PRICE.hire}（傭兵與你同級）。一次帶一位，雇過的都留在名冊。</p>`);
+      for (const id in D.MERCS) {
+        const md = D.MERCS[id], why = E.canHire(id);
+        const sk = md.skills.map(([lv, k]) => `${D.MERC_SKILL[k].name}（Lv${lv}）：${D.MERC_SKILL[k].desc}`).join('<br>');
+        box.appendChild(row(`<div class="iname normal">${md.ch} ${md.name}　<small>${md.role}</small></div><div class="ilines">${esc(md.desc)}<br>${sk}</div>` +
+          (why && why !== '金幣不夠' ? `<div class="sc-why">${esc(why)}</div>` : ''),
+          btn(`雇用 ${E.mercHirePrice()}`, () => E.hire(id), '', !!why)));
+      }
+      h(`名冊（${S.roster.length}/${FP.CONFIG.party.rosterMax}）`);
+      if (!S.roster.length) box.insertAdjacentHTML('beforeend', '<div class="emptyslot">還沒有雇用任何傭兵</div>');
+      for (const a of S.roster) {
+        if (!a.mid) continue;
+        const out = S.allies.includes(a);
+        const st = a.down ? '<span class="cwarn">倒下</span>' : out ? '<span class="on">出戰中</span>' : '待命';
+        const eq = D.MERC_SLOTS.map(k => `${D.SLOT_NAME[k]}：${a.equip[k] ? esc(a.equip[k].name) : '—'}`).join('　');
+        const card = row(`<div class="iname normal">${a.ch} ${a.name} Lv${a.lvl}　${st}</div>` +
+          `<div class="ilines">生命 ${a.hp}/${a.maxhp}　傷害 ${a.dmin}–${a.dmax}　防禦 ${a.def}${a.res ? '　全抗 ' + a.res + '%' : ''}<br>${eq}</div>`,
+          a.down ? btn(`復活 ${E.mercRevivePrice(a)}`, () => E.reviveMerc(a.uid), '', S.gold < E.mercRevivePrice(a)) : null,
+          !a.down && !out ? btn('出戰', () => E.switchMerc(a.uid)) : null);
+        box.appendChild(card);
+        if (!a.down) {
+          const modes = document.createElement('div'); modes.className = 'sc-btns';
+          for (const k in D.MERC_MODE) modes.appendChild(btn(D.MERC_MODE[k], () => E.setMode(a.uid, k), a.mode === k ? 'on' : 'ghost'));
+          for (const k of D.MERC_SLOTS) if (a.equip[k]) modes.appendChild(btn(`卸下${D.SLOT_NAME[k]}`, () => E.mercUnequip(a.uid, k), 'ghost'));
+          box.appendChild(modes);
+          const gear = S.p.bag.map((it, i) => [it, i]).filter(([it]) => it.kind === 'gear' && !it.unid && ['weapon', 'armor', 'helm'].includes(it.slot));
+          if (gear.length) {
+            const g2 = document.createElement('div'); g2.className = 'sc-btns';
+            g2.insertAdjacentHTML('beforeend', '<span class="hint">給裝備：</span>');
+            gear.forEach(([it, i]) => g2.appendChild(btn(it.name, () => E.mercEquip(a.uid, i), 'ghost small')));
+            box.appendChild(g2);
+          }
+        }
+      }
+    } else if (townTab === 'respec') {
+      const cost = E.respecCost();
+      h('洗點');
+      box.insertAdjacentHTML('beforeend', `<p class="hint">退回全部屬性點與技能點重新分配。價格會隨洗點次數越來越貴（已洗 ${p.respecs} 次）。</p>`);
+      const b = btn(`洗點（${cost} 金幣）`, () => {}, 'big', S.gold < cost);
+      b.onclick = () => { if (twoStep(b, `洗點（${cost} 金幣）`)) { E.respec(); renderTown(); render(); } };
+      box.appendChild(b);
+    }
+    renderLog(S);
+  }
+
   // ---------- 鍵盤 ----------
   const KEYMOVE = {
     ArrowUp: [0,-1], ArrowDown: [0,1], ArrowLeft: [-1,0], ArrowRight: [1,0],
@@ -410,25 +945,40 @@
     Numpad7: [-1,-1], Numpad9: [1,-1], Numpad1: [-1,1], Numpad3: [1,1],
     KeyK: [0,-1], KeyJ: [0,1], KeyH: [-1,0], KeyL: [1,0], KeyY: [-1,-1], KeyU: [1,-1], KeyB: [-1,1], KeyN: [1,1]
   };
+  function anyModal() { return ['bagModal', 'skillModal', 'classModal', 'townModal', 'shrineModal', 'eventModal', 'storyModal'].some(id => !$(id).classList.contains('hidden')); }
   function onKey(e) {
-    if (!$('bagModal').classList.contains('hidden')) { if (e.code === 'Escape' || e.code === 'KeyI') $('bagModal').classList.add('hidden'); return; }
+    if (anyModal()) {
+      if (!$('townModal').classList.contains('hidden')) { if (e.code === 'Escape') closeTown(); return; }
+      if (!$('shrineModal').classList.contains('hidden')) { if (e.code === 'Escape') $('btnShrineNo').click(); return; }
+      if (!$('storyModal').classList.contains('hidden')) { if (e.code === 'Escape') closeStory(); return; }
+      if (!$('eventModal').classList.contains('hidden')) { if (e.code === 'Escape' && !$('btnEventLater').classList.contains('hidden')) $('btnEventLater').click(); return; }
+      if (e.code === 'Escape' || e.code === 'KeyI' || e.code === 'KeyT') {
+        if ($('classModal').classList.contains('hidden')) { $('bagModal').classList.add('hidden'); $('skillModal').classList.add('hidden'); render(); }
+      }
+      return;
+    }
+    const S = E.state(); if (!S) return;
     stopWalk();
     const mv = KEYMOVE[e.code];
     if (mv) { e.preventDefault(); if (e.repeat && busy) return; return act(() => E.move(mv[0], mv[1])); }
+    if (/^Digit[1-6]$/.test(e.code)) { const id = S.p.hotbar[+e.code.slice(5) - 1]; if (id) act(() => E.skill(id)); return; }
+    const bi = ['KeyQ', 'KeyW', 'KeyE', 'KeyR'].indexOf(e.code);
+    if (bi >= 0) return act(() => E.usePotion(bi));
     switch (e.code) {
-      case 'Digit1': case 'Digit2': case 'Digit3': return act(() => E.skill(+e.code.slice(5) - 1));
-      case 'Digit5': case 'Digit6': case 'Digit7': case 'Digit8': return act(() => E.usePotion(+e.code.slice(5) - 5));
       case 'KeyG': return act(E.pickup);
       case 'Enter': case 'Period': return act(E.useStairs);
       case 'Space': case 'Numpad5': e.preventDefault(); return act(E.wait);
-      case 'KeyI': return openBag();
-      case 'Escape': { const S = E.state(); if (S.mode === 'target') { S.mode = 'normal'; S.pending = null; render(); } return; }
+      case 'KeyI': case 'KeyC': return openBag();
+      case 'KeyT': return openSkills();
+      case 'KeyP': return $('btnTown').click();
+      case 'KeyM': if (E.cycleMode()) render(); return;
+      case 'Escape': if (S.mode === 'target') { E.cancelTarget(); render(); } return;
     }
   }
 
-  function start(seed) {
+  function start(seed, cls) {
     stopWalk(); busy = false; queued = null;
-    E.newGame(seed);
+    E.newGame(seed, cls);
     curLevel = null; lastLogSeq = -1;
     render();
   }
@@ -436,12 +986,25 @@
   let resizeT = 0;
   window.addEventListener('resize', () => {
     clearTimeout(resizeT);
-    resizeT = setTimeout(() => { const old = VIEW, oc = CS; layout(); if (old !== VIEW || oc !== CS) render(); else curLevel = E.state().lv; }, 200);
+    resizeT = setTimeout(() => { const ov = VIEW, oc = CS; layout(); if (E.state() && (ov !== VIEW || oc !== CS)) render(); else curLevel = E.state() && E.state().lv; }, 200);
   });
+
   window.addEventListener('DOMContentLoaded', () => {
     layout();
     build();
     document.addEventListener('keydown', onKey);
-    start(Date.now());
+    store = window.LTStore ? window.LTStore.create(FP.CONFIG.game) : null;
+    const boot = () => {
+      if (store) {
+        store.onError = () => $('saveErr').classList.remove('hidden');
+        E.attachStore(store);
+        if (store.mode === 'memory') $('saveErr').classList.remove('hidden');
+      }
+      const saved = store && store.get(FP.CONFIG.saveKey);
+      if (saved && E.load(saved)) { curLevel = null; lastLogSeq = -1; render(); }
+      else openClassSelect();
+      FP.Bridge.start();
+    };
+    if (store) store.ready.then(boot, boot); else boot();
   });
 })();

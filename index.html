@@ -3,54 +3,69 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>fallen-panel M1-2 引擎試玩</title>
-<link rel="stylesheet" href="css/style.css">
+<title>fallen-panel M5-1 試玩</title>
+<script>document.write('<link rel="stylesheet" href="css/style.css?_='+Date.now()+'">')</script>
 </head>
 <body>
+<div id="saveErr" class="hidden">⚠ 存檔失敗：這個瀏覽器目前無法保存進度</div>
 <div id="app">
   <header id="top">
     <div class="row1">
       <span id="lvl">Lv 1</span>
       <span id="area">荒原</span>
+      <span id="corr" class="corr"></span>
       <span id="gold">💰 0</span>
     </div>
+    <div id="embedBar" class="hidden"><button id="btnStory">📜 劇情<b id="beatN"></b></button><span id="aiNote"></span><button id="btnChat" class="ghost">回聊天</button></div>
     <div class="bar hp"><div id="hpFill" class="fill"></div><span id="hpText"></span></div>
     <div class="bar mp"><div id="mpFill" class="fill"></div><span id="mpText"></span></div>
     <div class="bar xp"><div id="xpFill" class="fill"></div></div>
+    <div id="pstat"></div>
+    <div id="mercbar" class="hidden"></div>
   </header>
 
   <div id="tbar" class="invis"><span id="tName"></span><div class="bar t"><div id="tFill" class="fill"></div></div></div>
 
   <div id="stage">
-    <div id="view"><div id="world"><div id="tiles"></div><div id="ents"></div></div></div>
+    <div id="view"><div id="world"><div id="tiles"></div><div id="ground"></div><div id="ents"></div></div></div>
     <canvas id="mini"></canvas>
   </div>
 
   <div id="log"></div>
 
-  <div id="hotbar">
-    <div id="skills"></div>
-    <div id="belt"></div>
-  </div>
+  <div id="skills"></div>
+  <div id="belt"></div>
 
   <div id="controls">
     <div id="dpad"></div>
     <div id="actions">
       <button id="btnPick">拾取</button>
       <button id="btnStairs">樓梯</button>
-      <button id="btnBag">背包</button>
+      <button id="btnBag">角色</button>
+      <button id="btnSkills">技能</button>
+      <button id="btnTown">回城</button>
     </div>
   </div>
 
   <footer>
     <span id="seed"></span>
-    <button id="btnNew" class="ghost">重新開始</button>
+    <span>
+      <button id="btnDebug" class="ghost" title="測試用">測試：升5級</button>
+      <button id="btnNew" class="ghost">重新開始</button>
+    </span>
   </footer>
+</div>
+
+<div id="classModal" class="modal hidden">
+  <div class="sheet">
+    <div class="sheet-head"><b>選擇職業</b></div>
+    <div id="classCards"></div>
+  </div>
 </div>
 
 <div id="bagModal" class="modal hidden">
   <div class="sheet">
-    <div class="sheet-head"><b>角色與背包</b><button id="btnClose">關閉</button></div>
+    <div class="sheet-head"><b>角色與背包</b><button data-close="bagModal">關閉</button></div>
     <div id="stats"></div>
     <h3>裝備</h3>
     <div id="equip"></div>
@@ -59,18 +74,65 @@
   </div>
 </div>
 
+<div id="skillModal" class="modal hidden">
+  <div class="sheet wide">
+    <div class="sheet-head"><b>技能　<small>剩餘技能點 <span id="skillPts">0</span></small></b><button data-close="skillModal">關閉</button></div>
+    <div id="hotbarEdit"></div>
+    <div id="hbHint" class="hint"></div>
+    <div id="trees"></div>
+  </div>
+</div>
+
+<div id="townModal" class="modal hidden">
+  <div class="sheet wide">
+    <div class="sheet-head"><b><span id="townTitle">灰燼哨站</span>　<small id="townGold"></small></b><span class="th-btns"><button id="btnTalkAI" class="hidden">💬 交談</button><button id="btnLeaveTown">離開</button></span></div>
+    <p id="townLine" class="npc-line"></p>
+    <div id="townTabs">
+      <button data-tab="shop">商店</button><button data-tab="stash">倉庫</button><button data-tab="identify">鑑定</button><button data-tab="merc">傭兵</button><button data-tab="purify">淨化</button><button data-tab="respec">洗點</button><button data-tab="quest">委託</button><button data-tab="faceless">黑市</button><button data-tab="wp">傳送點</button><button data-tab="talk">交談</button>
+    </div>
+    <div id="townBody"></div>
+  </div>
+</div>
+
+<div id="shrineModal" class="modal hidden">
+  <div class="sheet shrine">
+    <div class="sheet-head"><b>⛧ 黑暗祭壇</b></div>
+    <div id="shrineText"></div>
+    <div class="sh-btns"><button id="btnShrineYes" class="danger">把手按上去</button><button id="btnShrineNo" class="ghost">離開</button></div>
+  </div>
+</div>
+
+<div id="eventModal" class="modal hidden">
+  <div class="sheet event">
+    <div class="sheet-head"><b id="eventTitle"></b></div>
+    <div id="eventText"></div>
+    <div id="eventOpts"></div>
+    <button id="btnEventLater" class="ghost">先離開，等一下再決定</button>
+  </div>
+</div>
+
+<div id="storyModal" class="modal hidden">
+  <div class="sheet story">
+    <div class="sheet-head"><b>📜 劇情</b><button id="btnStoryClose">返回遊戲</button></div>
+    <div id="storyList"></div>
+    <div id="storyPend"></div>
+    <div id="storyNpc" class="hidden"></div>
+    <textarea id="storyIn" rows="2" placeholder="想說的話、想做的事（可以留空，直接讓 AI 演出待播的劇情）"></textarea>
+    <div class="story-row"><span id="storyNote"></span><button id="btnStorySend">送出</button></div>
+  </div>
+</div>
+
 <div id="deathModal" class="modal hidden">
   <div class="sheet death">
     <div class="dead-title">你倒下了</div>
-    <p>你會在荒原的起點醒來，並遺失一成金幣。</p>
+    <p>你會在灰燼哨站的篝火旁醒來，並遺失一成金幣。</p>
     <button id="btnRespawn">復活</button>
   </div>
 </div>
 
-<script src="js/rng.js"></script>
-<script src="js/data.js"></script>
-<script src="js/mapgen.js"></script>
-<script src="js/engine.js"></script>
-<script src="js/ui.js"></script>
+<script>
+/* GitHub Pages 會讓 iframe 裡的子檔快取約 10 分鐘：每次都帶時間參數載入 */
+(function(){var v=Date.now(),f=["js/lt-store.js", "js/config.js", "js/rng.js", "js/gauge.js", "js/data.js", "js/mapgen.js", "js/engine.js", "js/bridge.js", "js/ui.js"];for(var i=0;i<f.length;i++)document.write('<script src="'+f[i]+'?_='+v+'"><\/script>');})();
+</script>
 </body>
 </html>

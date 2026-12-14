@@ -1,0 +1,23 @@
+[
+  {
+    "id": "fp-panel",
+    "name": "墮落者面板載入器 v1.0",
+    "find": "[[FALLEN_PANEL]]",
+    "replace": "<span hidden></span><img src=\"data:,\" alt=\"\" style=\"display:none\" onerror=\"this.onerror=null;window.FP_LOADER=1;if(!window.FPL&&!document.getElementById('fp-ld')){var s=document.createElement('script');s.id='fp-ld';s.src='https://yenshijeng.github.io/fallen-panel/loader/loader.js?v='+Math.floor(Date.now()/600000);s.onload=function(){s.remove()};s.onerror=function(){s.remove()};document.head.appendChild(s)}\">",
+    "enabled": true
+  },
+  {
+    "id": "fp-state",
+    "name": "藏起面板狀態",
+    "find": "/\\[\\[FP\\]\\][\\s\\S]*?\\[\\[\\/FP\\]\\]/g",
+    "replace": "🕯️ 已附遊戲狀態",
+    "enabled": true
+  },
+  {
+    "id": "fp-tail",
+    "name": "藏起面板提醒句",
+    "find": "/（以上是面板狀態[\\s\\S]*?）/g",
+    "replace": "",
+    "enabled": true
+  }
+]
