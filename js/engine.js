@@ -1338,7 +1338,7 @@
       ch: 1, cls: c.name, lvl: p.lvl, corr: D.CORRUPTION.stages[CG.stage(p.corr)],
       hp: Math.round(100 * p.hp / Math.max(1, S.st.maxhp)) + '%',
       area: S.lv.area.name, camp: campName(),
-      allies: S.allies.map(a => a.name),
+      allies: S.allies.map(a => a.mid ? `${a.name}（${D.MERCS[a.mid].role}傭兵；${D.MERCS[a.mid].desc.split('。')[0]}）` : a.kind === 'summon' ? `${a.name}（召喚的墮落爪牙）` : a.name),
       done: Object.keys(FLAG_TXT).filter(k => S.flags[k]).map(k => FLAG_TXT[k]),
       vassals: (S.vassals || []).map(v => v.name)
     };

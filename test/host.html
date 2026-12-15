@@ -16,7 +16,7 @@ document.querySelector('[data-lt="send"]').onclick=function(){
   var u=document.createElement('div');u.className='message-item is-user';u.innerHTML='<div class="message-bubble"></div>';u.firstChild.textContent=t.replace(/\[\[FP\]\][\s\S]*?\[\[\/FP\]\]/,'🕯️ 已附遊戲狀態').replace(/（以上是面板狀態[\s\S]*?）/,'');document.getElementById('chat').appendChild(u);
   setTimeout(function(){
     var a=document.createElement('div');a.className='message-item is-ai';
-    a.innerHTML='<div class="message-bubble"><p class="hc-st">灰燼哨站｜黃昏</p><p class="hc-p">篝火噼啪作響（第'+(++nrep)+'次回覆）。</p><p class="hc-d">【伊蘿絲】「你回來了。」</p><hr><p>1. 坐到她身邊</p><p>2. 問她妹妹的事</p></div>';
+    a.innerHTML='<div class="message-bubble"><p class="hc-st">灰燼哨站｜黃昏</p><p class="hc-p">篝火噼啪作響（第'+(++nrep)+'次回覆）。</p><p class="hc-d">【伊蘿絲】「你回來了。」</p><hr><ol><li>坐到她身邊</li><li>問她妹妹的事</li></ol></div>';
     document.getElementById('chat').appendChild(a);
     (cbs['message:done']||[]).forEach(function(f){f()});
   },800);

@@ -230,8 +230,8 @@
   }
   // 區域畫面樣式：地板 class、牆 class、牆上的裝飾字
   const STYLE = {
-    wild:  ['f-floor', 'f-wall', ['🌲', '🪨', '🌲', '']],
-    swamp: ['sw-floor', 'sw-wall', ['🌳', '', '🪵', '']],
+    wild:  ['f-floor', 'f-wall', ['🌲', '🌳', '🌲', '']],
+    swamp: ['sw-floor', 'sw-wall', ['🌳', '', '🍂', '']],
     ruin:  ['r-floor', 'r-wall', ['🧱', '', '🏚️', '']],
     crypt: ['d-floor', 'd-wall', ['', '', '', '']],
     sewer: ['s-floor', 's-wall', ['', '', '', '']],

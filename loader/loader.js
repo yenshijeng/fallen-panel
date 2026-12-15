@@ -44,19 +44,24 @@ if(!keep)setOpen(false);return '已填入輸入框，請按送出'}
 function blkTxt(el){var c=el.cloneNode(true);[].forEach.call(c.querySelectorAll('br'),function(b){b.replaceWith('\n')});return (c.textContent||'').replace(/\n{3,}/g,'\n\n').trim()}
 function isDlg(t){var m0=t.match(/^[「『][^」』]*[」』]/);return (!!m0&&m0[0].length===t.length)||/^[^\s：:「」]{1,10}[：:]\s*[「『]/.test(t)||/^【[^】]{1,12}】\s*[「『]/.test(t)}
 function parseMsg(item){var rt=item.querySelector('.message-bubble')||item,out=[];
-var els=rt.querySelectorAll('p,hc-btn,hc-collapse,.hc-hr,li');
+var els=rt.querySelectorAll('p,hc-btn,hc-collapse,.hc-hr,hr,li');
 [].forEach.call(els,function(el){var tg=el.tagName;
 if(el.closest('pre,hc-form,.action-buttons,.message-actions,.thinking-panel,#fp-root'))return;
 if(tg!=='HC-COLLAPSE'&&el.closest('hc-collapse'))return;
 if(tg!=='HC-BTN'&&el.closest('hc-btn'))return;
 if(tg==='HC-BTN'){var t=blkTxt(el);if(t)out.push({k:'btn',s:(el.getAttribute('send')||t),t:t});return}
 if(tg==='HC-COLLAPSE'){out.push({k:'col',h:el.getAttribute('title')||'',t:blkTxt(el)});return}
-if(el.classList.contains('hc-hr')){out.push({k:'hr'});return}
+if(tg==='HR'||el.classList.contains('hc-hr')){out.push({k:'hr'});return}
+if(tg==='LI'&&el.closest('ol')){var tl=blkTxt(el);if(tl)out.push({k:'li',t:tl});return}
 if(el.classList.contains('hc-h1'))return;
 var t2=blkTxt(el);if(!t2)return;
 var c=el.classList,k=c.contains('hc-st')?'st':c.contains('hc-d')?'d':c.contains('hc-p')?'p':isDlg(t2)?'d':'p';out.push({k:k,t:t2})});
 if(!out.length){var tx=(rt.innerText||'').trim();if(tx)tx.split(/\n+/).forEach(function(l){l=l.trim();if(l)out.push({k:isDlg(l)?'d':'p',t:l})})}
 /* 結尾的「1. 2. 3.」行動建議 → 選項鈕（一個段落裡可能有好幾行） */
+/* 平台把「1. 2. 3.」畫成 <ol><li>：結尾連續的 li 也轉成選項鈕 */
+var k2=out.length-1,lis=[];while(k2>=0&&out[k2].k==='li'){lis.unshift(out[k2]);k2--}
+if(lis.length>=2){out=out.slice(0,k2+1);lis.forEach(function(o,n){out.push({k:'btn',s:o.t,t:(n+1)+'. '+o.t})});return out}
+out.forEach(function(o){if(o.k==='li')o.k='p'});
 var j=out.length-1,opts=[];while(j>=0&&out[j].k==='p'){var ls=out[j].t.split('\n'),ok=ls.every(function(l){return /^\s*[0-9０-９]+\s*[.．、)）]\s*\S/.test(l)});if(!ok)break;opts=ls.concat(opts);j--}
 if(opts.length>=2){out=out.slice(0,j+1);opts.forEach(function(l){var s=l.replace(/^\s*[0-9０-９]+\s*[.．、)）]\s*/,'').trim();out.push({k:'btn',s:s,t:l.trim()})})}
 return out}

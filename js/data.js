@@ -53,14 +53,14 @@
     keeper: { name: '守墓人',   ch: '👹', hp: [110, 120], dmg: [4, 8], xp: 120, boss: true, undead: true,
               deathLog: ['守墓人倒在他挖了一輩子的土裡。懷裡掉出一本日記。', '📜 日記：「院長下令，死者不入土，送往地下。我送了。我一直在送。」'] },
     // 黑沼
-    leech:  { name: '沼蛭',     ch: '🪱', hp: [7, 10],  dmg: [1, 3], xp: 10, fast: true, innate: ['vampiric'] },
+    leech:  { name: '沼蛭',     ch: '🐛', hp: [7, 10],  dmg: [1, 3], xp: 10, fast: true, innate: ['vampiric'] },
     toad:   { name: '毒蟾',     ch: '🐸', hp: [10, 14], dmg: [1, 2], xp: 14, ranged: true, poison: true },
     tentacle: { name: '腐蝕觸手', ch: '🦑', hp: [24, 32], dmg: [3, 6], xp: 22, still: true, poison: true },
     // 鹿角村、水道
     charred: { name: '焦屍',    ch: '👿', hp: [18, 24], dmg: [3, 5], xp: 16, slow: true, undead: true, burst: true },
     halfFallen: { name: '半墮落者', ch: '🧛', hp: [16, 22], dmg: [3, 6], xp: 18, fallen: true },
     // 修道院
-    monk:   { name: '墮落修士', ch: '🥷', hp: [20, 26], dmg: [4, 7], xp: 20, fallen: true },
+    monk:   { name: '墮落修士', ch: '🦹', hp: [20, 26], dmg: [4, 7], xp: 20, fallen: true },
     bellPriest: { name: '鐘樓祭司', ch: '🔔', hp: [14, 18], dmg: [1, 4], xp: 24, ranged: true, healer: true, fallen: true },
     nunGhost: { name: '修女亡魂', ch: '👻', hp: [12, 16], dmg: [2, 5], xp: 22, ranged: true, undead: true, chill: true },
     abbess: { name: '無眠院長・瑟芙蘭', ch: '👑', hp: [150, 160], dmg: [6, 10], xp: 420, boss: true, fallen: true, phases: true,
@@ -134,7 +134,7 @@
   // 裝備基底：lvl＝最低出現的物品等級
   D.BASES = {
     shortsword: { name: '短劍', slot: 'weapon', lvl: 1, dmg: [2, 5],  ch: '🗡️' },
-    wand:       { name: '短杖', slot: 'weapon', lvl: 1, dmg: [1, 4],  ch: '🪄' },
+    wand:       { name: '短杖', slot: 'weapon', lvl: 1, dmg: [1, 4],  ch: '✨' },
     handaxe:    { name: '手斧', slot: 'weapon', lvl: 2, dmg: [3, 7],  ch: '🪓' },
     longsword:  { name: '長劍', slot: 'weapon', lvl: 3, dmg: [3, 9],  ch: '🗡️' },
     warhammer:  { name: '戰錘', slot: 'weapon', lvl: 4, dmg: [5, 11], ch: '🔨' },
@@ -468,7 +468,7 @@
 
   D.POTIONS = {
     hp: { name: '小型生命藥水', ch: '🧪', heal: 30 },
-    mp: { name: '小型法力藥水', ch: '🫙', mana: 20 }
+    mp: { name: '小型法力藥水', ch: '💧', mana: 20 }
   };
 
   // 升級所需經驗
