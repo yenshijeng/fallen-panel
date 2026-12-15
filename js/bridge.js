@@ -7,7 +7,7 @@
 (function () {
   const FP = window.FP;
   const OPN = '[[' + 'FP]]', CLS = '[[' + '/FP]]';
-  const TAIL = '（以上是面板狀態。請照這些已發生的事演出：純演出，不寫數值、獎勵、物品；不替主角做決定；交談時由那位角色回應主角。）';
+  const TAIL = '（以上是面板狀態，下面是主角這一輪的行動。請直接用劇情回應：純演出，不寫數值、獎勵、物品；不替主角做決定；交談時由那位角色回應主角。）';
   const B = FP.Bridge = {
     on: window.parent !== window,
     ready: false, busy: false, items: [], note: '',
@@ -47,7 +47,8 @@
     else if (o.text) lines.push(o.text);
     const snap = Object.assign(E.snapshot(), { beats });
     if (o.npc) snap.npc = { name: o.npc.name, title: o.npc.title || '', line: o.npc.line || '' };
-    return { text: lines.join('\n') + '\n\n' + OPN + JSON.stringify(snap) + CLS + TAIL, n: beats.length };
+    // 狀態放前面、主角的行動放最後：實測（Sonnet 4.5）狀態放在最後時，AI 會把整則當成設定，只回「OK」
+    return { text: OPN + JSON.stringify(snap) + CLS + TAIL + '\n\n' + lines.join('\n'), n: beats.length };
   };
   // 送出：填入聊天輸入框並按送出（由載入器代按）
   B.send = function (o) {

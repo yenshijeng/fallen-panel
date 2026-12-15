@@ -1,5 +1,5 @@
 (function(){
-/* 墮落者 fallen-panel 載入器 v1.0（M5-1）
+/* 墮落者 fallen-panel 載入器 v1.1（M5-2）
  * 由版面規則的啟動片段載入（GitHub Pages，改版只要 push）。做三件事：
  * 1. 在 LunaTalk 聊天頁蓋一層滿版 iframe 放遊戲面板，可縮成右下浮動鈕回原生聊天。
  * 2. 面板要送劇情時，把文字填進聊天輸入框並按送出；玩家自己在原生聊天打字時，luna.beforeSend 會附上面板狀態。
@@ -56,12 +56,15 @@ if(el.classList.contains('hc-h1'))return;
 var t2=blkTxt(el);if(!t2)return;
 var c=el.classList,k=c.contains('hc-st')?'st':c.contains('hc-d')?'d':c.contains('hc-p')?'p':isDlg(t2)?'d':'p';out.push({k:k,t:t2})});
 if(!out.length){var tx=(rt.innerText||'').trim();if(tx)tx.split(/\n+/).forEach(function(l){l=l.trim();if(l)out.push({k:isDlg(l)?'d':'p',t:l})})}
+/* 結尾的「1. 2. 3.」行動建議 → 選項鈕（一個段落裡可能有好幾行） */
+var j=out.length-1,opts=[];while(j>=0&&out[j].k==='p'){var ls=out[j].t.split('\n'),ok=ls.every(function(l){return /^\s*[0-9０-９]+\s*[.．、)）]\s*\S/.test(l)});if(!ok)break;opts=ls.concat(opts);j--}
+if(opts.length>=2){out=out.slice(0,j+1);opts.forEach(function(l){var s=l.replace(/^\s*[0-9０-９]+\s*[.．、)）]\s*/,'').trim();out.push({k:'btn',s:s,t:l.trim()})})}
 return out}
 function vis(a){var on=a.some(function(e){return e.getClientRects().length>0});return on?a.filter(function(e){return e.getClientRects().length>0}):a}
 function isUser(m){return m.classList.contains('is-user')||m.getAttribute('data-lt-role')==='user'}
 function allMsgs(){var all=[].slice.call(document.querySelectorAll('.message-item,[data-lt="message"]')).filter(function(m){return !root.contains(m)&&!m.classList.contains('is-system-only')&&!m.classList.contains('summary-message')});return vis(all.filter(function(m){return !all.some(function(o){return o!==m&&o.contains(m)})}))}
 function welc(){var all=allMsgs(),i=-1;for(var j=all.length-1;j>=0;j--){var m=all[j];if(!isUser(m)&&((m.querySelector('.message-bubble')||m).innerText||'').indexOf(WELK)>=0){i=j;break}}return {all:all,i:i}}
-function userText(m){var rt=m.querySelector('.message-bubble')||m,t=(rt.innerText||'').trim(),i=t.indexOf(OPN);if(i>=0)t=t.slice(0,i);i=t.indexOf(TAILK);if(i>=0)t=t.slice(0,i);return t.replace(/🕯️\s*已附遊戲狀態/g,'').trim()}
+function userText(m){var rt=m.querySelector('.message-bubble')||m,t=(rt.innerText||'').trim();return t.replace(/\[\[FP\]\][\s\S]*?\[\[\/FP\]\]/g,'').replace(/（以上是面板狀態[\s\S]*?）/g,'').replace(/🕯️\s*已附遊戲狀態/g,'').trim()}
 /* 最近 30 則交給面板（開場白之後） */
 function histScan(){if(!ready)return;
 var w=welc(),all=w.i>0?w.all.slice(w.i+1):w.all.slice(w.i>=0?1:0);
@@ -88,12 +91,12 @@ frame=document.createElement('iframe');frame.setAttribute('title','fallen-panel'
 root.insertBefore(frame,root.firstChild);
 root.addEventListener('click',function(e){var f=e.target.closest('[data-f]');if(f){failHide();if(f.getAttribute('data-f')==='back')setOpen(false);else{frame.src=URL_+'?_='+Date.now();watch()}return}var a=e.target.closest('[data-a]');if(a)setOpen(true)});
 document.body.appendChild(root);ui();if(open)watch();
-window.FPL={ver:'1.0',dispose:dispose,open:function(){setOpen(true)}};
+window.FPL={ver:'1.1',dispose:dispose,open:function(){setOpen(true)}};
 try{if(window.luna){
 /* 玩家在原生聊天自己打字：送出前附上面板狀態與待播劇情 */
 if(typeof luna.beforeSend==='function')luna.beforeSend(function(t){try{
 if(typeof t!=='string'||!t.trim()||t.indexOf(OPN)>=0||!armed)return t;
-var pre=armed.lines.length?armed.lines.join('\n')+'\n':'';var out=pre+t+'\n\n'+OPN+JSON.stringify(armed.obj)+CLS+armed.tail;send({t:'consumed'});wOn();return out}catch(e){return t}});
+var pre=armed.lines.length?armed.lines.join('\n')+'\n':'';var out=OPN+JSON.stringify(armed.obj)+CLS+armed.tail+'\n\n'+pre+t;send({t:'consumed'});wOn();return out}catch(e){return t}});
 if(typeof luna.on==='function')luna.on('dispose',dispose);
 if(typeof luna.on==='function')luna.on('message:done',function(){wOff();setTimeout(histScan,300)})}}catch(e){}
 function thinking(){try{var L=document.querySelectorAll('uni-text span');for(var i=L.length-1;i>=0;i--){if((L[i].textContent||'').trim()==='思考'+'中')return true}}catch(e){}return false}

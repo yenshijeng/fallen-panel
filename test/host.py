@@ -31,13 +31,13 @@ with sync_playwright() as p:
     fr.locator('#btnStorySend').click(); pg.wait_for_timeout(2500)
     sent = pg.evaluate('window.SENT')
     check('送出一則', len(sent) == 1)
-    check('含交談與狀態區塊', '【交談：伊蘿絲修女】妳還好嗎？' in sent[0] and '[[FP]]' in sent[0] and '"area":"灰燼哨站"' in sent[0])
+    check('含交談與狀態區塊（狀態在前、行動在後）', sent[0].rstrip().endswith('【交談：伊蘿絲修女】妳還好嗎？') and sent[0].startswith('[[FP]]') and '[[FP]]' in sent[0] and '"area":"灰燼哨站"' in sent[0])
     check('劇情頁讀到 AI 回覆', fr.locator('.st-a').count() >= 1 and '伊蘿絲' in fr.locator('#storyList').inner_text())
     pg.screenshot(path=os.path.join(outd, 'm5_story.png'))
     # 選項鈕
     fr.locator('.st-btn').nth(0).click(); pg.wait_for_timeout(2500)
     sent = pg.evaluate('window.SENT')
-    check('AI 選項鈕送出', len(sent) == 2 and sent[1].startswith('坐到她身邊'))
+    check('AI 選項鈕送出（數字選項轉按鈕）', len(sent) == 2 and sent[1].rstrip().endswith('坐到她身邊'))
     # 劇情節點：進荒原
     fr.locator('#btnStoryClose').click()
     f.evaluate("()=>{const S=FP.E.state();S.p.x=S.lv.down.x;S.p.y=S.lv.down.y;FP.E.useStairs();}"); pg.wait_for_timeout(300)
@@ -47,7 +47,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(1700)
     pg.evaluate("()=>{document.querySelector('textarea').value='我四處看看';document.querySelector('[data-lt=send]').click()}"); pg.wait_for_timeout(1500)
     sent = pg.evaluate('window.SENT')
-    check('原生聊天附上狀態與待播劇情', len(sent) == 3 and '【劇情】第一次踏入荒原。' in sent[2] and '[[FP]]' in sent[2])
+    check('原生聊天附上狀態與待播劇情', len(sent) == 3 and sent[2].rstrip().endswith('【劇情】第一次踏入荒原。\n我四處看看') and sent[2].startswith('[[FP]]'))
     pg.wait_for_timeout(1200)
     check('待播清空', fr.locator('#beatN').inner_text().strip() == '')
     # 回聊天 → 浮動鈕
