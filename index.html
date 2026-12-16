@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>fallen-panel M5-1 試玩</title>
+<title>誓燼之地：斷誓者</title>
 <script>document.write('<link rel="stylesheet" href="css/style.css?_='+Date.now()+'">')</script>
 </head>
 <body>
@@ -68,6 +68,11 @@
       <div class="id-sex">性別　<label><input type="radio" name="idSex" value="男" checked> 男</label>　<label><input type="radio" name="idSex" value="女"> 女</label></div>
       <label>外貌（一句，可留空）<input id="idLook" maxlength="40" placeholder="例：左頰有一道舊疤，灰色短髮"></label>
       <button id="btnStartGame" class="big">踏上灰燼之路</button>
+    </div>
+    <div id="clFind" class="cl-find hidden">
+      <div class="cl-find-h">已經在別的裝置玩過？輸入同步碼讀取雲端進度</div>
+      <div class="cl-in"><input id="clFindIn" maxlength="24" placeholder="同步碼（16 個英數字）"><button id="clFindGo">讀取</button></div>
+      <div id="clFindMsg" class="mut"></div>
     </div>
   </div>
 </div>

@@ -8,6 +8,7 @@
   const KEY = 'main', ZP = 'SZ1.';
   const C = FP.Cloud = { st: '', msg: '', remote: null, auto: true, onChange: null, onConflict: null, onOffer: null, onLoaded: null };
   let CL = null, store = null, t = 0, busy = false, sig = '', pre = null, checkedRole = '';
+  let since = 0, prepAt = 0, prepT = 0;   // since：第一筆還沒上傳的存檔時間；prepAt：上次準備的時間
   const E = () => FP.E;
   const role = () => (FP.Bridge && FP.Bridge.role) || window.FP_CLOUD_ROLE || '';
   const changed = () => { if (C.onChange) try { C.onChange(); } catch (e) { } };
@@ -68,12 +69,21 @@
     if (!C.auto || !ready() || C.st === 'conflict') return;
     clearTimeout(t);
     if (C.st !== 'up') mark('wait');
-    t = setTimeout(() => upload(), now ? 50 : (window.FP_CLOUD_DELAY || 10000));
-    if (!now) prep();
+    // 停手 10 秒就上傳；一直在玩的話，最久 60 秒也會上傳一次
+    const n = Date.now(); if (!since) since = n;
+    const maxw = window.FP_CLOUD_MAXWAIT || 60000, delay = window.FP_CLOUD_DELAY || 10000;
+    t = setTimeout(() => upload(), now ? 50 : Math.max(50, Math.min(delay, since + maxw - n)));
+    if (!now) prepSoon();
   };
+  // 準備離開頁面要送的內容：最多每 3 秒做一次壓縮，最後一步一定會補做
+  function prepSoon() {
+    if (prepT) return;
+    const wait = Math.max(0, prepAt + 3000 - Date.now());
+    prepT = setTimeout(() => { prepT = 0; prepAt = Date.now(); prep(); }, wait);
+  }
   // 先準備好要送的內容：離開頁面時來不及壓縮
   function prep() {
-    if (!ready()) return;
+    if (!ready() || busy) return;
     const str = E().serialize(), at = E().state().savedAt, r = role();
     pre = null;
     C.zip(str).then(code => CL.ver(KEY, r).then(base => { if (E().state() && E().state().savedAt === at && r === role()) pre = { code, base, at, r, label: label() }; }));
@@ -85,7 +95,7 @@
   }
   function done(res, code, at, r) {
     if (r !== role()) return;
-    if (res.ok) { CL.setVer(KEY, res.body.ver, r); syncAt(at); sig = code; C.remote = null; mark('ok'); return; }
+    if (res.ok) { CL.setVer(KEY, res.body.ver, r); syncAt(at); sig = code; C.remote = null; pre = null; mark(t ? 'wait' : 'ok'); if (t) prepSoon(); return; }
     if (res.err === 'conflict') { C.remote = res.body && res.body.remote; mark('conflict'); if (C.onConflict) C.onConflict(); return; }
     mark('err', C.msgOf(res.err));
   }
@@ -94,7 +104,7 @@
     if (!ready()) return;
     if (busy) { t = setTimeout(() => upload(), 3000); return; }
     const str = E().serialize(), at = E().state().savedAt, r = role(), lb = label();
-    busy = true; pre = null; mark('up');
+    busy = true; pre = null; since = 0; mark('up');
     C.zip(str).then(code => {
       if (code === sig) { busy = false; mark('ok'); return; }
       return CL.ver(KEY, r).then(base => put(code, base, lb, r, keep)).then(res => { busy = false; done(res, code, at, r); });
@@ -103,8 +113,9 @@
   function flush() {
     if (!(t && C.st === 'wait')) return;
     const p = pre;
-    if (!p || busy || !E().state() || p.at !== E().state().savedAt || p.r !== role()) { upload(true); return; }
-    clearTimeout(t); t = 0; pre = null; busy = true; mark('up');
+    // 準備好的那份可能落後幾步也沒關係：下次打開時這台的存檔比較新，會自動補傳
+    if (!p || busy || !E().state() || p.r !== role()) { upload(true); return; }
+    clearTimeout(t); t = 0; pre = null; since = 0; busy = true; mark('up');
     put(p.code, p.base, p.label, p.r, true).then(res => { busy = false; done(res, p.code, p.at, p.r); }, () => { busy = false; mark('err', C.msgOf('net')); });
   }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
@@ -177,6 +188,21 @@
     return setCode(c).then(() => { C.check(true); return ''; });
   };
   C.turnOff = () => setCode('');
+  // 還沒開局（選職業畫面）：輸入同步碼找這張卡的雲端進度，找到就跳「要不要載入」
+  C.find = function (txt) {
+    if (!CL) return Promise.resolve('這個瀏覽器不能用雲端存檔');
+    if (!role()) return Promise.resolve('只有在 LunaTalk 裡打開這張卡時才能用雲端存檔');
+    const c = LTCloud.norm(txt);
+    if (!c) return Promise.resolve('同步碼格式不對（16 個英數字）');
+    return setCode(c).then(() => CL.list()).then(res => {
+      if (!res.ok) return C.msgOf(res.err);
+      checkedRole = role();
+      const x = (res.body.items || []).filter(i => i.key === KEY)[0];
+      if (!x) return '這組同步碼在雲端還沒有這張卡的存檔。同步碼已經記住了，開新角色後會自動上傳。';
+      if (C.onOffer) C.onOffer(x);
+      return '';
+    }, () => C.msgOf('net'));
+  };
   C.setAuto = function (on) { C.auto = !!on; store.set('cl.auto', on ? '1' : '0'); if (on) C.soon(true); else { clearTimeout(t); t = 0; mark(''); } };
   // 載入器帶來 LunaTalk 頁面那份同步碼：面板沒有就用它；面板有而頁面沒有或不同，就把面板的寫過去
   C.host = function (h) {

@@ -97,6 +97,7 @@
     $('btnRespawn').onclick = () => act(E.respawn);
     $('btnNew').onclick = () => { if (twoStep($('btnNew'), '重新開始')) { $('saveModal').classList.add('hidden'); openClassSelect(); } };
     $('btnSave').onclick = openSave;
+    $('clFindGo').onclick = () => { $('clFindMsg').textContent = '讀取中…'; FP.Cloud.find($('clFindIn').value).then(e => { $('clFindMsg').textContent = e; }); };
     FP.Cloud.onChange = () => { $('clGlyph').textContent = FP.Cloud.glyph(); $('btnSave').classList.toggle('bad', FP.Cloud.st === 'conflict' || FP.Cloud.st === 'err'); if (!$('saveModal').classList.contains('hidden')) renderCloud(); };
     FP.Cloud.onConflict = () => openCompare('conflict');
     FP.Cloud.onOffer = x => openOffer(x);
@@ -687,6 +688,8 @@
   // ---------- 職業選擇 ----------
   let pickCls = null;
   function openClassSelect() {
+    $('clFind').classList.toggle('hidden', !FP.Cloud.on() || !!E.state());
+    $('clFindIn').value = FP.Cloud.code() ? FP.Cloud.fmt(FP.Cloud.code()) : ''; $('clFindMsg').textContent = '';
     const box = $('classCards'); box.innerHTML = '';
     for (const id in D.CLASSES) {
       const c = D.CLASSES[id], tr = c.trees.map(t => D.TREES[t].name).join('、');

@@ -7,7 +7,7 @@ FP.CONFIG = {
   party: { rosterMax: 8, deployMax: 1 },   // 名冊上限、同時派出幾個隊友
   // 測試用功能：正式上架前全部改成 false
   debug: {
-    levelUp: true          // 頁尾「測試：升5級」按鈕
+    levelUp: false         // 頁尾「測試：升5級」按鈕
   }
 };
 

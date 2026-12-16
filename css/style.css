@@ -526,3 +526,7 @@ body.tx #tiles.campart .cell.wp, body.tx #tiles.campart .cell.portal, body.tx #t
 @keyframes pgSpin { to { transform: rotate(-360deg); } }
 @keyframes pgBreath { 0%,100% { transform: scale(.95); } 50% { transform: scale(1.04); } }
 @media (prefers-reduced-motion: reduce) { .pfx i { animation: none !important; } }
+.cl-find { margin-top: 12px; padding-top: 10px; border-top: 1px solid #3a2f27; }
+.cl-find-h { font-size: 13px; color: #c8b89a; }
+.cl-find.hidden { display: none; }
+#classModal .mut { color: #a09080; font-size: 12px; margin: 4px 0; }
