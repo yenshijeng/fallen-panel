@@ -96,7 +96,14 @@
     document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { $(b.dataset.close).classList.add('hidden'); render(); });
     $('btnRespawn').onclick = () => act(E.respawn);
     $('btnNew').onclick = () => { if (twoStep($('btnNew'), '重新開始')) openClassSelect(); };
-    $('btnDebug').onclick = () => { E.debugLevels(5); render(); };
+    $('btnDebug').onclick = () => {
+      if (!E.state().p.cheat && !confirm('用了測試按鈕，這個角色就不會上排行榜。確定要升 5 級嗎？')) return;
+      E.debugLevels(5); render();
+    };
+    $('btnRank').onclick = openRank;
+    $('btnRkOn').onclick = () => { const r = E.state().p.rk; FP.Rank.setOn(!r.on); renderRank(); };
+    $('btnRkAnon').onclick = () => { const r = E.state().p.rk; FP.Rank.setAnon(!r.anon); renderRank(); };
+    FP.Rank.onChange = () => { if (!$('rankModal').classList.contains('hidden')) renderRank(); };
     $('btnDebug').classList.toggle('hidden', !FP.CONFIG.debug.levelUp);
     $('view').addEventListener('click', onTap);
   }
@@ -451,6 +458,7 @@
     for (const [id, el] of sprites) if (!alive.has(id)) { sprites.delete(id); el.remove(); }
 
     applyDock();
+    if (FP.Rank) FP.Rank.soon();
     const lt = $('light');
     if (lt) {
       const cx = (HALF + 0.5) * CS, camp = lv.area.type === 'camp', r0 = (camp ? 5 : 2.6) * CS, r1 = (camp ? 9 : 5.2) * CS;
@@ -783,6 +791,35 @@
     }
   }
 
+  // ---------- 等級排行榜（M6-4） ----------
+  function renderRank() {
+    const S = E.state(); if (!S) return;
+    const r = S.p.rk || {}, i = FP.Rank.info();
+    $('rkSt').textContent = FP.Rank.status();
+    $('btnRkOn').textContent = r.on ? '參加排行榜：是（點一下退出）' : '參加排行榜：否（點一下參加）';
+    $('btnRkAnon').textContent = r.anon ? '名字：匿名斷誓者（點一下改用角色名字）' : `名字：${i.name}（點一下改成匿名）`;
+    $('btnRkAnon').classList.toggle('hidden', !r.on);
+  }
+  async function openRank() {
+    const S = E.state(); if (!S) return;
+    $('rankModal').classList.remove('hidden');
+    renderRank();
+    const box = $('rkList');
+    box.innerHTML = '<div class="mut">讀取中…</div>';
+    const res = await FP.Rank.list();
+    if (!res.ok) { box.innerHTML = `<div class="mut">${res.err === 'no_role' ? '只有在 LunaTalk 裡打開這張卡時才看得到排行榜。' : esc(FP.Rank.msg(res.err))}</div>`; return; }
+    const it = res.body.items || [], me = S.p.rk && S.p.rk.on ? S.p.rk.n | 0 : 0;
+    if (!it.length) { box.innerHTML = '<div class="mut">還沒有人上榜。</div>'; return; }
+    box.innerHTML = '<table class="rk-tb"><tr><th>名次</th><th class="l">斷誓者</th><th>Lv</th><th class="l">最深進度</th></tr>' +
+      it.map(x => {
+        const mine = me && x.n === me;
+        return `<tr class="${mine ? 'me' : ''}"><td class="c">${x.n <= 3 ? ['🥇', '🥈', '🥉'][x.n - 1] : x.n}</td>` +
+          `<td>${x.anon ? '<span class="mut">匿名斷誓者</span>' : esc(x.name)}${mine ? ' <small>（你）</small>' : ''}<br><small class="mut">${esc(x.job || '')}</small></td>` +
+          `<td class="c">${x.lv}</td><td><small>${esc(x.deepName || '—')}</small></td></tr>`;
+      }).join('') + '</table>' +
+      `<div class="mut">共 ${res.body.total | 0} 位斷誓者上榜${me && me > it.length ? `；你是第 ${me} 名` : ''}。名次約每分鐘更新一次。</div>`;
+  }
+
   // ---------- 城鎮 ----------
   let townTab = 'shop', talkSvc = [], talkNpc = null;
   const SVC_NAME = { talk: '交談', shop: '商店', stash: '倉庫', identify: '鑑定', merc: '傭兵', purify: '淨化', respec: '洗點', quest: '委託', faceless: '黑市', wp: '傳送點' };
@@ -1060,7 +1097,7 @@
     Numpad7: [-1,-1], Numpad9: [1,-1], Numpad1: [-1,1], Numpad3: [1,1],
     KeyK: [0,-1], KeyJ: [0,1], KeyH: [-1,0], KeyL: [1,0], KeyY: [-1,-1], KeyU: [1,-1], KeyB: [-1,1], KeyN: [1,1]
   };
-  function anyModal() { return ['bagModal', 'skillModal', 'classModal', 'townModal', 'shrineModal', 'eventModal', 'storyModal'].some(id => !$(id).classList.contains('hidden') && !(id === 'storyModal' && docked())); }
+  function anyModal() { return ['bagModal', 'skillModal', 'classModal', 'townModal', 'shrineModal', 'eventModal', 'storyModal', 'rankModal'].some(id => !$(id).classList.contains('hidden') && !(id === 'storyModal' && docked())); }
   function onKey(e) {
     const tg = e.target && e.target.tagName;
     if (tg === 'TEXTAREA' || tg === 'INPUT') { if (e.code === 'Escape' && docked()) e.target.blur(); return; }
@@ -1070,7 +1107,7 @@
       if (!$('storyModal').classList.contains('hidden')) { if (e.code === 'Escape') closeStory(); return; }
       if (!$('eventModal').classList.contains('hidden')) { if (e.code === 'Escape' && !$('btnEventLater').classList.contains('hidden')) $('btnEventLater').click(); return; }
       if (e.code === 'Escape' || e.code === 'KeyI' || e.code === 'KeyT') {
-        if ($('classModal').classList.contains('hidden')) { $('bagModal').classList.add('hidden'); $('skillModal').classList.add('hidden'); render(); }
+        if ($('classModal').classList.contains('hidden')) { $('bagModal').classList.add('hidden'); $('skillModal').classList.add('hidden'); $('rankModal').classList.add('hidden'); render(); }
       }
       return;
     }

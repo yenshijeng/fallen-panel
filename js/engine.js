@@ -1176,7 +1176,7 @@
     const c = D.CLASSES[cls];
     S.p = { cls, x: 0, y: 0, lvl: 1, xp: 0, hp: 1, mp: 1, alloc: { str: 0, dex: 0, vit: 0, ene: 0 },
       attrPts: 0, skillPts: 1, skills: {}, hotbar: new Array(D.HOTBAR).fill(null), cd: {}, aura: null, buffs: {}, respecs: 0,
-      equip: {}, bag: [], belt: [null, null, null, null],
+      equip: {}, bag: [], belt: [null, null, null, null], rk: { on: true, anon: false },
       pname: (who && who.name) || D.CLASSES[cls].defName, sex: (who && who.sex) || '男', look: (who && who.look) || '' };
     S.p.equip.weapon = makeItem(c.start[0], 1, 'normal');
     S.p.equip.armor = makeItem(c.start[1], 1, 'normal');
@@ -1202,7 +1202,22 @@
     try { store.set(FP.CONFIG.saveKey, E.serialize()); } catch (e) {}
   }
   E.save = save;
+  E.saveNow = save;
+  // 存檔檢查碼（M6-4）：改過的存檔照樣能玩，只是不能上排行榜。程式公開，擋不住會讀 JS 的人，只擋隨手改數字
+  const SGK = 'fp·ash' + '-oath·' + 'v1';
+  function h53(t, sd) {
+    let a = 0xdeadbeef ^ sd, b = 0x41c6ce57 ^ sd;
+    for (let i = 0, c; i < t.length; i++) { c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+    a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+    b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+    return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+  }
+  const sgOf = j => h53(SGK + j, 7) + '.' + h53(j + SGK, 13);
   E.serialize = function () {
+    const j = serialize0();
+    return j.slice(0, -1) + ',"sg":"' + sgOf(j) + '"}';
+  };
+  function serialize0() {
     const lvls = {};
     for (const id in S.levels) {
       const lv = S.levels[id];
@@ -1223,6 +1238,8 @@
   }
   E.load = function (str) {
     let d; try { d = JSON.parse(str); } catch (e) { return false; }
+    let tamp = false;
+    if (d && d.sg != null) { const t = d.sg; delete d.sg; tamp = sgOf(JSON.stringify(d)) !== t; }
     // v1（M2 初版，沒有 ns）與 v2 都能讀；別的遊戲的存檔不讀
     if (!d || !d.p || !(d.v >= 1 && d.v <= 4) || (d.ns && d.ns !== FP.CONFIG.game)) return false;
     S = blankState(d.seed);
@@ -1247,6 +1264,8 @@
     if (!S.p.stash) S.p.stash = [];
     if (!S.p.status) S.p.status = {};
     if (!S.p.shop) S.p.shop = [];
+    if (!S.p.rk) S.p.rk = { on: true, anon: false };
+    if (tamp) { S.p.cheat = 1; S.p.tamp = 1; S.p.rk.sig = ''; S.p.rk.n = 0; }
     // 舊存檔裡的物品圖示是 Emoji 13 以後的字，Windows 會顯示成 ⊠ → 換成新字
     const OLDCH = { '🫙': '💧', '🪄': '✨', '🪱': '🐛', '🥷': '🦹', '🪨': '🌳' };
     const fixCh = it => { if (it && OLDCH[it.ch]) it.ch = OLDCH[it.ch]; };
@@ -1783,6 +1802,7 @@
     if (!FP.CONFIG.debug.levelUp) return false;
     for (let i = 0; i < n && S.p.lvl < D.MAX_LVL; i++) gainXp(D.xpNeed(S.p.lvl) - S.p.xp);
     S.gold += 500 * n;
+    S.p.cheat = 1;   // 用過測試按鈕的角色不上排行榜
     S.p.hp = S.st.maxhp; S.p.mp = S.st.maxmp;
     log(`（測試）升到 ${S.p.lvl} 級，金幣 +${500 * n}。`, 'sys');
     save(); return true;

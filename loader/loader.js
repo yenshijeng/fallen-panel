@@ -78,7 +78,7 @@ var sig=djb(JSON.stringify(items))+':'+items.length+':'+waiting;
 if(sig!==histSig){histSig=sig;send({t:'hist',items:items,busy:waiting})}}
 /* ---- 訊息 ---- */
 function onMsg(e){var d=e.data;if(!d||d.lt!==1||!frame||e.source!==frame.contentWindow)return;
-if(d.t==='hello'){ready=true;failHide();histSig='';setTimeout(histScan,300)}
+if(d.t==='hello'){ready=true;failHide();histSig='';send({t:'ctx',role:ROLE||''});setTimeout(histScan,300)}
 else if(d.t==='min')setOpen(false);
 else if(d.t==='open')setOpen(true);
 else if(d.t==='fill')send({t:'fillres',s:fill(d.text,d.send,d.keep)});

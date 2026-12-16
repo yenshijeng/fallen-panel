@@ -419,3 +419,15 @@ body.tx #tiles.campart .cell { background-image: none !important; background-col
 body.tx #tiles.campart .cell.fog { background-color: transparent; }
 body.tx #tiles.campart .cell.void { background-color: #000; }
 body.tx #tiles.campart .cell.wp, body.tx #tiles.campart .cell.portal, body.tx #tiles.campart .cell.stair { font-size: calc(var(--cs) * 0.42); opacity: .85; }
+
+/* 排行榜 */
+.rk-st { margin: 8px 0; color: #ffd890; font-size: 13px; }
+.rk-btns { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.rk-btns .hidden { display: none; }
+.rk-tb { width: 100%; font-size: 13px; border-collapse: collapse; }
+.rk-tb th { color: #a09080; font-weight: normal; padding: 4px; }
+.rk-tb th.l, .rk-tb td { text-align: left; }
+.rk-tb td { padding: 4px; border-top: 1px solid #3a2f27; }
+.rk-tb td.c { text-align: center; }
+.rk-tb tr.me { background: rgba(224, 185, 90, .15); }
+#rankModal .mut { color: #a09080; font-size: 12px; margin: 4px 0; }

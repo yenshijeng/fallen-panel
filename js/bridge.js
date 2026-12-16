@@ -81,6 +81,7 @@
     else if (d.t === 'busy') { B.busy = !!d.on; if (!B.busy && /回覆中/.test(B.note)) B.note = ''; changed(); }
     else if (d.t === 'fillres') { if (d.s && d.s !== '已送出') { B.note = d.s; B.busy = false; } changed(); }
     else if (d.t === 'consumed') { FP.E.clearBeats(); armSig = ''; changed(); }
+    else if (d.t === 'ctx') { B.role = d.role || ''; changed(); }
   });
   B.start = function () {
     if (!B.on) return;
