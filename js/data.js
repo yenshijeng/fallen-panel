@@ -24,7 +24,7 @@
     swamp:   { id: 'swamp',   name: '黑沼',         type: 'field',   style: 'swamp', w: 42, h: 32, mlvl: 3, dens: 1.1, safe: 10,
                monsters: ['leech', 'toad', 'tentacle', 'zombie'], up: 'wild1', next: 'village', wp: true,
                gen: { wall: 0.40, water: 0.46 }, firstElite: true, event: 'note_swamp', eventAt: 0.6 },
-    village: { id: 'village', name: '焚毀的鹿角村', type: 'field',   style: 'ruin',  w: 42, h: 32, mlvl: 4, dens: 1.3, safe: 10,
+    village: { id: 'village', name: '焚毀的鹿角村', see: '廢墟裡一枚燒焦的哨站部隊徽記，和幾個空了的火油桶', type: 'field',   style: 'ruin',  w: 42, h: 32, mlvl: 4, dens: 1.3, safe: 10,
                monsters: ['imp', 'charred', 'charred', 'skel'], up: 'swamp', side: 'sewer1', next: 'yard', wp: true,
                gen: { wall: 0.36 }, event: 'c1', eventAt: 0.65 },
     sewer1:  { id: 'sewer1',  name: '地下水道 第1層', type: 'dungeon', style: 'sewer', w: 38, h: 28, mlvl: 4, dens: 1.6,
@@ -50,7 +50,7 @@
     skel:   { name: '骷髏兵',   ch: '💀', hp: [10, 14], dmg: [2, 4], xp: 10, undead: true },
     zombie: { name: '腐屍',     ch: '🧟', hp: [16, 22], dmg: [2, 5], xp: 14, slow: true, undead: true },
     archer: { name: '骷髏弓手', ch: '☠️', hp: [8, 11],  dmg: [1, 4], xp: 12, ranged: true, undead: true },
-    keeper: { name: '守墓人',   ch: '👹', hp: [110, 120], dmg: [4, 8], xp: 120, boss: true, undead: true,
+    keeper: { name: '守墓人', reveal: { all: '他身邊的日記寫著：院長下令，死者不入土，送往地下' },   ch: '👹', hp: [110, 120], dmg: [4, 8], xp: 120, boss: true, undead: true,
               deathLog: ['守墓人倒在他挖了一輩子的土裡。懷裡掉出一本日記。', '📜 日記：「院長下令，死者不入土，送往地下。我送了。我一直在送。」'] },
     // 黑沼
     leech:  { name: '沼蛭',     ch: '🐛', hp: [7, 10],  dmg: [1, 3], xp: 10, fast: true, innate: ['vampiric'] },
@@ -63,7 +63,7 @@
     monk:   { name: '墮落修士', ch: '🦹', hp: [20, 26], dmg: [4, 7], xp: 20, fallen: true },
     bellPriest: { name: '鐘樓祭司', ch: '🔔', hp: [14, 18], dmg: [1, 4], xp: 24, ranged: true, healer: true, fallen: true },
     nunGhost: { name: '修女亡魂', ch: '👻', hp: [12, 16], dmg: [2, 5], xp: 22, ranged: true, undead: true, chill: true },
-    abbess: { name: '無眠院長・瑟芙蘭', ch: '👑', hp: [150, 160], dmg: [6, 10], xp: 420, boss: true, fallen: true, phases: true,
+    abbess: { name: '無眠院長・瑟芙蘭', reveal: { knight: '她倒下前親口承認：那封說主角母親病危的家書，是她偽造的，為了把守門的騎士引開', mage: '她倒下前說出：她打開封印，是為了救瘟疫裡的修士' }, ch: '👑', hp: [150, 160], dmg: [6, 10], xp: 420, boss: true, fallen: true, phases: true,
               deathLog: ['瑟芙蘭跪了下來。她的眼睛第一次變回人的顏色。', '「我只是……想救他們。」', '她的胸口浮出一顆跳動的黑色核心。'] }
   };
   // 院長三階段

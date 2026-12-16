@@ -366,7 +366,7 @@
     S.p.inTown = lv.area.type === 'camp';
     wardenify(lv);
     if (S.p.inTown) { lv.seen.fill(1); refreshShop(); refreshBlack(); checkCarry(); }
-    else if (!S.flags['visit_' + id]) { S.flags['visit_' + id] = true; beat({ k: 'area', area: lv.area.name }); }
+    else if (!S.flags['visit_' + id]) { S.flags['visit_' + id] = true; beat(lv.area.see ? { k: 'area', area: lv.area.name, see: lv.area.see } : { k: 'area', area: lv.area.name }); }
     // 傳送點：區域入口附近那座，第一次進區域不算啟動，要走到才算
     updateFov();
   }
@@ -507,7 +507,8 @@
     fx({ k: 'die', uid: m.uid, delay: delay || 0 });
     if (S.target === m) S.target = null;
     log(`${m.name} 倒下了。`, m.boss ? 'boss' : m.elite ? 'rare' : 'kill');
-    if (m.boss) { S.flags['dead_' + m.type] = true; beat({ k: 'boss', name: m.name, area: lv.area.name }); }
+    if (m.boss) { S.flags['dead_' + m.type] = true; const md = D.MONSTERS[m.type], rv = md && md.reveal && (md.reveal[S.p.cls] || md.reveal.all);
+      beat(rv ? { k: 'boss', name: m.name, area: lv.area.name, see: rv } : { k: 'boss', name: m.name, area: lv.area.name }); }
     if (hasAff(m, 'fireEnch') || m.burst) {
       fx({ k: 'area', cells: DIR8.map(([dx, dy]) => [m.x + dx, m.y + dy]).concat([[m.x, m.y]]), c: 'fire', delay: (delay || 0) + 100 });
       if (cheb(m.x, m.y, S.p.x, S.p.y) <= 1) { const d = hurtPlayer(R().int(3, 6) + m.mlvl * 3, 'fire'); if (d) log(`${m.name} 的屍體爆炸了！你受到 ${d} 點火焰傷害。`, 'hurt'); }

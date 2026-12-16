@@ -19,9 +19,9 @@
   // 劇情節點 → 給 AI 看的一行字
   B.beatLine = function (b) {
     switch (b.k) {
-      case 'area': return `【劇情】第一次踏入${b.area}。`;
-      case 'event': return b.choice ? `【抉擇】${b.title}：選擇「${b.pick}」。` : `【劇情】${b.title}（${b.area}）。`;
-      case 'boss': return `【劇情】${b.name}倒下了（${b.area}）。`;
+      case 'area': return `【劇情】第一次踏入${b.area}。` + (b.see ? `主角會看見：${b.see}（只描寫看見，不替主角下結論）。` : '');
+      case 'event': return b.choice ? `【抉擇】${b.title}：主角已經選了「${b.pick}」。請直接演出主角這麼做的當下與結果，不要再讓主角選一次。` : `【劇情】${b.title}（${b.area}）。`;
+      case 'boss': return `【劇情】${b.name}倒下了（${b.area}）。` + (b.see ? `這一幕要寫出：${b.see}。` : '');
       case 'death': return `【劇情】在${b.area}倒下${b.by ? '（' + b.by + '）' : ''}，醒來時回到了營地。`;
       case 'corr': return `【劇情】腐化加深：${b.from}→${b.to}。`;
       case 'chend': return `【章末】第 ${b.ch} 章結束。`;
