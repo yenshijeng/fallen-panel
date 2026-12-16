@@ -1247,6 +1247,11 @@
     if (!S.p.stash) S.p.stash = [];
     if (!S.p.status) S.p.status = {};
     if (!S.p.shop) S.p.shop = [];
+    // 舊存檔裡的物品圖示是 Emoji 13 以後的字，Windows 會顯示成 ⊠ → 換成新字
+    const OLDCH = { '🫙': '💧', '🪄': '✨', '🪱': '🐛', '🥷': '🦹', '🪨': '🌳' };
+    const fixCh = it => { if (it && OLDCH[it.ch]) it.ch = OLDCH[it.ch]; };
+    [S.p.belt, S.p.bag, S.p.stash, S.p.shop, S.p.black || []].forEach(arr => (arr || []).forEach(fixCh));
+    Object.values(S.p.equip || {}).forEach(fixCh);
     recalc();
     // v3 以前：沒有營地地圖。在城鎮裡存的檔 → 放到營地；在野外的 → 留在原地
     if (d.v < 4) {
