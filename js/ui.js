@@ -95,7 +95,12 @@
     document.querySelectorAll('#townTabs button').forEach(b => b.onclick = () => { townTab = b.dataset.tab; renderTown(); });
     document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { $(b.dataset.close).classList.add('hidden'); render(); });
     $('btnRespawn').onclick = () => act(E.respawn);
-    $('btnNew').onclick = () => { if (twoStep($('btnNew'), '重新開始')) openClassSelect(); };
+    $('btnNew').onclick = () => { if (twoStep($('btnNew'), '重新開始')) { $('saveModal').classList.add('hidden'); openClassSelect(); } };
+    $('btnSave').onclick = openSave;
+    FP.Cloud.onChange = () => { $('clGlyph').textContent = FP.Cloud.glyph(); $('btnSave').classList.toggle('bad', FP.Cloud.st === 'conflict' || FP.Cloud.st === 'err'); if (!$('saveModal').classList.contains('hidden')) renderCloud(); };
+    FP.Cloud.onConflict = () => openCompare('conflict');
+    FP.Cloud.onOffer = x => openOffer(x);
+    FP.Cloud.onLoaded = () => { stopWalk(); busy = false; queued = null; curLevel = null; lastLogSeq = -1; ['clModal', 'saveModal', 'classModal'].forEach(id => $(id).classList.add('hidden')); render(); };
     $('btnDebug').onclick = () => {
       if (!E.state().p.cheat && !confirm('用了測試按鈕，這個角色就不會上排行榜。確定要升 5 級嗎？')) return;
       E.debugLevels(5); render();
@@ -803,6 +808,78 @@
     $('btnRkAnon').textContent = r.anon ? '名字：匿名斷誓者（點一下改用角色名字）' : `名字：${i.name}（點一下改成匿名）`;
     $('btnRkAnon').classList.toggle('hidden', !r.on);
   }
+  // ---------- 存檔與雲端存檔（邏輯在 cloud.js） ----------
+  function openSave() { stopWalk(); $('saveModal').classList.remove('hidden'); renderCloud(); }
+  function when(t) { try { return t ? new Date(t).toLocaleString('zh-TW', { hour12: false }) : '—'; } catch (e) { return '—'; } }
+  function renderCloud() {
+    const C = FP.Cloud, box = $('cloudBox');
+    if (!C.on()) { box.innerHTML = '<div class="mut">這個瀏覽器不能用雲端存檔。</div>'; return; }
+    if (!C.hasRole()) { box.innerHTML = '<div class="mut">只有在 LunaTalk 裡打開這張卡時才能用雲端存檔。</div>'; return; }
+    const c = C.code();
+    if (!c) {
+      box.innerHTML = '<div class="mut">開啟後會得到一組「同步碼」。換裝置時輸入同一組同步碼，就能讀回這張卡的進度。異世界迷宮、修仙、萬界已經有同步碼的話，貼同一組就好。</div>' +
+        '<button id="clOn" class="big">開啟雲端存檔</button>' +
+        '<div class="cl-in"><input id="clIn" maxlength="24" placeholder="已經有同步碼？貼在這裡"><button id="clSet">使用</button></div><div id="clMsg" class="mut"></div>';
+      $('clOn').onclick = () => C.turnOn();
+      $('clSet').onclick = () => C.useCode($('clIn').value).then(e => { if (e) $('clMsg').textContent = e; });
+      return;
+    }
+    box.innerHTML = `<div class="cl-code">同步碼　<b>${esc(C.fmt(c))}</b></div>` +
+      '<div class="mut">同步碼像鑰匙，不要給別人。用它只讀得到這張卡的雲端存檔。</div>' +
+      '<div class="cl-btns"><button id="clCopy">複製同步碼</button>' +
+      `<button id="clAuto" class="${C.auto ? 'on' : ''}">${C.auto ? '自動上傳：開' : '自動上傳：關'}</button></div>` +
+      `<div id="clSt" class="cl-st">${esc(C.statusText() || (C.auto ? '存檔後約 10 秒、離開頁面時自動上傳' : ''))}</div>` +
+      '<div class="cl-btns"><button id="clUp">立刻上傳</button><button id="clDown">從雲端載入</button></div>' +
+      '<div id="clMsg" class="mut"></div>' +
+      '<button id="clOff" class="ghost small">在這台裝置移除同步碼</button>';
+    $('clCopy').onclick = () => {
+      const done = () => { $('clMsg').textContent = '已複製。請另外抄下來或存好，換裝置時要用。'; };
+      try { navigator.clipboard.writeText(C.fmt(c)).then(done, () => { $('clMsg').textContent = '沒辦法自動複製，請手動抄下同步碼。'; }); } catch (e) { $('clMsg').textContent = '沒辦法自動複製，請手動抄下同步碼。'; }
+    };
+    $('clAuto').onclick = () => C.setAuto(!C.auto);
+    $('clUp').onclick = () => C.useMine().then(e => { if (e === 'conflict') openCompare('conflict'); else $('clMsg').textContent = e || '已上傳。'; });
+    $('clDown').onclick = () => { if (E.state()) openCompare('down'); else C.useCloud().then(e => { if (e) $('clMsg').textContent = e; }); };
+    $('clOff').onclick = () => { if (twoStep($('clOff'), '在這台裝置移除同步碼')) C.turnOff(); };
+  }
+  function clShow(title, html) { $('clTitle').textContent = title; $('clBody').innerHTML = html; $('clModal').classList.remove('hidden'); }
+  function clClose() { $('clModal').classList.add('hidden'); if (E.state()) render(); }
+  // 這台還沒開局，雲端有進度
+  function openOffer(x) {
+    clShow('☁ 雲端有這張卡的進度', `<p>${esc(x.label || '')}</p><div class="mut">上傳時間：${esc(when(x.updated))}</div>` +
+      '<button id="clLoadIt" class="big">載入雲端的進度</button><button id="clNo" class="ghost big">先不要，開新角色</button><div id="clErr" class="mut"></div>');
+    $('clLoadIt').onclick = () => { $('clLoadIt').disabled = true; FP.Cloud.useCloud().then(e => { $('clLoadIt').disabled = false; if (e) $('clErr').textContent = e; }); };
+    $('clNo').onclick = clClose;
+  }
+  // 雲端和這台並排比較（mode：conflict＝別台玩過；down＝玩家按了「從雲端載入」）
+  function openCompare(mode) {
+    stopWalk();
+    clShow(mode === 'conflict' ? '雲端和這台的進度不一樣' : '從雲端載入', '<div class="mut">讀取雲端那份來比較…</div>');
+    FP.Cloud.peekRemote().then(x => {
+      if ($('clModal').classList.contains('hidden')) return;
+      if (x.err) { $('clBody').innerHTML = `<div class="mut">${esc(x.err === 'not_found' ? '雲端還沒有這張卡的存檔。' : FP.Cloud.msgOf(x.err))}</div><button id="clNo" class="big">返回</button>`; $('clNo').onclick = clClose; return; }
+      const cl = x.info, s = E.snapshot(), S = E.state();
+      const me = { name: s.name, cls: s.cls, lvl: s.lvl, area: s.area, turn: S.turn, gold: S.gold, at: S.savedAt };
+      const tCl = (cl && cl.at) || x.body.updated || 0, tMe = me.at || 0;
+      const newer = tCl && tMe ? (tCl > tMe ? 'cl' : tMe > tCl ? 'me' : '') : '';
+      const pr = o => o ? o.lvl * 1e7 + o.turn : -1, more = cl && pr(cl) !== pr(me) ? (pr(cl) > pr(me) ? 'cl' : 'me') : '';
+      const tag = (on, t) => on ? ` <span class="cl-tag">${t}</span>` : '';
+      const v = (o, f) => o ? esc(f(o)) : '—';
+      const row = (h, f) => `<tr><th>${h}</th><td>${v(cl, f)}</td><td>${v(me, f)}</td></tr>`;
+      let hint = newer ? (newer === 'cl' ? '雲端那份比較新（別的裝置後來又玩過）。' : '這台的比較新。') : '分不出哪一份比較新，請看內容決定。';
+      if (newer && more && newer !== more) hint += `不過${more === 'cl' ? '雲端' : '這台'}那份等級或回合比較多，請確認。`;
+      $('clBody').innerHTML = `<div class="mut">${hint}</div><table class="cl-tb"><tr><th></th><th>☁ 雲端${tag(newer === 'cl', '較新')}${tag(more === 'cl', '進度較多')}</th><th>💻 這台${tag(newer === 'me', '較新')}${tag(more === 'me', '進度較多')}</th></tr>` +
+        row('角色', o => `${o.name}・${o.cls}`) + row('等級', o => 'Lv ' + o.lvl) + row('所在', o => o.area) + row('回合', o => o.turn) + row('金幣', o => o.gold) +
+        `<tr><th>最後存檔</th><td>${esc(when(tCl))}</td><td>${esc(when(tMe))}</td></tr></table>` +
+        `<button id="clUseCl" class="big${newer !== 'me' ? '' : ' ghost'}">用雲端的進度</button>` +
+        `<button id="clUseMe" class="big${newer === 'me' ? '' : ' ghost'}">用這台的進度（覆蓋雲端）</button>` +
+        `<button id="clNo" class="ghost big">${mode === 'conflict' ? '先不要決定' : '取消'}</button>` +
+        `<div id="clErr" class="mut">${mode === 'conflict' ? '不決定的話，自動上傳會暫停，下次打開面板再問。' : '沒選的那一份會被取代，不能復原。'}</div>`;
+      $('clUseCl').onclick = () => FP.Cloud.useCloud().then(e => { if (e) $('clErr').textContent = e; });
+      $('clUseMe').onclick = () => FP.Cloud.useMine(true).then(e => { if (e && e !== 'conflict') $('clErr').textContent = e; else if (!e) clClose(); });
+      $('clNo').onclick = clClose;
+    });
+  }
+
   // ---------- 公告（內容在 notice.json） ----------
   function renderNotice() {
     const box = $('noticeList'), N = FP.Notice;
@@ -1118,7 +1195,7 @@
     Numpad7: [-1,-1], Numpad9: [1,-1], Numpad1: [-1,1], Numpad3: [1,1],
     KeyK: [0,-1], KeyJ: [0,1], KeyH: [-1,0], KeyL: [1,0], KeyY: [-1,-1], KeyU: [1,-1], KeyB: [-1,1], KeyN: [1,1]
   };
-  function anyModal() { return ['bagModal', 'skillModal', 'classModal', 'townModal', 'shrineModal', 'eventModal', 'storyModal', 'rankModal', 'noticeModal'].some(id => !$(id).classList.contains('hidden') && !(id === 'storyModal' && docked())); }
+  function anyModal() { return ['bagModal', 'skillModal', 'classModal', 'townModal', 'shrineModal', 'eventModal', 'storyModal', 'rankModal', 'noticeModal', 'saveModal', 'clModal'].some(id => !$(id).classList.contains('hidden') && !(id === 'storyModal' && docked())); }
   function onKey(e) {
     const tg = e.target && e.target.tagName;
     if (tg === 'TEXTAREA' || tg === 'INPUT') { if (e.code === 'Escape' && docked()) e.target.blur(); return; }
@@ -1128,7 +1205,7 @@
       if (!$('storyModal').classList.contains('hidden')) { if (e.code === 'Escape') closeStory(); return; }
       if (!$('eventModal').classList.contains('hidden')) { if (e.code === 'Escape' && !$('btnEventLater').classList.contains('hidden')) $('btnEventLater').click(); return; }
       if (e.code === 'Escape' || e.code === 'KeyI' || e.code === 'KeyT') {
-        if ($('classModal').classList.contains('hidden')) { $('bagModal').classList.add('hidden'); $('skillModal').classList.add('hidden'); $('rankModal').classList.add('hidden'); $('noticeModal').classList.add('hidden'); render(); }
+        if ($('classModal').classList.contains('hidden')) { $('bagModal').classList.add('hidden'); $('skillModal').classList.add('hidden'); $('rankModal').classList.add('hidden'); $('noticeModal').classList.add('hidden'); $('saveModal').classList.add('hidden'); render(); }
       }
       return;
     }
@@ -1174,6 +1251,8 @@
       if (store) {
         store.onError = () => $('saveErr').classList.remove('hidden');
         E.attachStore(store);
+        FP.Cloud.init(store);
+        E.onSave = () => FP.Cloud.soon();
         if (store.mode === 'memory') $('saveErr').classList.remove('hidden');
       }
       const saved = store && store.get(FP.CONFIG.saveKey);

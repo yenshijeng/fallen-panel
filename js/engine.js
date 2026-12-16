@@ -1199,7 +1199,9 @@
   E.attachStore = st => { store = st; };
   function save() {
     if (!store || !S) return;
+    S.savedAt = Date.now();
     try { store.set(FP.CONFIG.saveKey, E.serialize()); } catch (e) {}
+    if (E.onSave) try { E.onSave(); } catch (e) {}
   }
   E.save = save;
   E.saveNow = save;
@@ -1224,7 +1226,7 @@
       lvls[id] = { seen: Array.from(lv.seen).join(''), mons: lv.mons, items: lv.items, ground: lv.ground, pend: lv.pend, shrine: lv.shrine || null, event: lv.event || null, mpend: lv.mpend || [], hazard: lv.hazard || [], corpses: lv.corpses || [] };
     }
     // ns：遊戲代號；ext：分支版本自己的欄位放這裡，不影響主線讀檔
-    return JSON.stringify({ v: FP.CONFIG.saveVersion, ns: FP.CONFIG.game, ext: S.ext || {}, roster: S.roster, allyIds: S.allies.map(a => a.uid), seed: S.seed, turn: S.turn, gold: S.gold, uid, p: S.p, cur: S.lv.id, levels: lvls, flags: S.flags, wps: S.wps, portal: S.portal, vassals: S.vassals || [], beats: S.beats || [], log: S.log.slice(-12), dead: S.dead });
+    return JSON.stringify({ v: FP.CONFIG.saveVersion, ns: FP.CONFIG.game, ext: S.ext || {}, roster: S.roster, allyIds: S.allies.map(a => a.uid), seed: S.seed, turn: S.turn, gold: S.gold, uid, p: S.p, cur: S.lv.id, levels: lvls, flags: S.flags, wps: S.wps, portal: S.portal, vassals: S.vassals || [], beats: S.beats || [], log: S.log.slice(-12), dead: S.dead, at: S.savedAt || 0 });
   };
   // v1／v2 存檔的怪物：狀態欄位搬進 status
   function migrateMon(m) {
@@ -1236,6 +1238,13 @@
     Object.assign(m, { kind: 'monster', faction: 'enemy', ctrl: 'ai', buffs: m.buffs || {}, cd: m.cd || {}, skills: m.skills || {} });
     return m;
   }
+  // 雲端比較用：不載入，只讀出摘要
+  E.peek = function (str) {
+    let d; try { d = JSON.parse(str); } catch (e) { return null; }
+    if (!d || !d.p || (d.ns && d.ns !== FP.CONFIG.game)) return null;
+    const c = D.CLASSES[d.p.cls] || {}, a = D.AREAS[d.cur] || {};
+    return { name: d.p.pname || c.defName || '？', cls: c.name || '', lvl: d.p.lvl | 0, area: a.name || '', turn: d.turn | 0, gold: d.gold | 0, at: d.at || 0 };
+  };
   E.load = function (str) {
     let d; try { d = JSON.parse(str); } catch (e) { return false; }
     let tamp = false;
@@ -1248,7 +1257,7 @@
     S.roster = d.roster || [];
     S.allies = S.roster.filter(r => (d.allyIds || []).includes(r.uid));
     for (const r of S.roster) if (r.mid) mercRecalc(r);
-    S.turn = d.turn; S.gold = d.gold; uid = d.uid; S.p = d.p; S.log = d.log || []; S.logSeq = 1; S.dead = !!d.dead;
+    S.turn = d.turn; S.gold = d.gold; S.savedAt = d.at || 0; uid = d.uid; S.p = d.p; S.log = d.log || []; S.logSeq = 1; S.dead = !!d.dead;
     for (const id in d.levels) {
       const ld = d.levels[id], lv = buildLevel(id);
       for (let i = 0; i < lv.seen.length; i++) lv.seen[i] = ld.seen.charCodeAt(i) === 49 ? 1 : 0;

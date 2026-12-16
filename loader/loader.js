@@ -1,5 +1,5 @@
 (function(){
-/* 墮落者 fallen-panel 載入器 v1.1（M5-2）
+/* 墮落者 fallen-panel 載入器 v1.2（M7-2 雲端存檔：同步碼備份在 LunaTalk 頁面 fp.cloud.code，沒有就帶異世界迷宮、修仙、萬界的）
  * 由版面規則的啟動片段載入（GitHub Pages，改版只要 push）。做三件事：
  * 1. 在 LunaTalk 聊天頁蓋一層滿版 iframe 放遊戲面板，可縮成右下浮動鈕回原生聊天。
  * 2. 面板要送劇情時，把文字填進聊天輸入框並按送出；玩家自己在原生聊天打字時，luna.beforeSend 會附上面板狀態。
@@ -78,8 +78,9 @@ var sig=djb(JSON.stringify(items))+':'+items.length+':'+waiting;
 if(sig!==histSig){histSig=sig;send({t:'hist',items:items,busy:waiting})}}
 /* ---- 訊息 ---- */
 function onMsg(e){var d=e.data;if(!d||d.lt!==1||!frame||e.source!==frame.contentWindow)return;
-if(d.t==='hello'){ready=true;failHide();histSig='';send({t:'ctx',role:ROLE||''});setTimeout(histScan,300)}
+if(d.t==='hello'){ready=true;failHide();histSig='';send({t:'ctx',role:ROLE||'',cloud:lg('fp.cloud.code')||lg('isk.cloud.code')||lg('xx.cloud.code')||lg('sim.cloud.code')||''});setTimeout(histScan,300)}
 else if(d.t==='min')setOpen(false);
+else if(d.t==='cloud'){if(d.code)ls('fp.cloud.code',d.code);else try{localStorage.removeItem('fp.cloud.code')}catch(e){}}
 else if(d.t==='open')setOpen(true);
 else if(d.t==='fill')send({t:'fillres',s:fill(d.text,d.send,d.keep)});
 else if(d.t==='arm'){armed=d.off?null:{obj:d.obj,tail:d.tail||'',lines:Array.isArray(d.lines)?d.lines:[]}}}
@@ -96,7 +97,7 @@ frame=document.createElement('iframe');frame.setAttribute('title','fallen-panel'
 root.insertBefore(frame,root.firstChild);
 root.addEventListener('click',function(e){var f=e.target.closest('[data-f]');if(f){failHide();if(f.getAttribute('data-f')==='back')setOpen(false);else{frame.src=URL_+'?_='+Date.now();watch()}return}var a=e.target.closest('[data-a]');if(a)setOpen(true)});
 document.body.appendChild(root);ui();if(open)watch();
-window.FPL={ver:'1.1',dispose:dispose,open:function(){setOpen(true)}};
+window.FPL={ver:'1.2',dispose:dispose,open:function(){setOpen(true)}};
 try{if(window.luna){
 /* 玩家在原生聊天自己打字：送出前附上面板狀態與待播劇情 */
 if(typeof luna.beforeSend==='function')luna.beforeSend(function(t){try{

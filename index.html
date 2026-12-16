@@ -54,7 +54,7 @@
       <button id="btnNotice" class="ghost">📢 公告<i id="noticeDot" class="ndot hidden"></i></button>
       <button id="btnRank" class="ghost">🏆 排行榜</button>
       <button id="btnDebug" class="ghost" title="測試用">測試：升5級</button>
-      <button id="btnNew" class="ghost">重新開始</button>
+      <button id="btnSave" class="ghost">☁ 存檔<b id="clGlyph"></b></button>
     </span>
   </footer>
 </div>
@@ -141,6 +141,25 @@
   </div>
 </div>
 
+<div id="saveModal" class="modal hidden">
+  <div class="sheet">
+    <div class="sheet-head"><b>☁ 存檔</b><button data-close="saveModal">關閉</button></div>
+    <div class="mut">進度會自動存在這台裝置的瀏覽器裡。開啟雲端存檔後，換電腦或手機也能接著玩。</div>
+    <h3>雲端存檔</h3>
+    <div id="cloudBox"></div>
+    <h3>重新開始</h3>
+    <div class="mut">放棄目前的角色，從選職業開始。開著雲端存檔的話，雲端那份也會換成新角色。</div>
+    <button id="btnNew" class="danger">重新開始</button>
+  </div>
+</div>
+
+<div id="clModal" class="modal hidden">
+  <div class="sheet">
+    <div class="sheet-head"><b id="clTitle">☁ 雲端存檔</b></div>
+    <div id="clBody"></div>
+  </div>
+</div>
+
 <div id="noticeModal" class="modal hidden">
   <div class="sheet">
     <div class="sheet-head"><b>📢 公告</b><button id="btnNoticeClose">知道了</button></div>
@@ -158,7 +177,7 @@
 
 <script>
 /* GitHub Pages 會讓 iframe 裡的子檔快取約 10 分鐘：每次都帶時間參數載入 */
-(function(){var v=Date.now(),f=["js/lt-store.js", "js/config.js", "js/rng.js", "js/gauge.js", "js/data.js", "js/mapgen.js", "js/engine.js", "js/bridge.js", "js/rank.js", "js/notice.js", "js/ui.js"];for(var i=0;i<f.length;i++)document.write('<script src="'+f[i]+'?_='+v+'"><\/script>');})();
+(function(){var v=Date.now(),f=["js/lt-store.js", "js/lt-cloud.js", "js/config.js", "js/rng.js", "js/gauge.js", "js/data.js", "js/mapgen.js", "js/engine.js", "js/bridge.js", "js/rank.js", "js/notice.js", "js/cloud.js", "js/ui.js"];for(var i=0;i<f.length;i++)document.write('<script src="'+f[i]+'?_='+v+'"><\/script>');})();
 </script>
 </body>
 </html>

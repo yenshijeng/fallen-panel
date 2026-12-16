@@ -445,3 +445,23 @@ body.tx #tiles.campart .cell.wp, body.tx #tiles.campart .cell.portal, body.tx #t
 .nt.old summary { cursor: pointer; color: #c8b89a; font-size: 13px; }
 .nt.old .nt-b { margin-top: 6px; font-size: 13px; }
 #noticeModal .mut { color: #a09080; font-size: 13px; }
+
+/* 存檔與雲端存檔 */
+#btnSave b { margin-left: 3px; font-weight: normal; }
+#btnSave.bad { border-color: #c03040; color: #ff9a8a; }
+#saveModal .mut, #clModal .mut { color: #a09080; font-size: 12px; margin: 4px 0; }
+#saveModal #btnNew { margin-top: 6px; }
+.cl-code { margin: 6px 0; font-size: 14px; }
+.cl-code b { letter-spacing: 1px; color: #ffd890; font-family: Consolas, monospace; font-size: 15px; }
+.cl-btns { display: flex; gap: 6px; margin: 6px 0; }
+.cl-btns button { flex: 1; padding: 8px 4px; }
+.cl-btns button.on { border-color: #e0b95a; color: #ffd890; }
+.cl-st { color: #ffd890; font-size: 12px; min-height: 16px; }
+.cl-in { display: flex; gap: 6px; margin-top: 8px; }
+.cl-in input { flex: 1; min-width: 0; padding: 6px; background: #120e0b; color: #e8dccb; border: 1px solid #4a3b2e; font-size: 14px; }
+.cl-tb { width: 100%; border-collapse: collapse; font-size: 13px; margin: 6px 0; }
+.cl-tb th, .cl-tb td { padding: 4px 6px; border-top: 1px solid #3a2f27; text-align: left; vertical-align: top; }
+.cl-tb th:first-child { color: #a09080; font-weight: normal; white-space: nowrap; }
+.cl-tag { font-size: 11px; color: #120e0b; background: #e0b95a; border-radius: 3px; padding: 0 4px; margin-left: 2px; white-space: nowrap; }
+#clModal { z-index: 50; }
+#clModal button.big + button.big { margin-top: 6px; }
