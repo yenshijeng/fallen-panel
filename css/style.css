@@ -431,3 +431,17 @@ body.tx #tiles.campart .cell.wp, body.tx #tiles.campart .cell.portal, body.tx #t
 .rk-tb td.c { text-align: center; }
 .rk-tb tr.me { background: rgba(224, 185, 90, .15); }
 #rankModal .mut { color: #a09080; font-size: 12px; margin: 4px 0; }
+
+/* 公告 */
+#btnNotice { position: relative; }
+.ndot { position: absolute; top: -2px; right: -2px; width: 8px; height: 8px; border-radius: 50%; background: #e0453a; box-shadow: 0 0 4px #e0453a; }
+.ndot.hidden { display: none; }
+#noticeModal { z-index: 60; }
+.nt { margin: 6px 0 10px; }
+.nt-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; color: #ffd890; margin-bottom: 6px; }
+.nt-h small { color: #a09080; white-space: nowrap; }
+.nt-b { font-size: 14px; line-height: 1.7; color: #e8dccb; }
+.nt.old { border-top: 1px solid #3a2f27; padding-top: 6px; }
+.nt.old summary { cursor: pointer; color: #c8b89a; font-size: 13px; }
+.nt.old .nt-b { margin-top: 6px; font-size: 13px; }
+#noticeModal .mut { color: #a09080; font-size: 13px; }

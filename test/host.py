@@ -19,6 +19,11 @@ with sync_playwright() as p:
     pg.wait_for_timeout(1500)
     fr = pg.frame_locator('#fp-root iframe')
     check('面板 iframe 載入', pg.locator('#fp-root iframe').count() == 1)
+    pg.wait_for_timeout(500)
+    check('公告第一次自動跳出', fr.locator('#noticeModal:not(.hidden)').count() == 1 and '第 1 章' in fr.locator('#noticeList').inner_text())
+    pg.screenshot(path=os.path.join(outd, 'm7_notice.png'))
+    fr.locator('#btnNoticeClose').click(); pg.wait_for_timeout(200)
+    check('看過後紅點消失', fr.locator('#noticeModal.hidden').count() == 1 and fr.locator('#noticeDot.hidden').count() == 1)
     fr.locator('.classcard').nth(0).click(); fr.locator('#idName').fill('莉茵'); fr.locator('input[name=idSex][value=女]').check(); fr.locator('#btnStartGame').click(); pg.wait_for_timeout(400)
     check('劇情列顯示', fr.locator('#embedBar:not(.hidden)').count() == 1)
     # 撞伊蘿絲 → 交談

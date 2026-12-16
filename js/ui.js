@@ -101,6 +101,9 @@
       E.debugLevels(5); render();
     };
     $('btnRank').onclick = openRank;
+    $('btnNotice').onclick = openNotice;
+    $('btnNoticeClose').onclick = closeNotice;
+    FP.Notice.onChange = () => { $('noticeDot').classList.toggle('hidden', !FP.Notice.unread()); if (!$('noticeModal').classList.contains('hidden')) renderNotice(); };
     $('btnRkOn').onclick = () => { const r = E.state().p.rk; FP.Rank.setOn(!r.on); renderRank(); };
     $('btnRkAnon').onclick = () => { const r = E.state().p.rk; FP.Rank.setAnon(!r.anon); renderRank(); };
     FP.Rank.onChange = () => { if (!$('rankModal').classList.contains('hidden')) renderRank(); };
@@ -800,6 +803,24 @@
     $('btnRkAnon').textContent = r.anon ? '名字：匿名斷誓者（點一下改用角色名字）' : `名字：${i.name}（點一下改成匿名）`;
     $('btnRkAnon').classList.toggle('hidden', !r.on);
   }
+  // ---------- 公告（內容在 notice.json） ----------
+  function renderNotice() {
+    const box = $('noticeList'), N = FP.Notice;
+    if (!N.items) { box.innerHTML = '<div class="mut">讀取中…</div>'; return; }
+    if (!N.items.length) { box.innerHTML = `<div class="mut">${N.err ? '讀不到公告，請檢查網路後再打開一次。' : '目前沒有公告。'}</div>`; return; }
+    const one = x => `<div class="nt-h"><b>${esc(x.title || '')}</b>${x.date ? `<small>${esc(x.date)}</small>` : ''}</div>` +
+      `<div class="nt-b">${esc(x.body || '').replace(/\n/g, '<br>')}</div>`;
+    box.innerHTML = `<div class="nt">${one(N.items[0])}</div>` +
+      N.items.slice(1, 20).map(x => `<details class="nt old"><summary>${esc(x.date || '')} ${esc(x.title || '')}</summary><div class="nt-b">${esc(x.body || '').replace(/\n/g, '<br>')}</div></details>`).join('');
+  }
+  function openNotice() {
+    stopWalk();
+    $('noticeModal').classList.remove('hidden');
+    renderNotice();
+    FP.Notice.load().then(() => { renderNotice(); FP.Notice.markRead(); });
+  }
+  function closeNotice() { FP.Notice.markRead(); $('noticeModal').classList.add('hidden'); if (E.state()) render(); }
+
   async function openRank() {
     const S = E.state(); if (!S) return;
     $('rankModal').classList.remove('hidden');
@@ -1097,7 +1118,7 @@
     Numpad7: [-1,-1], Numpad9: [1,-1], Numpad1: [-1,1], Numpad3: [1,1],
     KeyK: [0,-1], KeyJ: [0,1], KeyH: [-1,0], KeyL: [1,0], KeyY: [-1,-1], KeyU: [1,-1], KeyB: [-1,1], KeyN: [1,1]
   };
-  function anyModal() { return ['bagModal', 'skillModal', 'classModal', 'townModal', 'shrineModal', 'eventModal', 'storyModal', 'rankModal'].some(id => !$(id).classList.contains('hidden') && !(id === 'storyModal' && docked())); }
+  function anyModal() { return ['bagModal', 'skillModal', 'classModal', 'townModal', 'shrineModal', 'eventModal', 'storyModal', 'rankModal', 'noticeModal'].some(id => !$(id).classList.contains('hidden') && !(id === 'storyModal' && docked())); }
   function onKey(e) {
     const tg = e.target && e.target.tagName;
     if (tg === 'TEXTAREA' || tg === 'INPUT') { if (e.code === 'Escape' && docked()) e.target.blur(); return; }
@@ -1107,7 +1128,7 @@
       if (!$('storyModal').classList.contains('hidden')) { if (e.code === 'Escape') closeStory(); return; }
       if (!$('eventModal').classList.contains('hidden')) { if (e.code === 'Escape' && !$('btnEventLater').classList.contains('hidden')) $('btnEventLater').click(); return; }
       if (e.code === 'Escape' || e.code === 'KeyI' || e.code === 'KeyT') {
-        if ($('classModal').classList.contains('hidden')) { $('bagModal').classList.add('hidden'); $('skillModal').classList.add('hidden'); $('rankModal').classList.add('hidden'); render(); }
+        if ($('classModal').classList.contains('hidden')) { $('bagModal').classList.add('hidden'); $('skillModal').classList.add('hidden'); $('rankModal').classList.add('hidden'); $('noticeModal').classList.add('hidden'); render(); }
       }
       return;
     }
@@ -1159,6 +1180,7 @@
       if (saved && E.load(saved)) { curLevel = null; lastLogSeq = -1; render(); }
       else openClassSelect();
       FP.Bridge.start();
+      FP.Notice.load().then(() => { if (FP.Notice.shouldPop()) openNotice(); });
     };
     if (store) store.ready.then(boot, boot); else boot();
   });
