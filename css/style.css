@@ -360,3 +360,19 @@ button.small { font-size: 11px; padding: 2px 6px; }
 .story-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
 #storyNote { flex: 1; font-size: 12px; color: #e0a070; }
 #btnStorySend { padding: 8px 16px; }
+
+/* 開局：名字／性別／外貌 */
+.classcard.on { border-color: #ffd34d; box-shadow: 0 0 0 1px #ffd34d inset; }
+#idForm { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+#idForm.hidden { display: none; }
+#idForm input[type=text], #idForm input:not([type]) { width: 100%; box-sizing: border-box; margin-top: 4px; background: #14110e; color: #e8e0c8; border: 1px solid #4a4038; border-radius: 6px; padding: 7px; font-size: 14px; }
+.id-sex label { margin-right: 6px; }
+#btnStartGame { margin-top: 4px; }
+
+/* 圖片（M6） */
+#heroPic { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; border: 1px solid #8a6a2a; vertical-align: middle; margin-right: 4px; }
+#heroPic.hidden { display: none; }
+.npc-pic { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 1px solid #8a6a2a; vertical-align: middle; margin-right: 8px; }
+#storyList { background-size: cover; background-position: center; background-attachment: local; }
+p.st-d.has-av { display: flex; gap: 8px; align-items: flex-start; }
+.st-av { width: 40px; height: 40px; flex: 0 0 40px; border-radius: 50%; object-fit: cover; border: 1px solid #6b5640; margin-top: 2px; }

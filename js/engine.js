@@ -1119,8 +1119,8 @@
     b.t = S.turn; S.beats.push(b);
     if (S.beats.length > 8) S.beats.shift();
   }
-  E.beats = () => (S.beats || []).slice();
-  E.clearBeats = n => { S.beats = n ? (S.beats || []).slice(n) : []; save(); };
+  E.beats = () => ((S && S.beats) || []).slice();
+  E.clearBeats = n => { if (!S) return; S.beats = n ? (S.beats || []).slice(n) : []; save(); };
   E.addCorruption = function (n) {
     const p = S.p, wasNear = CG.near(p.corr);
     const r = CG.add(p.corr, n);
@@ -1169,13 +1169,14 @@
       p: null, st: null, target: null, mode: 'normal', pending: null, dead: false, fx: [], turnPending: false,
       allies: [], roster: [], flags: {}, wps: ['camp'], portal: null, talk: null, wpOpen: false };
   }
-  E.newGame = function (seed, cls) {
+  E.newGame = function (seed, cls, who) {
     uid = 1;
     S = blankState(seed);
     const c = D.CLASSES[cls];
     S.p = { cls, x: 0, y: 0, lvl: 1, xp: 0, hp: 1, mp: 1, alloc: { str: 0, dex: 0, vit: 0, ene: 0 },
       attrPts: 0, skillPts: 1, skills: {}, hotbar: new Array(D.HOTBAR).fill(null), cd: {}, aura: null, buffs: {}, respecs: 0,
-      equip: {}, bag: [], belt: [null, null, null, null] };
+      equip: {}, bag: [], belt: [null, null, null, null],
+      pname: (who && who.name) || D.CLASSES[cls].defName, sex: (who && who.sex) || '男', look: (who && who.look) || '' };
     S.p.equip.weapon = makeItem(c.start[0], 1, 'normal');
     S.p.equip.armor = makeItem(c.start[1], 1, 'normal');
     Object.assign(S.p, { uid: uid++, kind: 'player', faction: 'player', ctrl: 'player', playable: true, name: c.name, ch: c.ch });
@@ -1186,7 +1187,7 @@
     S.p.belt = cls === 'mage' ? [potion('hp'), potion('mp'), potion('mp'), null] : [potion('hp'), potion('hp'), potion('mp'), null];
     recalc(); S.p.hp = S.st.maxhp; S.p.mp = S.st.maxmp;
     enterLevel('camp', 'start');
-    log(`${c.name}來到了灰燼哨站。${D.CAMPS.ash.intro}`, 'sys');
+    log(`${S.p.pname}（${c.name}）來到了灰燼哨站。${D.CAMPS.ash.intro}`, 'sys');
     log('走過去撞一下營地裡的人就能和他們交談。先找隊長蕾雅娜（🛡️），出口在營地南邊的 ▼。你有 1 點技能點，打開「技能」學第一個技能。', 'sys');
     save();
     return S;
@@ -1333,9 +1334,10 @@
     leia_stays: '蕾雅娜留在主角身邊', leia_hunter: '蕾雅娜離開，誓言追殺主角', fallen_tree: '向無面者換來墮落之力'
   };
   E.snapshot = function () {
+    if (!S || !S.p) return { ch: 1, area: '尚未開局' };
     const p = S.p, c = D.CLASSES[p.cls];
     return {
-      ch: 1, cls: c.name, lvl: p.lvl, corr: D.CORRUPTION.stages[CG.stage(p.corr)],
+      ch: 1, name: p.pname || c.defName, sex: p.sex || '男', look: p.look || '', cls: c.name, lvl: p.lvl, corr: D.CORRUPTION.stages[CG.stage(p.corr)],
       hp: Math.round(100 * p.hp / Math.max(1, S.st.maxhp)) + '%',
       area: S.lv.area.name, camp: campName(),
       allies: S.allies.map(a => a.mid ? `${a.name}（${D.MERCS[a.mid].role}傭兵；${D.MERCS[a.mid].desc.split('。')[0]}）` : a.kind === 'summon' ? `${a.name}（召喚的墮落爪牙）` : a.name),

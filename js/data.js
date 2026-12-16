@@ -480,10 +480,10 @@
 
   // ---------- 職業 ----------
   D.CLASSES = {
-    knight: { id: 'knight', name: '斷誓騎士', ch: '⚔️', base: { str: 25, dex: 20, vit: 25, ene: 10 },
+    knight: { id: 'knight', name: '斷誓騎士', defName: '埃爾文', defSex: '男', ch: '⚔️', base: { str: 25, dex: 20, vit: 25, ene: 10 },
       start: ['shortsword', 'leather'], trees: ['sword', 'oath'],
       desc: '背棄了誓言的騎士。衝進怪群、貼身砍殺，靠厚實的生命與神聖之力撐住戰線。' },
-    mage:   { id: 'mage', name: '灰燼術士', ch: '🧙', base: { str: 10, dex: 20, vit: 15, ene: 35 },
+    mage:   { id: 'mage', name: '灰燼術士', defName: '薇菈', defSex: '女', ch: '🧙', base: { str: 10, dex: 20, vit: 15, ene: 35 },
       start: ['wand', 'robe'], trees: ['fire', 'frost'],
       desc: '操縱灰燼與寒霜的術士。拉開距離從遠處清怪，身體脆弱，法力見底就危險。' }
   };

@@ -11,6 +11,7 @@
 <div id="app">
   <header id="top">
     <div class="row1">
+      <img id="heroPic" class="hidden" alt="">
       <span id="lvl">Lv 1</span>
       <span id="area">荒原</span>
       <span id="corr" class="corr"></span>
@@ -60,6 +61,12 @@
   <div class="sheet">
     <div class="sheet-head"><b>選擇職業</b></div>
     <div id="classCards"></div>
+    <div id="idForm" class="hidden">
+      <label>名字 <input id="idName" maxlength="12"></label>
+      <div class="id-sex">性別　<label><input type="radio" name="idSex" value="男" checked> 男</label>　<label><input type="radio" name="idSex" value="女"> 女</label></div>
+      <label>外貌（一句，可留空）<input id="idLook" maxlength="40" placeholder="例：左頰有一道舊疤，灰色短髮"></label>
+      <button id="btnStartGame" class="big">踏上灰燼之路</button>
+    </div>
   </div>
 </div>
 

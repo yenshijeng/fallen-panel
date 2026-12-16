@@ -19,7 +19,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(1500)
     fr = pg.frame_locator('#fp-root iframe')
     check('面板 iframe 載入', pg.locator('#fp-root iframe').count() == 1)
-    fr.locator('.classcard').nth(0).click(); pg.wait_for_timeout(400)
+    fr.locator('.classcard').nth(0).click(); fr.locator('#idName').fill('莉茵'); fr.locator('input[name=idSex][value=女]').check(); fr.locator('#btnStartGame').click(); pg.wait_for_timeout(400)
     check('劇情列顯示', fr.locator('#embedBar:not(.hidden)').count() == 1)
     # 撞伊蘿絲 → 交談
     f = pg.frames[1]
@@ -31,7 +31,8 @@ with sync_playwright() as p:
     fr.locator('#btnStorySend').click(); pg.wait_for_timeout(2500)
     sent = pg.evaluate('window.SENT')
     check('送出一則', len(sent) == 1)
-    check('含交談與狀態區塊（狀態在前、行動在後）', sent[0].rstrip().endswith('【交談：伊蘿絲修女】妳還好嗎？') and sent[0].startswith('[[FP]]') and '[[FP]]' in sent[0] and '"area":"灰燼哨站"' in sent[0])
+    print('   ', sent[0][:160].replace('\n',' | '))
+    check('含交談與狀態區塊（狀態在前、行動在後、帶名字性別）', '"name":"莉茵","sex":"女"' in sent[0] and sent[0].rstrip().endswith('【交談：伊蘿絲修女】妳還好嗎？') and sent[0].startswith('[[FP]]') and '[[FP]]' in sent[0] and '"area":"灰燼哨站"' in sent[0])
     check('劇情頁讀到 AI 回覆', fr.locator('.st-a').count() >= 1 and '伊蘿絲' in fr.locator('#storyList').inner_text())
     pg.screenshot(path=os.path.join(outd, 'm5_story.png'))
     # 選項鈕

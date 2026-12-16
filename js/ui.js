@@ -504,6 +504,7 @@
     $('mpText').textContent = `${p.mp}/${st.maxmp}`;
     $('xpFill').style.width = (p.lvl >= D.MAX_LVL ? 100 : 100 * p.xp / D.xpNeed(p.lvl)) + '%';
     $('lvl').textContent = `${D.CLASSES[p.cls].name} Lv ${p.lvl}`;
+    setPic($('heroPic'), heroFile(p));
     $('gold').textContent = `💰 ${S.gold}`;
     $('area').textContent = S.lv.area.name;
     const ps = [];
@@ -570,6 +571,7 @@
   }
 
   // ---------- 職業選擇 ----------
+  let pickCls = null;
   function openClassSelect() {
     const box = $('classCards'); box.innerHTML = '';
     for (const id in D.CLASSES) {
@@ -578,9 +580,26 @@
       b.className = 'classcard';
       b.innerHTML = `<div class="cc-ico">${c.ch}</div><div class="cc-name">${c.name}</div><div class="cc-desc">${esc(c.desc)}</div>` +
         `<div class="cc-stat">力量 ${c.base.str}　敏捷 ${c.base.dex}　體魄 ${c.base.vit}　靈力 ${c.base.ene}</div><div class="cc-tree">技能：${tr}</div>`;
-      b.onclick = () => { $('classModal').classList.add('hidden'); start(Date.now(), id); };
+      b.onclick = () => {
+        pickCls = id;
+        box.querySelectorAll('.classcard').forEach(x => x.classList.toggle('on', x === b));
+        const nm = $('idName');
+        if (!nm.value || Object.values(D.CLASSES).some(k => k.defName === nm.value)) {
+          nm.value = c.defName;
+          const r = document.querySelector(`input[name="idSex"][value="${c.defSex}"]`); if (r) r.checked = true;
+        }
+        $('idForm').classList.remove('hidden');
+        $('idForm').scrollIntoView({ block: 'nearest' });
+      };
       box.appendChild(b);
     }
+    pickCls = null; $('idForm').classList.add('hidden'); $('idName').value = '';
+    $('btnStartGame').onclick = () => {
+      if (!pickCls) return;
+      const sexEl = document.querySelector('input[name="idSex"]:checked');
+      const who = { name: $('idName').value.trim() || D.CLASSES[pickCls].defName, sex: sexEl ? sexEl.value : '男', look: $('idLook').value.trim() };
+      $('classModal').classList.add('hidden'); start(Date.now(), pickCls, who);
+    };
     $('classModal').classList.remove('hidden');
   }
 
@@ -723,6 +742,33 @@
   }
   function closeStory() { $('storyModal').classList.add('hidden'); storyNpc = null; render(); }
   let storySig = '';
+  // ---------- 圖片 ----------
+  function heroFile(p) {
+    const st = E.CG.stage(p.corr), k = st <= 1 ? 0 : st <= 3 ? 1 : 2;
+    return `hero_${p.cls}_${p.sex === '女' ? 'f' : 'm'}_${k}`;
+  }
+  function setPic(el, file) {
+    const u = FP.img(file);
+    if (!u) { el.classList.add('hidden'); return; }
+    if (el.dataset.u === u) return;
+    el.dataset.u = u; el.classList.remove('hidden');
+    el.onerror = () => el.classList.add('hidden');
+    el.src = u;
+  }
+  function picTag(file, cls) {
+    const u = FP.img(file);
+    return u ? `<img class="${cls}" src="${u}" alt="" onerror="this.remove()">` : '';
+  }
+  function whoFile(t) {
+    const m = String(t).match(/^【([^】]{1,12})】/); if (!m) return '';
+    for (const k in FP.IMG.who) if (m[1].indexOf(k) >= 0) return FP.IMG.who[k];
+    return '';
+  }
+  function bgFile(area) {
+    for (const [k, f] of FP.IMG.bg) if (String(area || '').indexOf(k) >= 0) return f;
+    return '';
+  }
+
   function renderStory(force) {
     const Bd = FP.Bridge, S = E.state();
     // 頂欄徽章
@@ -735,6 +781,8 @@
     if (sig === storySig && !force) return;
     storySig = sig;
     const box = $('storyList'), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+    const bgu = S && S.lv ? FP.img(bgFile(S.lv.area.name)) : '';
+    box.style.backgroundImage = bgu ? `linear-gradient(rgba(14,11,9,.66),rgba(14,11,9,.82)),url("${bgu}")` : '';
     box.innerHTML = '';
     const items = Bd.items.slice(-12);
     if (!items.length) box.innerHTML = '<div class="emptyslot">還沒有劇情。踏入新區域、做出抉擇、或在營地跟人「交談」時，這裡會出現 AI 的演出。</div>';
@@ -754,7 +802,8 @@
           d.appendChild(bt); continue;
         }
         if (b.k === 'col') { d.insertAdjacentHTML('beforeend', `<details class="st-col"><summary>${esc(b.h || '狀態')}</summary><div>${esc(b.t).replace(/\n/g, '<br>')}</div></details>`); continue; }
-        d.insertAdjacentHTML('beforeend', `<p class="st-${b.k}">${esc(b.t).replace(/\n/g, '<br>')}</p>`);
+        const av = b.k === 'd' ? picTag(whoFile(b.t), 'st-av') : '';
+        d.insertAdjacentHTML('beforeend', `<p class="st-${b.k}${av ? ' has-av' : ''}">${av}${esc(b.t).replace(/\n/g, '<br>')}</p>`);
       }
       box.appendChild(d);
     }
@@ -785,17 +834,17 @@
       const t = S.talk, n = t.npc ? E.npcs().find(x => x.id === t.npc) : null;
       E.endTalk();
       talkNpc = n ? { name: n.name, title: n.title || n.name, line: E.npcLine(n) } : null;
-      if (n) openTalk(n.svc, `${n.ch} ${n.title || n.name}`, E.npcLine(n));
+      if (n) openTalk(n.svc, `${n.ch} ${n.title || n.name}`, E.npcLine(n), picTag(FP.IMG.npc[n.id], 'npc-pic'));
       else openTalk(t.svc, `📦 ${t.title}`, t.line);
       return true;
     }
     if (S.wpOpen) { E.closeWaypoint(); talkNpc = null; openTalk(['wp'], '✴ 傳送點', '選一個已經啟動的地方。'); return true; }
     return false;
   }
-  function openTalk(svc, title, line) {
+  function openTalk(svc, title, line, pic) {
     talkSvc = svc; townTab = svc[0];
     const [t0, t1] = title.split('　');
-    $('townTitle').innerHTML = esc(t0) + (t1 ? `<small class="npc-role">${esc(t1)}</small>` : '');
+    $('townTitle').innerHTML = (pic || '') + esc(t0) + (t1 ? `<small class="npc-role">${esc(t1)}</small>` : '');
     $('townLine').textContent = line ? `「${line}」` : '';
     $('townLine').classList.toggle('hidden', !line);
     document.querySelectorAll('#townTabs button').forEach(b => b.classList.toggle('hidden', !svc.includes(b.dataset.tab)));
@@ -976,9 +1025,9 @@
     }
   }
 
-  function start(seed, cls) {
+  function start(seed, cls, who) {
     stopWalk(); busy = false; queued = null;
-    E.newGame(seed, cls);
+    E.newGame(seed, cls, who);
     curLevel = null; lastLogSeq = -1;
     render();
   }
