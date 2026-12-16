@@ -465,3 +465,38 @@ body.tx #tiles.campart .cell.wp, body.tx #tiles.campart .cell.portal, body.tx #t
 .cl-tag { font-size: 11px; color: #120e0b; background: #e0b95a; border-radius: 3px; padding: 0 4px; margin-left: 2px; white-space: nowrap; }
 #clModal { z-index: 50; }
 #clModal button.big + button.big { margin-top: 6px; }
+
+/* 傳送點特效（法陣、光柱、光點） */
+#fx { position: absolute; inset: 0; pointer-events: none; }
+.wpfx { position: absolute; width: 0; height: 0; --wc: #7fd4ff; }
+.wpfx.hidden { display: none; }
+.wpfx i, .wpfx b { position: absolute; display: block; }
+.wp-glow { left: calc(var(--cs) * -1.3); top: calc(var(--cs) * -0.75); width: calc(var(--cs) * 2.6); height: calc(var(--cs) * 1.5); border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(127,212,255,.55), rgba(70,150,255,.22) 60%, transparent); animation: wpPulse 2.4s ease-in-out infinite; }
+.wp-ring, .wp-ring2 { background-size: 100% 100%; filter: drop-shadow(0 0 3px var(--wc)) drop-shadow(0 0 6px rgba(80,170,255,.8)); }
+.wp-ring { left: calc(var(--cs) * -1.1); top: calc(var(--cs) * -1.1); width: calc(var(--cs) * 2.2); height: calc(var(--cs) * 2.2);
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20fill%3D%22none%22%20stroke%3D%22%23bfeaff%22%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%2247%22%20stroke-width%3D%222.4%22%2F%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%2237%22%20stroke-width%3D%221.2%22%2F%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%2247%22%20stroke-width%3D%225%22%20stroke-dasharray%3D%222%2010%22%20opacity%3D%22.55%22%2F%3E%3Cpath%20transform%3D%22translate%2892.0%2C50.0%29%20rotate%2890%29%22%20d%3D%22M-2.5%2C-2.5%20L2.5%2C2.5%20M2.5%2C-2.5%20L0%2C0%22%20stroke-width%3D%221.3%22%2F%3E%3Cpath%20transform%3D%22translate%2886.4%2C71.0%29%20rotate%28120%29%22%20d%3D%22M0%2C-3%20L0%2C3%20M-2.5%2C-1%20L2.5%2C-1%22%20stroke-width%3D%221.3%22%2F%3E%3Cpath%20transform%3D%22translate%2871.0%2C86.4%29%20rotate%28150%29%22%20d%3D%22M-2.5%2C2.5%20L0%2C-3%20L2.5%2C2.5%22%20stroke-width%3D%221.3%22%2F%3E%3Cpath%20transform%3D%22translate%2850.0%2C92.0%29%20rotate%28180%29%22%20d%3D%22M-2.5%2C-2%20L2.5%2C-2%20L-2.5%2C2.5%20L2.5%2C2.5%22%20stroke-width%3D%221.3%22%2F%3E%3Cpath%20transform%3D%22translate%2829.0%2C86.4%29%20rotate%28210%29%22%20d%3D%22M-2.5%2C-2.5%20L2.5%2C2.5%20M2.5%2C-2.5%20L0%2C0%22%20stroke-width%3D%221.3%22%2F%3E%3Cpath%20transform%3D%22translate%2813.6%2C71.0%29%20rotate%28240%29%22%20d%3D%22M0%2C-3%20L0%2C3%20M-2.5%2C-1%20L2.5%2C-1%22%20stroke-width%3D%221.3%22%2F%3E%3Cpath%20transform%3D%22translate%288.0%2C50.0%29%20rotate%28270%29%22%20d%3D%22M-2.5%2C2.5%20L0%2C-3%20L2.5%2C2.5%22%20stroke-width%3D%221.3%22%2F%3E%3Cpath%20transform%3D%22translate%2813.6%2C29.0%29%20rotate%28300%29%22%20d%3D%22M-2.5%2C-2%20L2.5%2C-2%20L-2.5%2C2.5%20L2.5%2C2.5%22%20stroke-width%3D%221.3%22%2F%3E%3Cpath%20transform%3D%22translate%2829.0%2C13.6%29%20rotate%28330%29%22%20d%3D%22M-2.5%2C-2.5%20L2.5%2C2.5%20M2.5%2C-2.5%20L0%2C0%22%20stroke-width%3D%221.3%22%2F%3E%3Cpath%20transform%3D%22translate%2850.0%2C8.0%29%20rotate%28360%29%22%20d%3D%22M0%2C-3%20L0%2C3%20M-2.5%2C-1%20L2.5%2C-1%22%20stroke-width%3D%221.3%22%2F%3E%3Cpath%20transform%3D%22translate%2871.0%2C13.6%29%20rotate%28390%29%22%20d%3D%22M-2.5%2C2.5%20L0%2C-3%20L2.5%2C2.5%22%20stroke-width%3D%221.3%22%2F%3E%3Cpath%20transform%3D%22translate%2886.4%2C29.0%29%20rotate%28420%29%22%20d%3D%22M-2.5%2C-2%20L2.5%2C-2%20L-2.5%2C2.5%20L2.5%2C2.5%22%20stroke-width%3D%221.3%22%2F%3E%3C%2Fsvg%3E"); transform: scaleY(.55) rotate(0deg); animation: wpSpin 14s linear infinite; }
+.wp-ring2 { left: calc(var(--cs) * -0.72); top: calc(var(--cs) * -0.72); width: calc(var(--cs) * 1.44); height: calc(var(--cs) * 1.44);
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20fill%3D%22none%22%20stroke%3D%22%23bfeaff%22%3E%3Cpolygon%20points%3D%2250.0%2C17.0%2078.6%2C66.5%2021.4%2C66.5%22%20stroke-width%3D%221.6%22%2F%3E%3Cpolygon%20points%3D%2278.6%2C33.5%2050.0%2C83.0%2021.4%2C33.5%22%20stroke-width%3D%221.6%22%2F%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%2217%22%20stroke-width%3D%221.2%22%2F%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%225%22%20fill%3D%22%23dff6ff%22%20stroke%3D%22none%22%2F%3E%3C%2Fsvg%3E"); transform: scaleY(.55) rotate(0deg); animation: wpSpin2 9s linear infinite; }
+.wp-beam { left: calc(var(--cs) * -0.42); bottom: calc(var(--cs) * 0.05); width: calc(var(--cs) * 0.84); height: calc(var(--cs) * 2.1);
+  background: linear-gradient(to top, rgba(160,225,255,.75), rgba(110,190,255,.28) 55%, transparent); border-radius: 45% 45% 0 0 / 20% 20% 0 0;
+  filter: blur(1.5px); mix-blend-mode: screen; transform-origin: 50% 100%; animation: wpBeam 2.4s ease-in-out infinite; }
+.wp-sp { width: 4px; height: 4px; border-radius: 50%; background: #e6f8ff; box-shadow: 0 0 6px #7fd4ff, 0 0 10px #4aa8ff; bottom: 0; opacity: 0; animation: wpRise 2.6s ease-out infinite; }
+.wp-sp.s1 { left: calc(var(--cs) * -0.5); animation-delay: 0s; }
+.wp-sp.s2 { left: calc(var(--cs) * 0.3); animation-delay: .7s; }
+.wp-sp.s3 { left: calc(var(--cs) * -0.15); animation-delay: 1.3s; }
+.wp-sp.s4 { left: calc(var(--cs) * 0.55); animation-delay: 1.9s; }
+.wp-lb { left: 0; top: calc(var(--cs) * 0.62); transform: translateX(-50%); white-space: nowrap; font-size: max(10px, calc(var(--cs) * 0.3)); font-weight: normal;
+  color: #cdefff; text-shadow: 0 0 4px #000, 0 0 6px #2a7fd0, 0 1px 2px #000; letter-spacing: 1px; }
+@keyframes wpSpin { to { transform: scaleY(.55) rotate(360deg); } }
+@keyframes wpSpin2 { to { transform: scaleY(.55) rotate(-360deg); } }
+@keyframes wpPulse { 0%,100% { opacity: .7; } 50% { opacity: 1; } }
+@keyframes wpBeam { 0%,100% { opacity: .55; transform: scaleX(.85); } 50% { opacity: 1; transform: scaleX(1.05); } }
+@keyframes wpRise { 0% { opacity: 0; transform: translateY(0); } 15% { opacity: 1; } 100% { opacity: 0; transform: translateY(calc(var(--cs) * -1.9)); } }
+/* 還沒啟動：灰色、不轉、沒有光柱 */
+.wpfx.off .wp-beam, .wpfx.off .wp-sp { display: none; }
+.wpfx.off .wp-glow { background: radial-gradient(closest-side, rgba(140,160,175,.25), transparent); animation: none; }
+.wpfx.off .wp-ring, .wpfx.off .wp-ring2 { filter: grayscale(1) brightness(.6); animation-duration: 60s; }
+.wpfx.off .wp-lb { color: #9aa6ad; text-shadow: 0 0 4px #000, 0 1px 2px #000; }
+.wpfx.dim { opacity: .55; }
+@media (prefers-reduced-motion: reduce) { .wpfx i { animation: none !important; } }

@@ -253,6 +253,7 @@
 
   // ---------- 繪製 ----------
   const artOk = {};
+  let wpFx = [];
   function buildLevel(lv) {
     curLevel = lv;
     const world = $('world'), layer = $('tiles');
@@ -282,6 +283,15 @@
       tiles.push(d); tileCache.push({ cls: 'cell void', txt: '' });
     }
     $('ents').innerHTML = '';
+    // 傳送點特效：法陣、光柱、光點（地圖上每個傳送點一組）
+    const fx = $('fx'); fx.innerHTML = ''; wpFx = [];
+    for (let i = 0; i < lv.w * lv.h; i++) if (lv.map[i] === T.WP) {
+      const d = document.createElement('div');
+      d.className = 'wpfx hidden';
+      d.style.left = ((i % lv.w) + 0.5) * CS + 'px'; d.style.top = (((i / lv.w) | 0) + 0.5) * CS + 'px';
+      d.innerHTML = '<i class="wp-glow"></i><i class="wp-ring"></i><i class="wp-ring2"></i><i class="wp-beam"></i><i class="wp-sp s1"></i><i class="wp-sp s2"></i><i class="wp-sp s3"></i><i class="wp-sp s4"></i><b class="wp-lb">傳送點</b>';
+      fx.appendChild(d); wpFx.push({ i, d, cls: '' });
+    }
     sprites.clear();
     world.classList.add('noanim');
   }
@@ -306,7 +316,7 @@
       if (t === T.FIRE) return lv.altar && lv.altar.x + lv.altar.y * lv.w === i ? [base + ' fire altar', art ? '' : look.A || '⛧'] : [base + ' fire', art ? '' : look.F || '🔥'];
       if (t === T.BOX) return [base + ' deco', art ? '' : '📦'];
       if (t === T.PORTAL) return [base + ' portal' + (E.state().portal ? '' : ' off'), art ? '' : '🌀'];
-      if (t === T.WP) return [base + ' wp', art ? '' : '✴'];
+      if (t === T.WP) return [base + ' wp', ''];
       if (t === T.DOWN) return [base + ' stair', '▼'];
       return [base, ''];
     }
@@ -317,7 +327,7 @@
     if (t === T.DOWN) return [base + ' stair', '▼'];
     if (t === T.UP) return [base + ' stair', '▲'];
     if (t === T.NEXT) return [base + ' stair', '»'];
-    if (t === T.WP) return [base + ' wp' + (E.state().wps.includes(lv.id) ? '' : ' off'), '✴'];
+    if (t === T.WP) return [base + ' wp' + (E.state().wps.includes(lv.id) ? '' : ' off'), ''];
     return [base, ''];
   }
   const pos = (x, y) => `translate(${x * CS}px, ${y * CS}px)`;
@@ -395,6 +405,13 @@
       const c = tileCache[i];
       if (c.cls !== cls) { tiles[i].className = cls; c.cls = cls; }
       if (c.txt !== txt) { tiles[i].textContent = txt; c.txt = txt; }
+    }
+
+    // 傳送點：看過才顯示；營地一律啟動，其他地方要先踩過才亮
+    const wpOn = lv.area.type === 'camp' || S.wps.includes(lv.id);
+    for (const w of wpFx) {
+      const cls = 'wpfx' + (lv.seen[w.i] ? '' : ' hidden') + (wpOn ? ' on' : ' off') + (lv.vis[w.i] || lv.area.type === 'camp' ? '' : ' dim');
+      if (w.cls !== cls) { w.d.className = cls; w.cls = cls; }
     }
 
     // 地面效果（火牆、隕火警示）
