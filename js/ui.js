@@ -1296,11 +1296,19 @@
     store = window.LTStore ? window.LTStore.create(FP.CONFIG.game) : null;
     const boot = () => {
       if (store) {
-        store.onError = () => $('saveErr').classList.remove('hidden');
+        const errBar = () => {
+          const e = store.lastError || {}, mem = store.mode === 'memory', cl = FP.Cloud.on() && FP.Cloud.code();
+          $('saveErr').innerHTML = (mem ? '⚠ 這個瀏覽器不讓面板存資料（可能是私密瀏覽，或封鎖了跨網站資料），關掉頁面進度就會消失。'
+            : '⚠ 存檔暫時失敗，會自動再試。') + (cl ? '雲端存檔仍會備份。' : '建議開啟「☁ 存檔」裡的雲端存檔。') +
+            (e.msg ? `<small>原因：${esc(e.where || '')} ${esc(e.msg)}</small>` : '');
+          $('saveErr').classList.remove('hidden');
+        };
+        store.onError = errBar;
+        store.onOk = () => $('saveErr').classList.add('hidden');
         E.attachStore(store);
         FP.Cloud.init(store);
         E.onSave = () => FP.Cloud.soon();
-        if (store.mode === 'memory') $('saveErr').classList.remove('hidden');
+        if (store.mode === 'memory') errBar();
       }
       const saved = store && store.get(FP.CONFIG.saveKey);
       if (saved && E.load(saved)) { curLevel = null; lastLogSeq = -1; render(); }

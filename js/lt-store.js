@@ -6,7 +6,8 @@
  *   - IndexedDB 打不開時退回 localStorage（跟舊版行為一樣），再不行就只存在記憶體
  * 用法：
  *   const S = LTStore.create('kaiju8', {migrate:['kaiju.','kj.']});
- *   S.onError = e => 顯示「存檔失敗」;
+ *   S.onError = e => 顯示「存檔失敗」;  S.onOk = () => 之後又寫成功（收起提示）
+ *   v1.1（fallen-panel）：寫入失敗會重新連線再試一次；回到頁面時重寫失敗的部分；寫成功後清掉錯誤
  *   await S.ready;  S.get(k) / S.set(k, 字串) / S.del(k) / S.keys(前綴)
  *   S.mode: 'idb' | 'local' | 'memory'
  */
@@ -29,6 +30,7 @@
         if (done) { try { r.result.close(); } catch (e) {} return; }
         done = true; var db = r.result;
         db.onversionchange = function () { try { db.close(); } catch (e) {} dbP = null; };
+        db.onclose = function () { dbP = null; };   /* iPhone Safari 切到背景常把連線關掉 */
         res(db);
       };
       r.onerror = function () { fail(r.error || new Error('IndexedDB 開啟失敗')); };
@@ -56,7 +58,7 @@
     opt = opt || {};
     var P = ns + SEP, prefixes = opt.migrate || [];
     var cache = new Map(), dirty = new Map(), timer = 0, chain = Promise.resolve(), bc = null;
-    var S = { ns: ns, mode: 'loading', migrated: 0, lastError: null, onError: null };
+    var S = { ns: ns, mode: 'loading', migrated: 0, lastError: null, onError: null, onOk: null };
 
     function report(e, where) {
       S.lastError = { at: Date.now(), where: where, msg: String((e && (e.message || e.name)) || e) };
@@ -77,10 +79,15 @@
       if (S.mode === 'loading' || timer) return;
       timer = setTimeout(function () { timer = 0; S.flush(); }, opt.delay == null ? 30 : opt.delay);
     }
+    /* 寫入失敗（多半是連線被瀏覽器關掉）：丟掉舊連線，重新連一次再寫 */
     function writeIDB(batch) {
+      return writeIDB1(batch).catch(function () { dbP = null; return writeIDB1(batch); });
+    }
+    function writeIDB1(batch) {
       return getDB().then(function (db) {
         return new Promise(function (res, rej) {
-          var tx = db.transaction(ST, 'readwrite'), st = tx.objectStore(ST);
+          var tx, st;
+          try { tx = db.transaction(ST, 'readwrite'); st = tx.objectStore(ST); } catch (e) { rej(e); return; }
           batch.forEach(function (v, k) { if (v === null) st.delete(P + k); else st.put(v, P + k); });
           tx.oncomplete = function () { res(); };
           tx.onerror = function () { rej(tx.error || new Error('寫入失敗')); };
@@ -89,7 +96,8 @@
       });
     }
     function writeLocal(batch) {
-      batch.forEach(function (v, k) { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); });
+      try { batch.forEach(function (v, k) { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); }); }
+      catch (e) { return Promise.reject(e); }
       return Promise.resolve();
     }
     function write(batch) {
@@ -103,6 +111,7 @@
       var batch = dirty; dirty = new Map();
       chain = chain.then(function () { return write(batch); }).then(function () {
         if (bc) { var o = {}; batch.forEach(function (v, k) { o[k] = v; }); try { bc.postMessage(o); } catch (e) {} }
+        if (S.lastError) { S.lastError = null; try { if (S.onOk) S.onOk(); } catch (x) {} }
       }, function (e) {
         batch.forEach(function (v, k) { if (!dirty.has(k)) dirty.set(k, v); });
         report(e, 'write');
@@ -184,9 +193,12 @@
 
     function flushNow() { try { S.flush(); } catch (e) {} }
     G.addEventListener('pagehide', flushNow);
-    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flushNow(); });
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') flushNow();
+      else if (S.lastError && S.mode === 'idb') { dbP = null; flushNow(); }   /* 回到頁面：之前失敗的重寫一次 */
+    });
     return S;
   }
 
-  G.LTStore = { version: '1.0', create: create };
+  G.LTStore = { version: '1.1', create: create };
 })(window);

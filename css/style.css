@@ -149,6 +149,8 @@ footer button { font-size: 11px; padding: 3px 8px; }
 
 /* 存檔錯誤 */
 #saveErr { position: sticky; top: 0; z-index: 20; background: #8a1f1a; color: #fff; text-align: center; padding: 6px; font-size: 13px; }
+#saveErr small { display: block; opacity: .75; font-size: 11px; margin-top: 2px; word-break: break-all; }
+#saveErr.hidden { display: none; }
 
 /* 狀態與光環 */
 .spr .badge { position: absolute; right: 0; top: -2px; font-size: calc(var(--cs) * 0.3); line-height: 1; z-index: 2; }
