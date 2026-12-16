@@ -253,7 +253,9 @@
 
   // ---------- 繪製 ----------
   const artOk = {};
-  let wpFx = [];
+  let wpFx = [], pFx = [], pOpen = null;
+  // 營地手繪圖上，傳送點和回城門畫的位置跟格子中心有點偏（單位：格），特效對齊畫的位置
+  const CAMP_FX = { ash: { wp: [0.19, 0.38], portal: [0.38, -0.42] }, abbey: { wp: [-0.21, 0.38], portal: [0.07, 0.31] } };
   function buildLevel(lv) {
     curLevel = lv;
     const world = $('world'), layer = $('tiles');
@@ -285,13 +287,26 @@
     $('ents').innerHTML = '';
     // 傳送點特效：法陣、光柱、光點（地圖上每個傳送點一組）
     const fx = $('fx'); fx.innerHTML = ''; wpFx = [];
+    const off = (art && CAMP_FX[lv.campId]) || {}, ow = off.wp || [0, 0], op = off.portal || [0, 0];
     for (let i = 0; i < lv.w * lv.h; i++) if (lv.map[i] === T.WP) {
       const d = document.createElement('div');
       d.className = 'wpfx hidden';
-      d.style.left = ((i % lv.w) + 0.5) * CS + 'px'; d.style.top = (((i / lv.w) | 0) + 0.5) * CS + 'px';
+      d.style.left = ((i % lv.w) + 0.5 + ow[0]) * CS + 'px'; d.style.top = (((i / lv.w) | 0) + 0.5 + ow[1]) * CS + 'px';
       d.innerHTML = '<i class="wp-glow"></i><i class="wp-ring"></i><i class="wp-ring2"></i><i class="wp-beam"></i><i class="wp-sp s1"></i><i class="wp-sp s2"></i><i class="wp-sp s3"></i><i class="wp-sp s4"></i><b class="wp-lb">傳送點</b>';
       fx.appendChild(d); wpFx.push({ i, d, cls: '' });
     }
+    // 回城門：營地那道（熄／亮）＋在地城開的那道（位置跟著 S.portal）
+    const mkGate = () => {
+      const d = document.createElement('div'); d.className = 'pfx hidden';
+      d.innerHTML = '<i class="pg-mute"></i><i class="pg-glow"></i><i class="pg-door"><i class="pg-swirl"></i></i><i class="wp-sp s1"></i><i class="wp-sp s2"></i><i class="wp-sp s3"></i><b class="wp-lb"></b>';
+      fx.appendChild(d); return d;
+    };
+    pFx = [];
+    for (let i = 0; i < lv.w * lv.h; i++) if (lv.map[i] === T.PORTAL) {
+      const d = mkGate(); d.style.left = ((i % lv.w) + 0.5 + op[0]) * CS + 'px'; d.style.top = (((i / lv.w) | 0) + 0.5 + op[1]) * CS + 'px';
+      pFx.push({ i, d, cls: '' });
+    }
+    pOpen = lv.area.type === 'camp' ? null : { d: mkGate(), cls: '', at: -1 };
     sprites.clear();
     world.classList.add('noanim');
   }
@@ -315,7 +330,7 @@
       if (t === T.TENT) return [base + ' deco', art ? '' : look.T || '⛺'];
       if (t === T.FIRE) return lv.altar && lv.altar.x + lv.altar.y * lv.w === i ? [base + ' fire altar', art ? '' : look.A || '⛧'] : [base + ' fire', art ? '' : look.F || '🔥'];
       if (t === T.BOX) return [base + ' deco', art ? '' : '📦'];
-      if (t === T.PORTAL) return [base + ' portal' + (E.state().portal ? '' : ' off'), art ? '' : '🌀'];
+      if (t === T.PORTAL) return [base + ' portal' + (E.state().portal ? '' : ' off'), ''];
       if (t === T.WP) return [base + ' wp', ''];
       if (t === T.DOWN) return [base + ' stair', '▼'];
       return [base, ''];
@@ -398,7 +413,7 @@
           if (f.kind === 'gear') cls += ' it-' + f.item.rarity;
         }
         if (lv.shrine && lv.shrine.x + lv.shrine.y * lv.w === i) { txt = '⛧'; cls += ' shrine' + (lv.shrine.used ? ' used' : ''); }
-        if (S.portal && S.portal.id === lv.id && S.portal.x + S.portal.y * lv.w === i) { txt = '🌀'; cls += ' portal'; }
+        if (S.portal && S.portal.id === lv.id && S.portal.x + S.portal.y * lv.w === i) { txt = ''; cls += ' portal'; }
         if (lv.event && !lv.event.used && lv.event.x + lv.event.y * lv.w === i) { txt = D.EVENTS[lv.event.id].icon; cls += ' event' + (D.EVENTS[lv.event.id].choice ? ' choice' : ''); }
         if (inRange && inRange.has(i)) cls += ' inrange';
       }
@@ -412,6 +427,18 @@
     for (const w of wpFx) {
       const cls = 'wpfx' + (lv.seen[w.i] ? '' : ' hidden') + (wpOn ? ' on' : ' off') + (lv.vis[w.i] || lv.area.type === 'camp' ? '' : ' dim');
       if (w.cls !== cls) { w.d.className = cls; w.cls = cls; }
+    }
+
+    for (const g of pFx) {
+      const on = !!S.portal, cls = 'pfx' + (lv.seen[g.i] ? '' : ' hidden') + (on ? ' on' : ' off');
+      if (g.cls !== cls) { g.d.className = cls; g.cls = cls; g.d.lastChild.textContent = on ? '回城門' : '回城門（未開啟）'; }
+    }
+    if (pOpen) {
+      const here = S.portal && S.portal.id === lv.id, at = here ? S.portal.x + S.portal.y * lv.w : -1;
+      const cls = 'pfx on' + (here && lv.seen[at] ? '' : ' hidden') + (here && !lv.vis[at] ? ' dim' : '');
+      if (at !== pOpen.at && here) { pOpen.d.style.left = (S.portal.x + 0.5) * CS + 'px'; pOpen.d.style.top = (S.portal.y + 0.5) * CS + 'px'; pOpen.d.lastChild.textContent = '回城門'; }
+      pOpen.at = at;
+      if (pOpen.cls !== cls) { pOpen.d.className = cls; pOpen.cls = cls; }
     }
 
     // 地面效果（火牆、隕火警示）

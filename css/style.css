@@ -278,7 +278,7 @@ button.small { font-size: 11px; padding: 2px 6px; }
 .cell.deco { filter: saturate(0.85); }
 .cell.fire { background: radial-gradient(circle, #a0501a 0%, #4e4640 70%); animation: flick 1.2s infinite alternate; }
 @keyframes flick { from { filter: brightness(1); } to { filter: brightness(1.25); } }
-.cell.portal { text-shadow: 0 0 8px #b07fff; background-color: #3a2a55; }
+.cell.portal { text-shadow: 0 0 8px #b07fff; }
 .cell.portal.off { opacity: 0.45; text-shadow: none; background-color: transparent; }
 .cell.wp { color: #7fd4ff; font-weight: bold; text-shadow: 0 0 6px #7fd4ff; }
 .cell.wp.off { color: #5a6a70; text-shadow: none; }
@@ -500,3 +500,29 @@ body.tx #tiles.campart .cell.wp, body.tx #tiles.campart .cell.portal, body.tx #t
 .wpfx.off .wp-lb { color: #9aa6ad; text-shadow: 0 0 4px #000, 0 1px 2px #000; }
 .wpfx.dim { opacity: .55; }
 @media (prefers-reduced-motion: reduce) { .wpfx i { animation: none !important; } }
+
+/* 回城門：熄的時候把底圖的紫光蓋成灰色；開著時立起一道旋轉的紫色門 */
+.pfx { position: absolute; width: 0; height: 0; }
+.pfx.hidden { display: none; }
+.pfx.dim { opacity: .55; }
+.pfx i, .pfx b { position: absolute; display: block; }
+.pg-mute { display: none; left: calc(var(--cs) * -1); top: calc(var(--cs) * -1); width: calc(var(--cs) * 2); height: calc(var(--cs) * 2); border-radius: 50%;
+  -webkit-backdrop-filter: grayscale(1) brightness(.62); backdrop-filter: grayscale(1) brightness(.62);
+  -webkit-mask: radial-gradient(closest-side, #000 72%, transparent); mask: radial-gradient(closest-side, #000 72%, transparent); }
+.pfx.off .pg-mute { display: block; }
+.pfx.off .pg-glow, .pfx.off .pg-door, .pfx.off .wp-sp { display: none; }
+.pfx .wp-lb { color: #ecd4ff; text-shadow: 0 0 4px #000, 0 0 6px #8a3fd0, 0 1px 2px #000; }
+.pfx.off .wp-lb { color: #a39aa8; text-shadow: 0 0 4px #000, 0 1px 2px #000; }
+.pg-glow { left: calc(var(--cs) * -1.1); top: calc(var(--cs) * -0.6); width: calc(var(--cs) * 2.2); height: calc(var(--cs) * 1.2); border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(200,130,255,.6), rgba(140,70,230,.25) 60%, transparent); animation: wpPulse 2s ease-in-out infinite; }
+.pg-door { left: calc(var(--cs) * -0.46); bottom: calc(var(--cs) * -0.12); width: calc(var(--cs) * 0.92); height: calc(var(--cs) * 1.55); border-radius: 50%; overflow: hidden;
+  background: radial-gradient(closest-side, #f4e4ff, #b46cff 35%, #5a1d9e 75%, #2a0b4d);
+  box-shadow: 0 0 6px #d9a6ff, 0 0 14px #9b4dff, inset 0 0 8px #2a0b4d; animation: pgBreath 2s ease-in-out infinite; }
+.pg-swirl { left: -50%; top: -25%; width: 200%; height: 150%; border-radius: 50%; mix-blend-mode: screen; opacity: .8;
+  background: repeating-conic-gradient(from 0deg, rgba(255,235,255,.0) 0deg, rgba(255,235,255,.55) 14deg, rgba(255,235,255,.0) 34deg, rgba(160,90,255,.0) 60deg);
+  -webkit-mask: radial-gradient(closest-side, transparent 8%, #000 30%, #000 70%, transparent); mask: radial-gradient(closest-side, transparent 8%, #000 30%, #000 70%, transparent);
+  animation: pgSpin 3s linear infinite; }
+.pfx .wp-sp { background: #fbefff; box-shadow: 0 0 6px #c77dff, 0 0 10px #8a3fd0; }
+@keyframes pgSpin { to { transform: rotate(-360deg); } }
+@keyframes pgBreath { 0%,100% { transform: scale(.95); } 50% { transform: scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { .pfx i { animation: none !important; } }
