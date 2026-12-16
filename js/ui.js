@@ -3,7 +3,7 @@
   const FP = window.FP, D = FP.DATA, T = D.TILE, E = FP.E;
   const $ = id => document.getElementById(id);
   const P_MS = 130, M_MS = 170;
-  let VIEW = 11, HALF = 5, CS = 40;
+  let VIEW = 11, HALF = 5, CS = 40, WIDE = false;
   let tiles = [], tileCache = [], curLevel = null;
   const sprites = new Map();
   let busy = false, queued = null, walk = null, lastLogSeq = -1, mini, miniCtx, store = null;
@@ -11,11 +11,38 @@
   const DIR8 = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
   const BELT_KEYS = ['Q', 'W', 'E', 'R'];
 
+  // ---------- 材質（M6-3）：依 FP.IMG.tex 產生 CSS ----------
+  function injectTex() {
+    if (!FP.IMG.base || document.getElementById('texCss')) return;
+    let css = '';
+    for (const [k, f] of Object.entries(FP.IMG.tex)) {
+      const sel = k === 'water-s' ? '.cell.water.sewer' : '.cell.' + k;
+      css += `${sel}{background-image:url("${FP.IMG.base}tex/${f}.webp");background-size:calc(var(--cs) * 4) calc(var(--cs) * 4);}`;
+    }
+    const st = document.createElement('style'); st.id = 'texCss'; st.textContent = css; document.head.appendChild(st);
+    document.body.classList.add('tx');
+  }
+  function sprFile(kind, o) {
+    if (kind === 'mon') return FP.IMG.mon[o.type] || 'mon/mon_' + o.type;
+    if (kind === 'ally') return o.mid ? FP.IMG.merc[o.mid] : o.type ? (FP.IMG.mon[o.type] || 'mon/mon_' + o.type) : '';
+    if (kind === 'npc') return FP.IMG.npc[o.id] || '';
+    return '';
+  }
+
   // ---------- 版面 ----------
   function layout() {
-    VIEW = window.innerWidth < 480 ? 9 : 11;
+    WIDE = window.innerWidth >= 1100 && window.innerHeight >= 600;
+    document.body.classList.toggle('wide', WIDE);
+    if (WIDE) {
+      // 中欄：扣掉左欄 320、右欄 400、邊距；格子 44～52
+      const aw = window.innerWidth - 320 - 400 - 48, ah = window.innerHeight - 40;
+      CS = Math.max(36, Math.min(52, Math.floor(Math.min(aw, ah) / 15)));
+      VIEW = Math.floor(Math.min(aw, ah) / CS); if (VIEW % 2 === 0) VIEW--; VIEW = Math.max(11, Math.min(17, VIEW));
+    } else {
+      VIEW = window.innerWidth < 480 ? 9 : 11;
+      CS = Math.floor(Math.min(43, (Math.min(window.innerWidth, 520) - 20) / VIEW));
+    }
     HALF = (VIEW - 1) >> 1;
-    CS = Math.floor(Math.min(43, (Math.min(window.innerWidth, 520) - 20) / VIEW));
     document.documentElement.style.setProperty('--cs', CS + 'px');
     document.documentElement.style.setProperty('--view', VIEW);
     curLevel = null;
@@ -210,17 +237,32 @@
   }
 
   // ---------- 繪製 ----------
+  const artOk = {};
   function buildLevel(lv) {
     curLevel = lv;
     const world = $('world'), layer = $('tiles');
     world.style.width = lv.w * CS + 'px';
     world.style.height = lv.h * CS + 'px';
     layer.style.gridTemplateColumns = `repeat(${lv.w}, ${CS}px)`;
+    const art0 = lv.area.type === 'camp' && FP.IMG.base ? FP.img(FP.IMG.camp[lv.campId]) : '';
+    const art = art0 && artOk[art0] === true ? art0 : '';
+    if (art0 && artOk[art0] === undefined) {
+      artOk[art0] = 'wait';
+      const im = new Image();
+      im.onload = () => { artOk[art0] = true; if (E.state() && E.state().lv === lv) { curLevel = null; render(); } };
+      im.onerror = () => { artOk[art0] = false; };
+      im.src = art0;
+    }
+    layer.classList.toggle('campart', !!art);
+    layer.style.backgroundImage = art ? `url("${art}")` : '';
+    layer.style.backgroundSize = art ? `${lv.w * CS}px ${lv.h * CS}px` : '';
     layer.innerHTML = '';
     tiles = []; tileCache = [];
     for (let i = 0; i < lv.w * lv.h; i++) {
       const d = document.createElement('div');
       d.className = 'cell void';
+      const x = i % lv.w, y = (i / lv.w) | 0;
+      d.style.backgroundPosition = `${-(x % 4) * CS}px ${-(y % 4) * CS}px`;
       layer.appendChild(d);
       tiles.push(d); tileCache.push({ cls: 'cell void', txt: '' });
     }
@@ -244,18 +286,18 @@
       const ab = lv.campId === 'abbey';
       if (t === T.WALL) return [ab ? 'a-wall' : 'c-wall', ''];
       const base = v === 4 ? (ab ? 'carpet' : 'c-ash') : (ab ? 'a-floor' : 'c-floor');
-      const look = (D.CAMPS[lv.campId] || {}).look || {};
-      if (t === T.TENT) return [base + ' deco', look.T || '⛺'];
-      if (t === T.FIRE) return lv.altar && lv.altar.x + lv.altar.y * lv.w === i ? [base + ' fire altar', look.A || '⛧'] : [base + ' fire', look.F || '🔥'];
-      if (t === T.BOX) return [base + ' deco', '📦'];
-      if (t === T.PORTAL) return [base + ' portal' + (E.state().portal ? '' : ' off'), '🌀'];
-      if (t === T.WP) return [base + ' wp', '✴'];
+      const look = (D.CAMPS[lv.campId] || {}).look || {}, art = $('tiles').classList.contains('campart');
+      if (t === T.TENT) return [base + ' deco', art ? '' : look.T || '⛺'];
+      if (t === T.FIRE) return lv.altar && lv.altar.x + lv.altar.y * lv.w === i ? [base + ' fire altar', art ? '' : look.A || '⛧'] : [base + ' fire', art ? '' : look.F || '🔥'];
+      if (t === T.BOX) return [base + ' deco', art ? '' : '📦'];
+      if (t === T.PORTAL) return [base + ' portal' + (E.state().portal ? '' : ' off'), art ? '' : '🌀'];
+      if (t === T.WP) return [base + ' wp', art ? '' : '✴'];
       if (t === T.DOWN) return [base + ' stair', '▼'];
       return [base, ''];
     }
     const st = STYLE[lv.area.style] || (field ? STYLE.wild : STYLE.crypt);
     if (t === T.WALL) return [st[1], st[2][v] || ''];
-    if (t === T.WATER) return ['water', v === 0 ? '〰' : ''];
+    if (t === T.WATER) return [lv.area.style === 'sewer' ? 'water sewer' : 'water', v === 0 && !document.body.classList.contains('tx') ? '〰' : ''];
     const base = st[0];
     if (t === T.DOWN) return [base + ' stair', '▼'];
     if (t === T.UP) return [base + ' stair', '▲'];
@@ -265,7 +307,7 @@
   }
   const pos = (x, y) => `translate(${x * CS}px, ${y * CS}px)`;
 
-  function placeSprite(id, x, y, ch, cls, instant) {
+  function placeSprite(id, x, y, ch, cls, instant, pic) {
     let el = sprites.get(id);
     if (!el) {
       el = document.createElement('div');
@@ -279,7 +321,13 @@
     el.style.transform = pos(x, y);
     if (instant) { void el.offsetWidth; el.style.transition = ''; }
     delete el.dataset.hidden;
-    el.className = 'spr ' + cls;
+    const u = pic ? FP.img(pic) : '';
+    el.className = 'spr ' + cls + (u && !el.dataset.bad ? ' pic' : '');
+    if (u && el.dataset.pu !== u) {
+      el.dataset.pu = u; delete el.dataset.bad;
+      el.firstChild.style.backgroundImage = `url("${u}")`;
+      const probe = new Image(); probe.onerror = () => { el.dataset.bad = '1'; el.classList.remove('pic'); }; probe.src = u;
+    }
     if (el.firstChild.textContent !== ch) el.firstChild.textContent = ch;
     return el;
   }
@@ -368,17 +416,17 @@
     if (p.buffs.aegis) pcls += ' buff-aegis';
     if (p.status.slow) pcls += ' slowed';
     if (p.buffs.avatar) pcls += ' avatar';
-    const pel = placeSprite('p', p.x, p.y, p.buffs.avatar ? '😈' : D.CLASSES[p.cls].ch, pcls, blink);
+    const pel = placeSprite('p', p.x, p.y, p.buffs.avatar ? '😈' : D.CLASSES[p.cls].ch, pcls, blink, p.buffs.avatar ? '' : heroFile(p));
     const pb = (p.status.slow ? '🐌' : '') + (p.status.burn ? '🔥' : '') + (p.status.poison ? '🤢' : '');
     if (pel.lastChild.textContent !== pb) pel.lastChild.textContent = pb;
     for (const a of S.allies) {
       alive.add(a.uid);
-      const el = placeSprite(a.uid, a.x, a.y, a.ch, 'ally' + (a.status.slow ? ' slowed' : '') + (a.status.poison ? ' poisoned' : ''));
+      const el = placeSprite(a.uid, a.x, a.y, a.ch, 'ally' + (a.status.slow ? ' slowed' : '') + (a.status.poison ? ' poisoned' : ''), false, sprFile('ally', a));
       el.style.setProperty('--hp', Math.max(0, a.hp / a.maxhp));
     }
     for (const n of E.npcs()) {
       const id = 'npc-' + n.id; alive.add(id);
-      const el = placeSprite(id, n.x, n.y, n.ch, 'npc');
+      const el = placeSprite(id, n.x, n.y, n.ch, 'npc', false, sprFile('npc', n));
       if (el.lastChild.textContent !== n.name) el.lastChild.textContent = n.name;
     }
     for (const m of lv.mons) {
@@ -394,7 +442,7 @@
       if (m.status.freeze) cls += ' frozen';
       else if (m.status.slow) cls += ' slowed';
       if (inRange && inRange.has(m.x + m.y * lv.w)) cls += ' aimable';
-      const el = placeSprite(m.uid, m.x, m.y, m.ch, cls);
+      const el = placeSprite(m.uid, m.x, m.y, m.ch, cls, false, sprFile('mon', m));
       el.style.setProperty('--hp', Math.max(0, m.hp / m.maxhp));
       const badge = (m.status.freeze ? '🧊' : '') + (m.status.stun ? '💫' : '') + (m.status.burn ? '🔥' : '');
       if (el.lastChild.textContent !== badge) el.lastChild.textContent = badge;
@@ -402,6 +450,12 @@
     const fxLen = playFx(S);
     for (const [id, el] of sprites) if (!alive.has(id)) { sprites.delete(id); el.remove(); }
 
+    applyDock();
+    const lt = $('light');
+    if (lt) {
+      const cx = (HALF + 0.5) * CS, camp = lv.area.type === 'camp', r0 = (camp ? 5 : 2.6) * CS, r1 = (camp ? 9 : 5.2) * CS;
+      lt.style.background = `radial-gradient(circle at ${cx}px ${cx}px, rgba(0,0,0,0) ${r0}px, rgba(0,0,0,.42) ${(r0 + r1) / 2}px, rgba(0,0,0,.78) ${r1}px)`;
+    }
     renderMini(S);
     renderHud(S);
     renderLog(S);
@@ -740,7 +794,19 @@
     renderStory(true);
     if (storyNpc) setTimeout(() => $('storyIn').focus(), 50);
   }
-  function closeStory() { $('storyModal').classList.add('hidden'); storyNpc = null; render(); }
+  function closeStory() {
+    storyNpc = null;
+    if (docked()) { renderStory(true); return; }
+    $('storyModal').classList.add('hidden'); render();
+  }
+  // 桌機寬螢幕：劇情固定在右欄
+  const docked = () => WIDE && FP.Bridge && FP.Bridge.on;
+  function applyDock() {
+    const m = $('storyModal'), d = docked();
+    if (m.classList.contains('dock') === d) return;
+    m.classList.toggle('dock', d);
+    if (d) { m.classList.remove('hidden'); renderStory(true); } else m.classList.add('hidden');
+  }
   let storySig = '';
   // ---------- 圖片 ----------
   function heroFile(p) {
@@ -994,8 +1060,10 @@
     Numpad7: [-1,-1], Numpad9: [1,-1], Numpad1: [-1,1], Numpad3: [1,1],
     KeyK: [0,-1], KeyJ: [0,1], KeyH: [-1,0], KeyL: [1,0], KeyY: [-1,-1], KeyU: [1,-1], KeyB: [-1,1], KeyN: [1,1]
   };
-  function anyModal() { return ['bagModal', 'skillModal', 'classModal', 'townModal', 'shrineModal', 'eventModal', 'storyModal'].some(id => !$(id).classList.contains('hidden')); }
+  function anyModal() { return ['bagModal', 'skillModal', 'classModal', 'townModal', 'shrineModal', 'eventModal', 'storyModal'].some(id => !$(id).classList.contains('hidden') && !(id === 'storyModal' && docked())); }
   function onKey(e) {
+    const tg = e.target && e.target.tagName;
+    if (tg === 'TEXTAREA' || tg === 'INPUT') { if (e.code === 'Escape' && docked()) e.target.blur(); return; }
     if (anyModal()) {
       if (!$('townModal').classList.contains('hidden')) { if (e.code === 'Escape') closeTown(); return; }
       if (!$('shrineModal').classList.contains('hidden')) { if (e.code === 'Escape') $('btnShrineNo').click(); return; }
@@ -1035,10 +1103,11 @@
   let resizeT = 0;
   window.addEventListener('resize', () => {
     clearTimeout(resizeT);
-    resizeT = setTimeout(() => { const ov = VIEW, oc = CS; layout(); if (E.state() && (ov !== VIEW || oc !== CS)) render(); else curLevel = E.state() && E.state().lv; }, 200);
+    resizeT = setTimeout(() => { const ov = VIEW, oc = CS; layout(); if (E.state() && (ov !== VIEW || oc !== CS)) render(); else curLevel = E.state() && E.state().lv; if (E.state()) applyDock(); }, 200);
   });
 
   window.addEventListener('DOMContentLoaded', () => {
+    injectTex();
     layout();
     build();
     document.addEventListener('keydown', onKey);

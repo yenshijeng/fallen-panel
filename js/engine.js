@@ -1253,7 +1253,12 @@
       if (S.p.inTown) { S.p.inTown = false; S.portal = { id: S.lv.id, x: S.p.x, y: S.p.y }; enterLevel('camp', 'portal'); }
       for (const id in S.levels) if (D.AREAS[id].type !== 'camp') S.flags['visit_' + id] = true;
     }
-    if (S.lv.area.type === 'camp') { S.p.inTown = true; S.lv.seen.fill(1); if (!S.p.shop.length) refreshShop(); }
+    if (S.lv.area.type === 'camp') {
+      S.p.inTown = true; S.lv.seen.fill(1); if (!S.p.shop.length) refreshShop();
+      // 營地地圖改版後，舊存檔的位置可能落在牆或帳篷上 → 移到起點
+      if (!passable(S.lv, S.p.x, S.p.y)) { const st = (D.CAMPS[S.lv.campId] || D.CAMPS.ash).start; S.p.x = st[0]; S.p.y = st[1]; }
+      for (const a of S.allies) if (!passable(S.lv, a.x, a.y)) { a.x = S.p.x; a.y = S.p.y; }
+    }
     updateFov();
     log('讀取存檔。', 'sys');
     return true;

@@ -376,3 +376,46 @@ button.small { font-size: 11px; padding: 2px 6px; }
 #storyList { background-size: cover; background-position: center; background-attachment: local; }
 p.st-d.has-av { display: flex; gap: 8px; align-items: flex-start; }
 .st-av { width: 40px; height: 40px; flex: 0 0 40px; border-radius: 50%; object-fit: cover; border: 1px solid #6b5640; margin-top: 2px; }
+
+/* ===== M6-3 美工：材質、精靈圖、火光、牆高度 ===== */
+#light { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+body.tx .cell { background-color: #1a1614; }
+body.tx .cell.f-wall, body.tx .cell.sw-wall, body.tx .cell.r-wall, body.tx .cell.d-wall, body.tx .cell.s-wall,
+body.tx .cell.y-wall, body.tx .cell.a-wall, body.tx .cell.c-wall {
+  font-size: 0; box-shadow: inset 0 calc(var(--cs) * -0.22) 0 rgba(0,0,0,.55), inset 0 2px 0 rgba(255,255,255,.10), inset 0 0 0 1px rgba(0,0,0,.35);
+  filter: brightness(.78);
+}
+body.tx .cell.fog { filter: brightness(.38) saturate(.5); }
+body.tx .cell.water { box-shadow: inset 0 0 8px rgba(0,0,0,.6); }
+.spr.pic .body { width: calc(var(--cs) - 6px); height: calc(var(--cs) - 6px); border-radius: 50%; background-size: cover; background-position: center 30%;
+  font-size: 0; box-shadow: 0 0 0 2px rgba(0,0,0,.6), 0 2px 5px rgba(0,0,0,.7); }
+.spr.mon.pic .body { box-shadow: 0 0 0 2px #7a2020, 0 2px 5px rgba(0,0,0,.7); }
+.spr.mon.elite.pic .body { box-shadow: 0 0 0 2px #5b8cff, 0 0 8px #5b8cff; }
+.spr.mon.boss.pic .body { box-shadow: 0 0 0 2px #e0b040, 0 0 10px #e0b040; }
+.spr.ally.pic .body { box-shadow: 0 0 0 2px #40a060, 0 2px 5px rgba(0,0,0,.7); }
+.spr.npc.pic .body { box-shadow: 0 0 0 2px #c8a060, 0 2px 5px rgba(0,0,0,.7); }
+.spr.player.pic .body { box-shadow: 0 0 0 2px #ffd34d, 0 0 8px rgba(255,211,77,.6); }
+.spr.player.pic::before { display: none; }
+
+/* ===== 桌機寬螢幕：三欄 ===== */
+body.wide #app { max-width: none; margin: 0 400px 0 0; display: grid; grid-template-columns: 320px 1fr; grid-auto-rows: min-content; column-gap: 12px; align-items: start; }
+body.wide #top { grid-column: 1; grid-row: 1; }
+body.wide #log { grid-column: 1; grid-row: 2; max-height: 34vh; overflow-y: auto; }
+body.wide #skills { grid-column: 1; grid-row: 3; }
+body.wide #belt { grid-column: 1; grid-row: 4; }
+body.wide #controls { grid-column: 1; grid-row: 5; }
+body.wide footer { grid-column: 1; grid-row: 6; }
+body.wide #tbar { grid-column: 2; grid-row: 1; }
+body.wide #stage { grid-column: 2; grid-row: 1 / span 7; align-self: start; justify-self: center; margin-top: 8px; }
+body.wide #mini { width: 140px; }
+#storyModal.dock { position: fixed; inset: 0 0 0 auto; width: 400px; padding: 8px; background: #15110e; border-left: 1px solid #4a3b2e; display: block; overflow: hidden; z-index: 5; }
+#storyModal.dock .sheet.story { height: calc(100vh - 16px); max-height: none; max-width: none; }
+#storyModal.dock #btnStoryClose { display: none; }
+body.wide #btnStory { display: none; }
+
+/* 營地手繪圖：格子透明，只留互動標記 */
+#tiles.campart { background-repeat: no-repeat; }
+body.tx #tiles.campart .cell { background-image: none !important; background-color: transparent; box-shadow: none; filter: none; animation: none; }
+body.tx #tiles.campart .cell.fog { background-color: transparent; }
+body.tx #tiles.campart .cell.void { background-color: #000; }
+body.tx #tiles.campart .cell.wp, body.tx #tiles.campart .cell.portal, body.tx #tiles.campart .cell.stair { font-size: calc(var(--cs) * 0.42); opacity: .85; }

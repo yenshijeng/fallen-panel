@@ -25,4 +25,11 @@ FP.IMG = {
   bg: [['灰燼哨站', 'bg_camp'], ['荒原', 'bg_wild'], ['墓窖', 'bg_crypt'], ['黑沼', 'bg_swamp'], ['鹿角村', 'bg_village'],
        ['水道', 'bg_sewer'], ['修道院', 'bg_abbey'], ['霜燭', 'bg_abbey']]
 };
+// 地磚材質：class → 檔名（img/tex/）；精靈圖：怪物 type → 檔名
+FP.IMG.tex = { 'f-floor': 'tx_wild_f', 'f-wall': 'tx_wild_w', 'sw-floor': 'tx_swamp_f', 'sw-wall': 'tx_swamp_w', 'r-floor': 'tx_ruin_f', 'r-wall': 'tx_ruin_w',
+  'd-floor': 'tx_crypt_f', 'd-wall': 'tx_crypt_w', 's-floor': 'tx_sewer_f', 's-wall': 'tx_sewer_w', 'y-floor': 'tx_yard_f', 'y-wall': 'tx_yard_w',
+  'a-floor': 'tx_abbey_f', 'a-wall': 'tx_abbey_w', 'c-floor': 'tx_camp_f', 'c-ash': 'tx_camp_f', 'c-wall': 'tx_camp_w', 'water': 'tx_swamp_water', 'water-s': 'tx_sewer_water' };
+FP.IMG.camp = { ash: 'camp_ash', abbey: 'camp_abbey' };
+FP.IMG.mon = { keeper: 'boss_keeper', abbess: 'boss_abbess' };
+FP.IMG.merc = { xilo: 'merc_xilo', tiee: 'merc_tiee', mola: 'merc_mola' };
 FP.img = function (file) { const I = FP.IMG; return I.base && file ? I.base + file + I.ext : ''; };
