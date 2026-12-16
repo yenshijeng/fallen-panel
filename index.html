@@ -61,7 +61,8 @@
 
 <div id="classModal" class="modal hidden">
   <div class="sheet">
-    <div class="sheet-head"><b>選擇職業</b></div>
+    <div class="sheet-head"><b>選擇職業</b><span id="cmTools" class="cm-tools hidden"><button id="cmModel" class="ghost" type="button">🤖 選擇模型</button><button id="cmChat" class="ghost" type="button">回聊天</button></span></div>
+    <div id="cmHint" class="mut hidden">開始前可以先選 AI 模型（劇情演出靠它）；之後也能在上方換。</div>
     <div id="classCards"></div>
     <div id="idForm" class="hidden">
       <label>名字 <input id="idName" maxlength="12"></label>
@@ -182,7 +183,7 @@
 
 <script>
 /* GitHub Pages 會讓 iframe 裡的子檔快取約 10 分鐘：每次都帶時間參數載入 */
-(function(){var v=Date.now(),f=["js/lt-store.js", "js/lt-cloud.js", "js/config.js", "js/rng.js", "js/gauge.js", "js/data.js", "js/mapgen.js", "js/engine.js", "js/bridge.js", "js/rank.js", "js/notice.js", "js/cloud.js", "js/ui.js"];for(var i=0;i<f.length;i++)document.write('<script src="'+f[i]+'?_='+v+'"><\/script>');})();
+(function(){var v=Date.now(),f=["js/lt-store.js", "js/lt-cloud.js", "js/lt-model-ui.js", "js/config.js", "js/rng.js", "js/gauge.js", "js/data.js", "js/mapgen.js", "js/engine.js", "js/bridge.js", "js/rank.js", "js/notice.js", "js/cloud.js", "js/ui.js"];for(var i=0;i<f.length;i++)document.write('<script src="'+f[i]+'?_='+v+'"><\/script>');})();
 </script>
 </body>
 </html>

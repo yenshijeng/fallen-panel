@@ -1,5 +1,5 @@
 (function(){
-/* 墮落者 fallen-panel 載入器 v1.2（M7-2 雲端存檔：同步碼備份在 LunaTalk 頁面 fp.cloud.code，沒有就帶異世界迷宮、修仙、萬界的）
+/* 墮落者 fallen-panel 載入器 v1.3（M7-3 選模型按鈕；v1.2 M7-2 雲端存檔：同步碼備份在 LunaTalk 頁面 fp.cloud.code，沒有就帶異世界迷宮、修仙、萬界的）
  * 由版面規則的啟動片段載入（GitHub Pages，改版只要 push）。做三件事：
  * 1. 在 LunaTalk 聊天頁蓋一層滿版 iframe 放遊戲面板，可縮成右下浮動鈕回原生聊天。
  * 2. 面板要送劇情時，把文字填進聊天輸入框並按送出；玩家自己在原生聊天打字時，luna.beforeSend 會附上面板狀態。
@@ -77,8 +77,11 @@ var items=[];all.slice(-30).forEach(function(m){if(isUser(m)){var t=userText(m);
 var sig=djb(JSON.stringify(items))+':'+items.length+':'+waiting;
 if(sig!==histSig){histSig=sig;send({t:'hist',items:items,busy:waiting})}}
 /* ---- 訊息 ---- */
+/* 換 AI 模型（共用模組 lt-model.js，正本在 xiuxian-panel，萬界同一份）：選模型頁期間暫停掃描對話 */
+function mpage(){return !!(window.LTModel&&LTModel.busyPage())||location.pathname.indexOf('modelSelect')>=0}
 function onMsg(e){var d=e.data;if(!d||d.lt!==1||!frame||e.source!==frame.contentWindow)return;
-if(d.t==='hello'){ready=true;failHide();histSig='';send({t:'ctx',role:ROLE||'',cloud:lg('fp.cloud.code')||lg('isk.cloud.code')||lg('xx.cloud.code')||lg('sim.cloud.code')||''});setTimeout(histScan,300)}
+if(typeof d.t==='string'&&d.t.indexOf('model:')===0){if(window.LTModel)LTModel.handle(d);else send({t:d.t==='model:pick'?'model:res':d.t,ok:false,err:'模型切換模組還沒載入，請稍後再試'});return}
+if(d.t==='hello'){ready=true;failHide();histSig='';send({t:'ctx',role:ROLE||'',cloud:lg('fp.cloud.code')||lg('isk.cloud.code')||lg('xx.cloud.code')||lg('sim.cloud.code')||''});setTimeout(histScan,300);setTimeout(function(){if(window.LTModel)LTModel.handle({t:'model:cur?'})},800)}
 else if(d.t==='min')setOpen(false);
 else if(d.t==='cloud'){if(d.code)ls('fp.cloud.code',d.code);else try{localStorage.removeItem('fp.cloud.code')}catch(e){}}
 else if(d.t==='open')setOpen(true);
@@ -97,7 +100,9 @@ frame=document.createElement('iframe');frame.setAttribute('title','fallen-panel'
 root.insertBefore(frame,root.firstChild);
 root.addEventListener('click',function(e){var f=e.target.closest('[data-f]');if(f){failHide();if(f.getAttribute('data-f')==='back')setOpen(false);else{frame.src=URL_+'?_='+Date.now();watch()}return}var a=e.target.closest('[data-a]');if(a)setOpen(true)});
 document.body.appendChild(root);ui();if(open)watch();
-window.FPL={ver:'1.2',dispose:dispose,open:function(){setOpen(true)}};
+window.FPL={ver:'1.3',dispose:dispose,open:function(){setOpen(true)}};
+function ltmAttach(){if(window.LTModel)LTModel.attach({send:send,hide:function(){setOpen(false)}})}
+if(window.LTModel)ltmAttach();else{var lm=document.createElement('script');lm.src=URL_.replace(/\?.*$/,'').replace(/index\.html$/,'')+'loader/lt-model.js?_='+Math.floor(Date.now()/600000);lm.onload=ltmAttach;document.head.appendChild(lm)}
 try{if(window.luna){
 /* 玩家在原生聊天自己打字：送出前附上面板狀態與待播劇情 */
 if(typeof luna.beforeSend==='function')luna.beforeSend(function(t){try{
@@ -112,5 +117,5 @@ if(away){away=false;histSig=''}
 if(root)root.style.display=location.pathname.indexOf('historySelect')<0?'':'none';
 if(!root.isConnected){dispose();return}
 var g=document.body.innerText.indexOf('正在'+'回覆')>=0||thinking()||!!document.querySelector('[data-lt="send"].is-stop');if(g){gseen=Date.now();wOn()}else if(waiting&&Date.now()-gseen>2500&&Date.now()-wStart>3000)wOff();if(waiting)ui();
-if(!document.hidden)histScan()}catch(e){}},1000);
+if(!document.hidden&&!mpage()){histScan();if(window.LTModel)LTModel.tick()}}catch(e){}},1000);
 })();

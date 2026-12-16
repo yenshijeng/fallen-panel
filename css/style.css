@@ -532,3 +532,27 @@ body.tx #tiles.campart .cell.wp, body.tx #tiles.campart .cell.portal, body.tx #t
 .cl-find-h { font-size: 13px; color: #c8b89a; }
 .cl-find.hidden { display: none; }
 #classModal .mut { color: #a09080; font-size: 12px; margin: 4px 0; }
+
+/* 創角畫面：選模型、回聊天 */
+.cm-tools { display: flex; gap: 6px; }
+.cm-tools.hidden { display: none; }
+.cm-tools button { font-size: 12px; padding: 4px 8px; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#cmHint { margin: 0 0 6px; }
+#embedBar .ltm-btn { font-size: 12px; }
+
+/* ===== 電腦版字大一號（M7-3） ===== */
+body.wide #app { grid-template-columns: 360px 1fr; margin-right: 440px; }
+body.wide #storyModal.dock { width: 440px; }
+body.wide #top .row1 { font-size: 16px; }
+body.wide #log { font-size: 16px; line-height: 1.5; }
+body.wide #skills .skill .nm { font-size: 13px; }
+body.wide footer { font-size: 13px; }
+body.wide footer button { font-size: 13px; padding: 4px 9px; }
+body.wide #storyList { font-size: 16px; }
+body.wide .st-u, body.wide .st-btn, body.wide #storyNpc { font-size: 15px; }
+body.wide .st-st, body.wide .st-col summary, body.wide #storyPend, body.wide #storyNote { font-size: 14px; }
+body.wide #storyIn { font-size: 16px; }
+body.wide #embedBar button, body.wide #embedBar .ltm-btn { font-size: 14px; }
+body.wide .spr.npc .badge { font-size: 12px; bottom: -12px; }
+body.wide .wp-lb { font-size: max(13px, calc(var(--cs) * 0.3)); }
+body.wide .modal:not(.dock) .sheet { zoom: 1.1; }

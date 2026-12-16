@@ -34,8 +34,8 @@
     WIDE = window.innerWidth >= 1100 && window.innerHeight >= 600;
     document.body.classList.toggle('wide', WIDE);
     if (WIDE) {
-      // 中欄：扣掉左欄 320、右欄 400、邊距；格子 44～52
-      const aw = window.innerWidth - 320 - 400 - 48, ah = window.innerHeight - 40;
+      // 中欄：扣掉左欄 360、右欄 440、邊距；格子 44～52
+      const aw = window.innerWidth - 360 - 440 - 48, ah = window.innerHeight - 40;
       CS = Math.max(36, Math.min(52, Math.floor(Math.min(aw, ah) / 15)));
       VIEW = Math.floor(Math.min(aw, ah) / CS); if (VIEW % 2 === 0) VIEW--; VIEW = Math.max(11, Math.min(17, VIEW));
     } else {
@@ -84,6 +84,23 @@
     $('embedBar').classList.toggle('hidden', !FP.Bridge.on);
     $('btnStory').onclick = () => openStory(null);
     $('btnChat').onclick = () => FP.Bridge.min();
+    // 選 AI 模型（共用模組 js/lt-model-ui.js，宿主端 loader/lt-model.js，正本在 xiuxian-panel）＋創角畫面的「回聊天」
+    const emb = FP.Bridge.on && window.LTModelUI;
+    $('cmTools').classList.toggle('hidden', !FP.Bridge.on);
+    $('cmHint').classList.toggle('hidden', !emb);
+    $('cmModel').classList.toggle('hidden', !emb);
+    $('cmChat').onclick = () => FP.Bridge.min();
+    const modelTxt = () => { if (emb) $('cmModel').textContent = '🤖 ' + (LTModelUI.current() || '選擇模型'); };
+    if (emb) {
+      LTModelUI.init({ post: m => FP.Bridge.post(m), mount: $('embedBar'), before: $('btnChat'), toast: t => { $('aiNote').textContent = t; }, busy: () => !!FP.Bridge.busy, recommend: [
+        { family: 'Claude Sonnet 4.5', line: '凌波', note: '劇情、人物最穩，無限卡可用' },
+        { family: 'Gemini 3.8 Flash', line: '曙光', note: '點數較低的大模型' },
+        { family: 'DeepSeek V4 Pro', line: '凌波', note: '平價推薦，無限卡可用' },
+        { family: 'DeepSeek V4 Flash', line: '凌波', note: '最省點數，長時間遊玩首選，無限卡可用' }
+      ] });
+      $('cmModel').onclick = () => LTModelUI.open();
+      FP.Bridge.onModel = modelTxt; modelTxt();
+    }
     $('btnStoryClose').onclick = closeStory;
     $('btnStorySend').onclick = storySend;
     $('storyIn').addEventListener('input', () => renderStory(true));
