@@ -50,15 +50,8 @@
 
   function build() {
     mini = $('mini'); miniCtx = mini.getContext('2d');
-    const dirs = [[-1,-1],[0,-1],[1,-1],[-1,0],null,[1,0],[-1,1],[0,1],[1,1]];
-    const arrows = ['↖','↑','↗','←','⏳','→','↙','↓','↘'];
-    const pad = $('dpad'); pad.innerHTML = '';
-    dirs.forEach((d, i) => {
-      const b = document.createElement('button');
-      b.textContent = arrows[i];
-      b.onclick = () => { stopWalk(); act(d ? () => E.move(d[0], d[1]) : () => E.wait()); };
-      pad.appendChild(b);
-    });
+    // 方向鍵拿掉了：點地圖移動、點怪物攻擊、點自己等待；鍵盤方向鍵照樣能用
+    $('btnWait').onclick = () => { stopWalk(); act(() => E.wait()); };
     const sk = $('skills'); sk.innerHTML = '';
     for (let i = 0; i < D.HOTBAR; i++) {
       const b = document.createElement('button');
@@ -106,6 +99,7 @@
     $('storyIn').addEventListener('input', () => renderStory(true));
     $('storyIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); storySend(); } });
     $('btnTalkAI').onclick = () => { const n = talkNpc; closeTown(); openStory(n); };
+    $('btnPrivate').onclick = () => { townTab = 'private'; renderTown(); };
     FP.Bridge.onChange = () => renderStory();
     $('btnTown').onclick = () => { stopWalk(); if (E.useTownPortal()) render(); else render(); };
     $('btnLeaveTown').onclick = closeTown;
@@ -208,8 +202,12 @@
     const r = $('world').getBoundingClientRect();
     return { x: Math.floor((ev.clientX - r.left) / CS), y: Math.floor((ev.clientY - r.top) / CS) };
   }
+  // 第一次玩：提示點地圖移動（點過一次就不再出現，記在這台瀏覽器）
+  let tapSeen = false; try { tapSeen = localStorage.getItem('fp-taphint') === '1'; } catch (e) { }
+  function tapDone() { if (tapSeen) return; tapSeen = true; try { localStorage.setItem('fp-taphint', '1'); } catch (e) { } $('tapHint').classList.add('hidden'); }
   function onTap(ev) {
     const S = E.state(); if (!S || S.dead) return;
+    tapDone();
     const lv = S.lv, p = S.p;
     const { x, y } = tileFromEvent(ev);
     if (x < 0 || y < 0 || x >= lv.w || y >= lv.h) return;
@@ -225,8 +223,9 @@
       return act(E.wait);
     }
     const near = Math.max(Math.abs(dx), Math.abs(dy)) === 1;
-    const npc = E.npcAt(x, y) || (lv.box && lv.box.x === x && lv.box.y === y);
-    if ((m || npc) && near) return act(() => E.move(Math.sign(dx), Math.sign(dy)));
+    const merc = E.inCamp() && S.allies.find(a => a.mid && a.x === x && a.y === y);
+    const npc = E.npcAt(x, y) || (lv.box && lv.box.x === x && lv.box.y === y) || merc;
+    if ((m || npc) && near) return act(() => E.move(Math.sign(dx), Math.sign(dy), !!merc));
     if (!lv.seen[x + y * lv.w]) return;
     startWalk(x, y, !!(m || npc), !!npc);
   }
@@ -244,7 +243,7 @@
     if (p.x === w.tx && p.y === w.ty) return stopWalk();
     if (w.toMonster && Math.max(Math.abs(w.tx - p.x), Math.abs(w.ty - p.y)) <= 1) {
       stopWalk();
-      if (w.talk) act(() => E.move(Math.sign(w.tx - p.x), Math.sign(w.ty - p.y)));
+      if (w.talk) act(() => E.move(Math.sign(w.tx - p.x), Math.sign(w.ty - p.y), true));
       return;
     }
     const map = new Uint8Array(lv.map);
@@ -379,8 +378,18 @@
     el.style.transform = pos(x, y);
     if (instant) { void el.offsetWidth; el.style.transition = ''; }
     delete el.dataset.hidden;
+    const fu = FP.fullPic(pic);
+    if (fu) pic = fu;
     const u = pic ? FP.img(pic) : '';
-    el.className = 'spr ' + cls + (u && !el.dataset.bad ? ' pic' : '');
+    el.className = 'spr ' + cls + (u && !el.dataset.bad ? ' pic' : '') + (fu && !el.dataset.bad ? ' full' : '');
+    if (fu) {
+      // 全身立繪：下面一排擋住上面一排、往左走就翻面、每走一步晃一下
+      el.style.zIndex = 10 + y + (cls.startsWith('player') ? 0.5 : 0);
+      const px = el.dataset.x != null ? +el.dataset.x : x, py = el.dataset.y != null ? +el.dataset.y : y;
+      if (x < px) el.style.setProperty('--fx', -1); else if (x > px) el.style.setProperty('--fx', 1);
+      if (!instant && (x !== px || y !== py)) { el.classList.remove('step'); void el.offsetWidth; el.classList.add('step'); clearTimeout(el._st); el._st = setTimeout(() => el.classList.remove('step'), 400); }
+      el.dataset.x = x; el.dataset.y = y;
+    } else el.style.zIndex = '';
     if (u && el.dataset.pu !== u) {
       el.dataset.pu = u; delete el.dataset.bad;
       el.firstChild.style.backgroundImage = `url("${u}")`;
@@ -539,6 +548,7 @@
     renderLog(S);
     $('deathModal').classList.toggle('hidden', !S.dead);
     document.body.classList.toggle('targeting', S.mode === 'target');
+    $('tapHint').classList.toggle('hidden', tapSeen);
     return fxLen;
   }
 
@@ -700,6 +710,7 @@
     if (S.logSeq === lastLogSeq) return;
     lastLogSeq = S.logSeq;
     $('log').innerHTML = S.log.slice(-7).map(l => `<div class="l ${l.cls}">${esc(l.text)}</div>`).join('');
+    $('log').scrollTop = $('log').scrollHeight;
   }
 
   // ---------- 職業選擇 ----------
@@ -1040,6 +1051,7 @@
     const n = S ? E.beats().length : 0;
     $('beatN').textContent = n ? ' ' + n : '';
     $('btnStory').classList.toggle('pulse', n > 0);
+    $('arriveHint').classList.toggle('hidden', !(S && Bd.on && E.beats().some(b => b.k === 'arrive')));
     $('aiNote').textContent = Bd.busy ? '⏳ AI 回覆中' : '';
     if ($('storyModal').classList.contains('hidden')) return;
     const sig = JSON.stringify(Bd.items) + Bd.busy + Bd.note + n + (storyNpc ? storyNpc.name : '');
@@ -1079,11 +1091,11 @@
     const bs = E.beats();
     if (bs.length) pend.innerHTML = '<span class="hint">待播：</span>' + bs.map(b => `<span class="chip">${esc(FP.Bridge.beatShort(b))}</span>`).join('');
     $('storyNpc').classList.toggle('hidden', !storyNpc);
-    if (storyNpc) $('storyNpc').innerHTML = `💬 正在跟<b>${esc(storyNpc.name)}</b>說話 <button class="ghost small" id="btnNpcX">取消</button>`;
+    if (storyNpc) $('storyNpc').innerHTML = (storyNpc.priv ? `🌙 邀請<b>${esc(storyNpc.name)}</b>到「${esc(storyNpc.priv.name)}」（可以寫想說的話，留空就直接邀請）` : `💬 正在跟<b>${esc(storyNpc.name)}</b>說話`) + ' <button class="ghost small" id="btnNpcX">取消</button>';
     const x = $('btnNpcX'); if (x) x.onclick = () => { storyNpc = null; renderStory(true); };
     $('storyNote').textContent = Bd.note || '';
     $('btnStorySend').disabled = Bd.busy;
-    $('btnStorySend').textContent = storyNpc ? '說出口' : bs.length && !$('storyIn').value.trim() ? `讓 AI 演出（${bs.length}）` : '送出';
+    $('btnStorySend').textContent = storyNpc ? (storyNpc.priv ? '邀請' : '說出口') : bs.length && !$('storyIn').value.trim() ? `讓 AI 演出（${bs.length}）` : '送出';
   }
   function storySend() {
     const t = $('storyIn').value.trim();
@@ -1098,7 +1110,13 @@
     if (S.talk) {
       const t = S.talk, n = t.npc ? E.npcs().find(x => x.id === t.npc) : null;
       E.endTalk();
-      talkNpc = n ? { name: n.name, title: n.title || n.name, line: E.npcLine(n) } : null;
+      if (t.merc) {
+        const md = D.MERCS[t.merc], line = (md.lines && md.lines[0]) || '……';
+        talkNpc = { id: t.merc, name: md.name, title: `${md.name}　你的${md.role}傭兵`, line: '' };
+        openTalk(['talk'], `${md.ch} ${md.name}　你的${md.role}傭兵`, '', picTag(FP.IMG.merc[t.merc], 'npc-pic'));
+        return true;
+      }
+      talkNpc = n ? { id: n.id, name: n.name, title: n.title || n.name, line: E.npcLine(n) } : null;
       if (n) openTalk(n.svc, `${n.ch} ${n.title || n.name}`, E.npcLine(n), picTag(FP.IMG.npc[n.id], 'npc-pic'));
       else openTalk(t.svc, `📦 ${t.title}`, t.line);
       return true;
@@ -1115,6 +1133,7 @@
     document.querySelectorAll('#townTabs button').forEach(b => b.classList.toggle('hidden', !svc.includes(b.dataset.tab)));
     $('townTabs').classList.toggle('hidden', svc.length < 2);
     $('btnTalkAI').classList.toggle('hidden', !(FP.Bridge.on && talkNpc));
+    $('btnPrivate').classList.toggle('hidden', !(FP.Bridge.on && talkNpc && E.canPrivate(talkNpc.id)));
     $('townModal').classList.remove('hidden'); renderTown();
   }
   function closeTown() { $('townModal').classList.add('hidden'); render(); }
@@ -1159,6 +1178,13 @@
         const done = S.flags[st.flag];
         box.insertAdjacentHTML('beforeend', `<div class="qstep ${done ? 'q-done' : 'q-todo'}">${done ? '✔' : '・'} ${esc(st.text)}</div>`);
       }
+    } else if (townTab === 'private') {
+      h(`🌙 邀請${talkNpc.name}私下相處`);
+      box.insertAdjacentHTML('beforeend', `<p class="hint">選一個只有你們兩個人的地方。對方會照自己的個性和你們目前的關係回應，可能答應、猶豫，也可能拒絕。</p>`);
+      for (const pl of E.privatePlaces())
+        box.appendChild(row(`<div class="iname normal">${esc(pl.name)}</div><div class="isub">${esc(pl.see)}</div>`,
+          btn('邀請', () => { const n = Object.assign({}, talkNpc, { priv: pl }); closeTown(); openStory(n); })));
+      box.appendChild(btn('返回', () => { townTab = talkSvc[0]; }, 'ghost'));
     } else if (townTab === 'talk') {
     } else if (townTab === 'faceless') {
       const n = E.shardCount();

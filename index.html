@@ -17,7 +17,7 @@
       <span id="corr" class="corr"></span>
       <span id="gold">💰 0</span>
     </div>
-    <div id="embedBar" class="hidden"><button id="btnStory">📜 劇情<b id="beatN"></b></button><span id="aiNote"></span><button id="btnChat" class="ghost">回聊天</button></div>
+    <div id="embedBar" class="hidden"><button id="btnStory">📜 劇情<b id="beatN"></b></button><span id="aiNote"></span><span id="arriveHint" class="hidden">← 伊蘿絲還在等你，按這裡看第一場戲</span><button id="btnChat" class="ghost">回聊天</button></div>
     <div class="bar hp"><div id="hpFill" class="fill"></div><span id="hpText"></span></div>
     <div class="bar mp"><div id="mpFill" class="fill"></div><span id="mpText"></span></div>
     <div class="bar xp"><div id="xpFill" class="fill"></div></div>
@@ -37,9 +37,10 @@
   <div id="skills"></div>
   <div id="belt"></div>
 
+  <div id="tapHint" class="taphint hidden">👆 點格子移動・點怪物攻擊・點人交談・點自己＝等待</div>
   <div id="controls">
-    <div id="dpad"></div>
     <div id="actions">
+      <button id="btnWait" title="原地過一回合：讓怪物先靠過來，或等法力回一點（點自己的角色也一樣）">⏳ 等待</button>
       <button id="btnPick">拾取</button>
       <button id="btnStairs">樓梯</button>
       <button id="btnBag">角色</button>
@@ -100,7 +101,7 @@
 
 <div id="townModal" class="modal hidden">
   <div class="sheet wide">
-    <div class="sheet-head"><b><span id="townTitle">灰燼哨站</span>　<small id="townGold"></small></b><span class="th-btns"><button id="btnTalkAI" class="hidden">💬 交談</button><button id="btnLeaveTown">離開</button></span></div>
+    <div class="sheet-head"><b><span id="townTitle">灰燼哨站</span>　<small id="townGold"></small></b><span class="th-btns"><button id="btnTalkAI" class="hidden">💬 交談</button><button id="btnPrivate" class="hidden">🌙 私下相處</button><button id="btnLeaveTown">離開</button></span></div>
     <p id="townLine" class="npc-line"></p>
     <div id="townTabs">
       <button data-tab="shop">商店</button><button data-tab="stash">倉庫</button><button data-tab="identify">鑑定</button><button data-tab="merc">傭兵</button><button data-tab="purify">淨化</button><button data-tab="respec">洗點</button><button data-tab="quest">委託</button><button data-tab="faceless">黑市</button><button data-tab="wp">傳送點</button><button data-tab="talk">交談</button>

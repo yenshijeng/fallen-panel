@@ -338,6 +338,9 @@
     return false;
   };
   E.endTalk = () => { S.talk = null; };
+  // 私下相處：這個人能不能邀請、這座營地有哪些私人地點
+  E.canPrivate = id => !!(D.PRIVATE.who[id]) && E.inCamp();
+  E.privatePlaces = () => (E.inCamp() && D.PRIVATE.places[E.campId()]) || [];
   function campHeal(n) {
     const p = S.p; let healed = p.hp < S.st.maxhp || p.mp < S.st.maxmp;
     p.hp = S.st.maxhp; p.mp = S.st.maxmp; p.status = {};
@@ -1189,6 +1192,7 @@
     recalc(); S.p.hp = S.st.maxhp; S.p.mp = S.st.maxmp;
     enterLevel('camp', 'start');
     log(`${S.p.pname}（${c.name}）來到了灰燼哨站。${D.CAMPS.ash.intro}`, 'sys');
+    beat({ k: 'arrive' });   // 第一場戲：伊蘿絲替主角包紮（M7-5，由玩家按「劇情」送出）
     log('走過去撞一下營地裡的人就能和他們交談。先找隊長蕾雅娜（🛡️），出口在營地南邊的 ▼。你有 1 點技能點，打開「技能」學第一個技能。', 'sys');
     save();
     return S;
@@ -1298,7 +1302,7 @@
   };
 
   // ---------- 玩家指令（回傳 true＝畫面要更新） ----------
-  E.move = function (dx, dy) {
+  E.move = function (dx, dy, talkAlly) {
     if (S.dead) return false;
     if (S.mode === 'target') return E.castDir(dx, dy);
     const lv = S.lv, p = S.p, nx = p.x + dx, ny = p.y + dy;
@@ -1314,6 +1318,8 @@
     if (E.interactAt(nx, ny)) return 'talk';
     if (!passable(lv, nx, ny)) return false;
     const al = S.allies.find(a => a.x === nx && a.y === ny && alive(a));
+    // 營地裡撞到自己帶的傭兵：可以跟他說話（M7-4）；野外照舊換位置
+    if (al && al.mid && talkAlly && E.inCamp()) { S.talk = { merc: al.mid }; return 'talk'; }
     if (al) { al.x = p.x; al.y = p.y; }   // 跟隊友換位置
     p.x = nx; p.y = ny;
     autoPickup();

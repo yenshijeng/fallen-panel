@@ -31,5 +31,12 @@ FP.IMG.tex = { 'f-floor': 'tx_wild_f', 'f-wall': 'tx_wild_w', 'sw-floor': 'tx_sw
   'a-floor': 'tx_abbey_f', 'a-wall': 'tx_abbey_w', 'c-floor': 'tx_camp_f', 'c-ash': 'tx_camp_f', 'c-wall': 'tx_camp_w', 'water': 'tx_swamp_water', 'water-s': 'tx_sewer_water' };
 FP.IMG.camp = { ash: 'camp_ash', abbey: 'camp_abbey' };
 FP.IMG.mon = { keeper: 'boss_keeper', abbess: 'boss_abbess' };
+// 地圖上的全身立繪（M7-6）：檔名跟頭像一樣，放在 img/full/；列在這裡的才用立繪，其他照舊用圓形頭像
+FP.IMG.full = new Set(['boss_abbess','boss_keeper','hero_hunter_f_0','hero_hunter_f_1','hero_hunter_f_2','hero_hunter_m_0','hero_hunter_m_1','hero_hunter_m_2','hero_knight_f_0','hero_knight_f_1','hero_knight_f_2','hero_knight_m_0','hero_knight_m_1','hero_knight_m_2','hero_mage_f_0','hero_mage_f_1','hero_mage_f_2','hero_mage_m_0','hero_mage_m_1','hero_mage_m_2','merc_mola','merc_tiee','merc_xilo','mon_archer','mon_bellPriest','mon_charred','mon_halfFallen','mon_imp','mon_leech','mon_monk','mon_nunGhost','mon_skel','mon_tentacle','mon_toad','mon_zombie','npc_aura','npc_faceless','npc_hed','npc_iris','npc_kald','npc_leia','npc_marin','npc_sister']);
+FP.fullPic = file => {
+  if (!file || !FP.IMG.full.size) return '';
+  const b = String(file).split('/').pop();
+  return FP.IMG.full.has(b) ? 'full/' + b : '';
+};
 FP.IMG.merc = { xilo: 'merc_xilo', tiee: 'merc_tiee', mola: 'merc_mola' };
 FP.img = function (file) { const I = FP.IMG; return I.base && file ? I.base + file + I.ext : ''; };

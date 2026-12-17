@@ -25,6 +25,7 @@
       case 'death': return `【劇情】在${b.area}倒下${b.by ? '（' + b.by + '）' : ''}，醒來時回到了營地。`;
       case 'corr': return `【劇情】腐化加深：${b.from}→${b.to}。`;
       case 'chend': return `【章末】第 ${b.ch} 章結束。`;
+      case 'arrive': return '【劇情】主角剛走進灰燼哨站，伊蘿絲修女迎上來，拉著主角到篝火邊替手臂的傷口包紮。請演出這一場：照主角的名字、性別、職業與外貌寫出主角的樣子；伊蘿絲邊包紮邊說話，篝火旁的人也注意到了新來的人。結尾停在伊蘿絲問主角一個問題（例如這七天去了哪裡），讓主角回應，不替主角回答。';
       default: return '';
     }
   };
@@ -36,6 +37,7 @@
       case 'death': return '倒下';
       case 'corr': return '腐化：' + b.to;
       case 'chend': return '章末';
+      case 'arrive': return '伊蘿絲替你包紮';
       default: return '';
     }
   };
@@ -43,10 +45,12 @@
   B.compose = function (o) {
     const E = FP.E, beats = E.beats();
     const lines = beats.map(B.beatLine).filter(Boolean);
-    if (o.npc) lines.push(`【交談：${o.npc.name}】${o.text ? o.text : '（走過去搭話）'}`);
+    if (o.npc && o.npc.priv) lines.push(`【私下相處：${o.npc.name}】主角邀請${o.npc.name}到「${o.npc.priv.name}」，那裡只有你們兩個人。${o.text ? '主角說：' + o.text : ''}請照${o.npc.name}的個性、主角的腐化階段與兩人的關係演出回應：可以答應、猶豫或拒絕；答應的話，場景轉到那裡，不受旁人打擾。`);
+    else if (o.npc) lines.push(`【交談：${o.npc.name}】${o.text ? o.text : '（走過去搭話）'}`);
     else if (o.text) lines.push(o.text);
     const snap = Object.assign(E.snapshot(), { beats });
     if (o.npc) snap.npc = { name: o.npc.name, title: o.npc.title || '', line: o.npc.line || '' };
+    if (o.npc && o.npc.priv) snap.npc.private = { place: o.npc.priv.name, see: o.npc.priv.see };
     // 狀態放前面、主角的行動放最後：實測（Sonnet 4.5）狀態放在最後時，AI 會把整則當成設定，只回「OK」
     return { text: OPN + JSON.stringify(snap) + CLS + TAIL + '\n\n' + lines.join('\n'), n: beats.length };
   };
