@@ -19,6 +19,8 @@
       const sel = k === 'water-s' ? '.cell.water.sewer' : '.cell.' + k;
       css += `${sel}{background-image:url("${FP.IMG.base}tex/${f}.webp");background-size:calc(var(--cs) * 4) calc(var(--cs) * 4);}`;
     }
+    // 變數裡的 url() 會照「用到它的那份 CSS」解析，所以先換成絕對網址
+    for (const k of FP.IMG.icons) css += `.ic-${k}{--ic:url("${new URL(FP.IMG.base + 'icon/' + k + '.webp', document.baseURI).href}")}`;
     const st = document.createElement('style'); st.id = 'texCss'; st.textContent = css; document.head.appendChild(st);
     document.body.classList.add('tx');
   }
@@ -452,10 +454,12 @@
         txt = look[1];
         const f = itemAt.get(i);
         if (f) {
-          txt = f.kind === 'gold' ? '💰' : f.item.ch;
+          const ik = FP.itemKey(f.kind === 'gold' ? f : f.item);
+          if (FP.IMG.base && FP.IMG.icons.has(ik)) { txt = ''; cls += ' gicn ic-' + ik; }
+          else txt = f.kind === 'gold' ? '💰' : f.item.ch;
           if (f.kind === 'gear') cls += ' it-' + f.item.rarity;
         }
-        if (lv.shrine && lv.shrine.x + lv.shrine.y * lv.w === i) { txt = '⛧'; cls += ' shrine' + (lv.shrine.used ? ' used' : ''); }
+        if (lv.shrine && lv.shrine.x + lv.shrine.y * lv.w === i) { const si = FP.IMG.base && FP.IMG.icons.has('it_shrine'); txt = si ? '' : '⛧'; cls += ' shrine' + (lv.shrine.used ? ' used' : '') + (si ? ' gicn ic-it_shrine' : ''); }
         if (S.portal && S.portal.id === lv.id && S.portal.x + S.portal.y * lv.w === i) { txt = ''; cls += ' portal'; }
         if (lv.event && !lv.event.used && lv.event.x + lv.event.y * lv.w === i) { txt = D.EVENTS[lv.event.id].icon; cls += ' event' + (D.EVENTS[lv.event.id].choice ? ' choice' : ''); }
         if (inRange && inRange.has(i)) cls += ' inrange';
@@ -710,13 +714,13 @@
       const cd = p.cd[id];
       b.className = 'skill' + (p.mp < sk.mp ? ' nomp' : '') + (S.mode === 'target' && S.pending === id ? ' armed' : '') +
         (p.aura === id ? ' on' : '') + (cd ? ' cooling' : '');
-      b.innerHTML = `<span class="ico">${sk.ch}</span><span class="nm">${sk.name}</span>` +
+      b.innerHTML = `<span class="ico">${FP.ico('sk_' + id, sk.ch)}</span><span class="nm">${sk.name}</span>` +
         `<span class="mp">${sk.type === 'aura' ? (p.aura === id ? '開' : '光環') : sk.mp}</span><span class="key">${i + 1}</span>` +
         (cd ? `<span class="cd">${cd}</span>` : '');
     }
     for (let i = 0; i < 4; i++) {
       const it = p.belt[i], b = $('belt' + i);
-      b.innerHTML = (it ? it.ch : '') + `<span class="key">${BELT_KEYS[i]}</span>`;
+      b.innerHTML = (it ? FP.ico(FP.itemKey(it), it.ch) : '') + `<span class="key">${BELT_KEYS[i]}</span>`;
       b.classList.toggle('empty', !it);
     }
     const t = S.lv.map[p.x + p.y * S.lv.w];
@@ -747,7 +751,8 @@
       const c = D.CLASSES[id], tr = c.trees.map(t => D.TREES[t].name).join('、');
       const b = document.createElement('button');
       b.className = 'classcard';
-      b.innerHTML = `<div class="cc-ico">${c.ch}</div><div class="cc-name">${c.name}</div><div class="cc-desc">${esc(c.desc)}</div>` +
+      const ccp = FP.img(`hero_${id}_${c.defSex === '女' ? 'f' : 'm'}_0`);
+      b.innerHTML = `<div class="cc-ico${ccp ? ' cc-pic' : ''}">${ccp ? `<img src="${ccp}" alt="" onerror="this.parentNode.classList.remove('cc-pic');this.parentNode.textContent='${c.ch}'">` : c.ch}</div><div class="cc-name">${c.name}</div><div class="cc-desc">${esc(c.desc)}</div>` +
         `<div class="cc-stat">力量 ${c.base.str}　敏捷 ${c.base.dex}　體魄 ${c.base.vit}　靈力 ${c.base.ene}</div><div class="cc-tree">技能：${tr}</div>`;
       b.onclick = () => {
         pickCls = id;
@@ -780,13 +785,13 @@
   // ---------- 角色與背包 ----------
   function openBag() { stopWalk(); $('bagModal').classList.remove('hidden'); renderBag(); }
   function itemCard(it) {
-    if (it.kind === 'mat') return `<div class="iname mat">${it.ch} ${esc(it.name)} ×${it.n}</div><div class="ilines">${esc(E.itemLines(it)[0])}</div>`;
-    if (it.kind === 'pot') return `<div class="iname pot">${it.ch} ${esc(it.name)}</div>`;
+    if (it.kind === 'mat') return `<div class="iname mat">${FP.ico(FP.itemKey(it), it.ch)} ${esc(it.name)} ×${it.n}</div><div class="ilines">${esc(E.itemLines(it)[0])}</div>`;
+    if (it.kind === 'pot') return `<div class="iname pot">${FP.ico(FP.itemKey(it), it.ch)} ${esc(it.name)}</div>`;
     const rn = D.RARITY[it.rarity].name;
     let lines = E.itemLines(it).map(esc).join('<br>');
     if (it.corrupt && !it.unid) lines += '<br><span class="cwarn">⛧ 穿著時每 30 回合腐化 +1</span>';
     if (it.lore && !it.unid) lines += `<br><span class="lore">「${esc(it.lore)}」</span>`;
-    return `<div class="iname ${it.rarity}${it.unid ? ' unid' : ''}">${it.ch} ${esc(E.itemName(it))}${it.rarity !== 'normal' ? ` <small>${rn}</small>` : ''}</div><div class="ilines">${lines}</div>`;
+    return `<div class="iname ${it.rarity}${it.unid ? ' unid' : ''}">${FP.ico(FP.itemKey(it), it.ch)} ${esc(E.itemName(it))}${it.rarity !== 'normal' ? ` <small>${rn}</small>` : ''}</div><div class="ilines">${lines}</div>`;
   }
   function renderBag() {
     const S = E.state(), p = S.p, st = S.st;
@@ -853,7 +858,7 @@
     p.hotbar.forEach((id, i) => {
       const b = document.createElement('button');
       b.className = 'hbslot' + (pickSlotFor ? ' picking' : '');
-      b.innerHTML = `<span class="key">${i + 1}</span>${id ? D.SKILLS[id].ch + '<small>' + D.SKILLS[id].name + '</small>' : '<small>空</small>'}`;
+      b.innerHTML = `<span class="key">${i + 1}</span>${id ? FP.ico('sk_' + id, D.SKILLS[id].ch) + '<small>' + D.SKILLS[id].name + '</small>' : '<small>空</small>'}`;
       b.onclick = () => {
         if (pickSlotFor) { E.setHotbar(i, pickSlotFor); pickSlotFor = null; }
         else if (id) { E.setHotbar(i, null); }
@@ -877,7 +882,7 @@
         card.className = 'scard' + (L ? ' learned' : '') + (why && !L ? ' locked' : '');
         const req = sk.req.length ? `前置：${sk.req.map(r => D.SKILLS[r].name).join('、')}` : '';
         card.innerHTML =
-          `<div class="sc-top"><span class="sc-ico">${sk.ch}</span><span class="sc-name">${sk.name}</span>` +
+          `<div class="sc-top"><span class="sc-ico">${FP.ico('sk_' + id, sk.ch)}</span><span class="sc-name">${sk.name}</span>` +
           `<span class="sc-lv">${L}/${D.SKILL_MAX}${E.slx(id) > L ? ` <em>(+${E.slx(id) - L})</em>` : ''}</span></div>` +
           `<div class="sc-meta">${D.TYPE_NAME[sk.type]}　需求 ${sk.corr ? '腐化「' + D.CORRUPTION.stages[sk.corr] + '」' : 'Lv' + D.TIER_LVL[sk.tier - 1]}${sk.mp ? '　法力 ' + sk.mp : ''}${sk.hp ? '　生命 ' + sk.hp : ''}${req ? '　' + req : ''}</div>` +
           `<div class="sc-desc">${L ? '目前：' + esc(sk.desc(E.slx(id))) : esc(sk.desc(1))}</div>` +
@@ -1250,7 +1255,7 @@
       h('雜貨' + (E.shopMul() > 1 ? '（赫德漲價了）' : ''));
       D.TOWN.stock.forEach((s0, i) => {
         const nm = s0.kind === 'pot' ? D.POTIONS[s0.id] : D.MATS[s0.id], pr = E.stockPrice(i);
-        box.appendChild(row(`<div class="iname ${s0.kind === 'pot' ? 'pot' : 'mat'}">${nm.ch} ${esc(nm.name)}</div><div class="ilines">${pr} 金幣</div>`,
+        box.appendChild(row(`<div class="iname ${s0.kind === 'pot' ? 'pot' : 'mat'}">${FP.ico(s0.kind === 'pot' ? 'it_pot_' + s0.id : 'it_' + s0.id, nm.ch)} ${esc(nm.name)}</div><div class="ilines">${pr} 金幣</div>`,
           btn('買', () => E.buyStock(i), '', S.gold < pr)));
       });
       h('裝備（每次回營刷新）');

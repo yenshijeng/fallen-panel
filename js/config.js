@@ -40,3 +40,9 @@ FP.fullPic = file => {
 };
 FP.IMG.merc = { xilo: 'merc_xilo', tiee: 'merc_tiee', mola: 'merc_mola' };
 FP.img = function (file) { const I = FP.IMG; return I.base && file ? I.base + file + I.ext : ''; };
+
+// 圖示（M7-8）：img/icon/<key>.webp；列在這裡的才用圖，其他照舊顯示 emoji
+// 物品 it_<底材>、it_pot_hp／it_pot_mp、it_<素材>、it_gold、it_shrine；技能 sk_<技能>
+FP.IMG.icons = new Set(['it_amulet','it_buckler','it_cap','it_chain','it_gold','it_handaxe','it_huntbow','it_lboots','it_leather','it_lgloves','it_longbow','it_longsword','it_pot_hp','it_pot_mp','it_ring','it_robe','it_sash','it_scroll_id','it_scroll_tp','it_shard','it_shortbow','it_shortsword','it_shrine','it_wand','it_warhammer','sk_aegis','sk_aimed','sk_avatar','sk_bash','sk_blackpact','sk_blades','sk_blaze','sk_blink','sk_charge','sk_corpseblast','sk_crow','sk_ember','sk_fiend','sk_fireball','sk_firewall','sk_frostarmor','sk_glacier','sk_hawkeye','sk_icebolt','sk_judgement','sk_mark','sk_mend','sk_meteor','sk_might','sk_multishot','sk_nova','sk_pierce','sk_pyre','sk_rain','sk_resolve','sk_rift','sk_roll','sk_rot','sk_trap','sk_whirl']);
+FP.itemKey = it => !it ? '' : it.kind === 'gold' ? 'it_gold' : it.kind === 'pot' ? 'it_pot_' + it.type : it.kind === 'mat' ? 'it_' + it.id : it.base ? 'it_' + it.base : '';
+FP.ico = (key, ch) => FP.IMG.base && key && FP.IMG.icons.has(key) ? `<i class="icn ic-${key}"></i>` : (ch || '');
