@@ -298,6 +298,24 @@ button.small { font-size: 11px; padding: 2px 6px; }
 /* 第 1 章區域樣式 */
 .sw-floor { background: #4d5a3c; }
 .sw-wall { background: #26381f; }
+/* 第 2 章地形（沒載入材質時的底色） */
+.sa-floor { background: #b89660; } .sa-wall { background: #7a5a34; }
+.we-floor { background: #6e5e48; } .we-wall { background: #3a3026; }
+.ca-floor { background: #7f7356; } .ca-wall { background: #4a4434; }
+.ci-floor { background: #9a8466; } .ci-wall { background: #5c4a38; }
+.mi-floor { background: #8c8890; } .mi-wall { background: #4c4a56; }
+.to-floor { background: #8a7454; } .to-wall { background: #4a3a28; }
+.pa-floor { background: #6a5a6e; } .pa-wall { background: #2e2434; }
+/* 流沙：一圈圈往中間陷的漩渦 */
+.cell.quick { background-image: radial-gradient(circle, rgba(52,34,14,.7) 0 14%, rgba(120,88,46,.45) 15% 30%, rgba(70,48,22,.45) 31% 46%, rgba(0,0,0,0) 70%), radial-gradient(circle, #7a5c34 40%, #5e4626 100%) !important; background-size: 100% 100% !important; background-position: center !important; box-shadow: inset 0 0 6px rgba(30,18,6,.7); animation: quickspin 3.5s linear infinite; }
+@keyframes quickspin { 50% { filter: brightness(1.12); } }
+.spr.watch .body { filter: saturate(.5) brightness(.9); }
+.spr.watch::after { background: #c8b060; }
+/* 沙暴：整個畫面蒙上一層會飄的沙 */
+#stage.storm::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 6;
+  background: radial-gradient(ellipse at 30% 40%, rgba(214,176,110,.22), rgba(0,0,0,0) 60%), radial-gradient(ellipse at 75% 65%, rgba(190,150,90,.2), rgba(0,0,0,0) 55%), rgba(165,128,74,.20);
+  background-size: 160% 160%, 140% 140%, auto; animation: stormdrift 5s ease-in-out infinite alternate; }
+@keyframes stormdrift { to { background-position: 100% 30%, 0% 70%, 0 0; } }
 .water { background: #2a4c5e; color: #6fa8c0; font-size: calc(var(--cs) * 0.4); box-shadow: inset 0 0 6px #1a3040; }
 .r-floor { background: #574a40; }
 .r-wall { background: #352a24; box-shadow: inset 0 0 0 1px #46382e; }
@@ -311,6 +329,8 @@ button.small { font-size: 11px; padding: 2px 6px; }
 .cell.event.choice { background-color: rgba(200, 40, 60, 0.25); text-shadow: 0 0 8px #ff4060; }
 @keyframes evpulse { from { filter: brightness(1); } to { filter: brightness(1.4); } }
 .gfx.crack { background: radial-gradient(circle, rgba(140, 0, 30, 0.85) 0%, rgba(40, 0, 20, 0.6) 70%); box-shadow: inset 0 0 6px #ff2040; }
+.gfx.warn.sand { background: rgba(255, 120, 30, .38); box-shadow: inset 0 0 0 2px rgba(255, 150, 60, .9); animation: sandwarn .6s ease-in-out infinite alternate; }
+@keyframes sandwarn { to { background: rgba(255, 90, 20, .55); } }
 .gfx.warn.cold { background: rgba(120, 200, 255, 0.28); box-shadow: inset 0 0 0 1px rgba(140, 216, 255, .8); }
 .spr.poisoned .body { filter: hue-rotate(60deg) saturate(1.4); }
 .sheet.event { margin-top: 12vh; border-color: #8a5a2a; }
@@ -383,7 +403,8 @@ p.st-d.has-av { display: flex; gap: 8px; align-items: flex-start; }
 #light { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
 body.tx .cell { background-color: #1a1614; }
 body.tx .cell.f-wall, body.tx .cell.sw-wall, body.tx .cell.r-wall, body.tx .cell.d-wall, body.tx .cell.s-wall,
-body.tx .cell.y-wall, body.tx .cell.a-wall, body.tx .cell.c-wall {
+body.tx .cell.y-wall, body.tx .cell.a-wall, body.tx .cell.c-wall,
+body.tx .cell.sa-wall, body.tx .cell.we-wall, body.tx .cell.ca-wall, body.tx .cell.ci-wall, body.tx .cell.mi-wall, body.tx .cell.to-wall, body.tx .cell.pa-wall {
   font-size: 0; box-shadow: inset 0 calc(var(--cs) * -0.22) 0 rgba(0,0,0,.55), inset 0 2px 0 rgba(255,255,255,.10), inset 0 0 0 1px rgba(0,0,0,.35);
   filter: brightness(.78);
 }
@@ -609,3 +630,11 @@ body.wide #skills .skill .ico .icn { width: 32px; height: 32px; }
 .cc-ico.cc-pic { width: 64px; height: 64px; border-radius: 6px; overflow: hidden; border: 1px solid #6b5a40; flex: none; }
 .cc-ico.cc-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
 #hbEdit .icn, .hbslot .icn { width: 22px; height: 22px; border-radius: 3px; background-size: cover; }
+
+.wp-ch { margin: 10px 0 4px; font-weight: bold; color: #d8b878; border-bottom: 1px solid #4a3c2a; padding-bottom: 2px; }
+
+/* 懸賞（M8-5） */
+#top .bounty { font-size: .85em; padding: 1px 6px; border-radius: 8px; background: #3a3024; color: #d8c39a; white-space: nowrap; }
+#top .bounty.b1 { background: #4a3a1e; color: #f0c860; }
+#top .bounty.b2 { background: #5a2a1a; color: #ff9a5a; }
+#top .bounty.b3 { background: #6a1414; color: #ffd0c0; box-shadow: 0 0 6px rgba(255,60,40,.5); }

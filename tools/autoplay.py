@@ -1,0 +1,85 @@
+"""自動試玩（平衡用）：python3 -I tools/autoplay.py <repo> [次數]
+機器人只用普通攻擊（騎士近戰、獵人射箭）、血低就喝藥，第 1 章和第 2 章用同一套規則跑，
+比較兩章的「每區倒下次數、喝掉的藥水、花的回合」，看第 2 章有沒有比第 1 章難太多或太簡單。"""
+import sys, os, json, threading, http.server, socketserver, functools
+from playwright.sync_api import sync_playwright
+repo = os.path.abspath(sys.argv[1]); runs = int(sys.argv[2]) if len(sys.argv) > 2 else 3
+class Q(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+srv = socketserver.TCPServer(('127.0.0.1', 0), functools.partial(Q, directory=repo)); port = srv.server_address[1]
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+BOT = r"""
+(cfg)=>{
+const E=FP.E,D=FP.DATA,T=D.TILE; let S=E.state();
+const DIR8=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+const cls=S.p.cls, out=[];
+function gear(L){ // 每個部位一件同等級的藍裝；武器挑職業用的
+  S=E.state(); const p=S.p; p.bag=[]; for(const k in p.equip) delete p.equip[k];
+  const t2=L>=8;
+  const W={knight:t2?(L>=11?'greatsword':'scimitar'):(L>=3?'longsword':'shortsword'),hunter:t2?'recurve':(L>=5?'longbow':'huntbow')}[cls];
+  const A={knight:t2?(L>=12?'plate':'scale'):'chain',hunter:t2?'scale':'leather'}[cls];
+  const list=[W,A,t2?'wrapcap':'cap',t2?'bracers':'lgloves',t2?'sandboots':'lboots',t2?'carvbelt':'sash','ring','ring','amulet'];
+  if(cls==='knight') list.push(t2?'scaleshield':'buckler');
+  for(const b of list){ const it=E._makeItem(b,L,cfg.rar); delete it.unid; p.bag.push(it); E.equip(p.bag.length-1); }
+  p.belt=[null,null,null,null];
+}
+function setup(L){ S=E.state(); E._setLevel(L); const p=S.p; const pri=cls==='knight'?['str','vit','dex']:['dex','vit','str'];
+  let i=0; while(p.attrPts>0){ E.allocAttr(pri[i%3===2?2:(i%2)]); i++; } }
+function pots(n){ S=E.state(); const p=S.p; p.pots=n; }
+function step(){ S=E.state(); E.finishTurn(); }
+function nearest(lv,p){ let best=null,bd=1e9; for(const m of lv.mons){ if(m.hp<=0||m.faction!=='enemy'||m.hidden) continue; if(!lv.vis[m.x+m.y*lv.w]) continue; const d=Math.max(Math.abs(m.x-p.x),Math.abs(m.y-p.y)); if(d<bd){bd=d;best=m;} } return [best,bd]; }
+function stepTo(lv,p,tx,ty){ const d=FP.bfs(lv.map,lv.w,lv.h,tx,ty); let b=null,bv=d[p.x+p.y*lv.w]; if(bv<0)bv=1e9;
+  for(const [dx,dy] of DIR8){ const x=p.x+dx,y=p.y+dy; const v=d[x+y*lv.w]; if(v>=0&&v<bv&&!E.unitAt(x,y)){bv=v;b=[dx,dy];} } return b; }
+function explore(lv,p){ // 走向最近、還沒看過的格子
+  const d=FP.bfs(lv.map,lv.w,lv.h,p.x,p.y); let bi=-1,bd=1e9;
+  for(let i=0;i<lv.w*lv.h;i++){ if(d[i]>0&&!lv.seen[i]&&d[i]<bd){bd=d[i];bi=i;} }
+  if(bi<0) return null; return stepTo(lv,p,bi%lv.w,(bi/lv.w)|0); }
+function runArea(id, L, maxT){
+  S=E.state(); if(!S.wps.includes(id)) S.wps.push(id); E.useWaypoint(id); S=E.state();
+  const r={id,L,deaths:0,pots:0,turns:0,kills:0,start:S.lv.mons.filter(m=>m.faction==='enemy').length,hpLow:1};
+  const p0=S.p; let potsLeft=cfg.pots;
+  for(let t=0;t<maxT;t++){
+    S=E.state(); const lv=S.lv,p=S.p;
+    if(S.dead){ r.deaths++; E.respawn(); S=E.state(); E.useWaypoint(id); potsLeft=cfg.pots; if(r.deaths>=cfg.maxDeath) break; continue; }
+    r.hpLow=Math.min(r.hpLow,p.hp/S.st.maxhp);
+    if(p.hp<S.st.maxhp*0.4&&potsLeft>0){ p.hp=Math.min(S.st.maxhp,p.hp+Math.round(30*(1+p.lvl*0.25))); potsLeft--; r.pots++; step(); r.turns++; continue; }
+    const [m,d]=nearest(lv,p);
+    if(m){ if(cls==='hunter'&&d>1&&E.canShoot&&E.canShoot(m)){ E.shoot(m); }
+           else if(d===1){ E.move(Math.sign(m.x-p.x),Math.sign(m.y-p.y)); }
+           else { const s=stepTo(lv,p,m.x,m.y); if(s) E.move(s[0],s[1]); else E.wait(); } }
+    else { const alive=lv.mons.filter(x=>x.hp>0&&x.faction==='enemy').length; const boss=lv.mons.find(x=>x.boss&&x.hp>0);
+           if(boss){ const s=stepTo(lv,p,boss.x,boss.y); if(s){ E.move(s[0],s[1]); if(E.state().turnPending) step(); r.turns++; continue; } }
+           if(alive<=r.start*0.15) break;
+           const s=explore(lv,p); if(s) E.move(s[0],s[1]); else { const tg=lv.mons.find(x=>x.hp>0&&x.faction==='enemy'); if(!tg) break; const s2=stepTo(lv,p,tg.x,tg.y); if(s2) E.move(s2[0],s2[1]); else break; } }
+    if(E.state().turnPending) step();
+    r.turns++;
+  }
+  S=E.state(); r.kills=r.start-S.lv.mons.filter(m=>m.hp>0&&m.faction==='enemy'&&!m.boss).length; r.boss=S.lv.mons.some(m=>m.boss&&m.hp>0)?'活著':(D.AREAS[id].boss?'倒下':'');
+  return r;
+}
+const areas=cfg.areas;
+for(const [id,L] of areas){ setup(L); gear(L); out.push(runArea(id,L,cfg.maxT)); }
+return out;
+}
+"""
+CH1 = [['wild1', 3], ['crypt1', 4], ['crypt2', 5], ['swamp', 6], ['village', 7], ['sewer1', 8], ['yard', 9], ['abbey1', 10], ['abbey2', 11], ['abbey3', 12]]
+CH2 = [['sands', 13], ['well1', 14], ['well2', 15], ['canal', 15], ['city', 16], ['mine1', 16], ['mine2', 17], ['tombs', 17], ['sanct1', 18], ['sanct2', 19], ['sanct3', 20]]
+res = {}
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    for cls_i, cls in [(0, 'knight'), (2, 'hunter')]:
+        for run in range(runs):
+            pg = b.new_context(viewport={'width': 400, 'height': 860}).new_page()
+            pg.goto(f'http://127.0.0.1:{port}/index.html'); pg.wait_for_timeout(1500)
+            if pg.locator('#noticeModal:not(.hidden)').count(): pg.click('#btnNoticeClose')
+            pg.locator('.classcard').nth(cls_i).click(); pg.click('#btnStartGame'); pg.wait_for_timeout(300)
+            pg.evaluate("()=>{const E=FP.E,S=E.state();localStorage.setItem('fp-ch2','1');for(const id of Object.keys(FP.DATA.AREAS))if(!S.wps.includes(id))S.wps.push(id);S.flags.c3_done=1;S.flags.c3_seal=1;E.goSouth();}")
+            for ch, areas in [(1, CH1), (2, CH2)]:
+                r = pg.evaluate(BOT, {'areas': [[a, l] for a, l in areas if a in pg.evaluate("()=>Object.keys(FP.DATA.AREAS)")], 'rar': 'magic', 'pots': 6, 'maxT': 2500, 'maxDeath': 4})
+                for x in r: res.setdefault((cls, x['id']), []).append(x)
+            pg.context.close()
+    b.close()
+print('職業 | 區域 | 等級 | 倒下 | 藥水 | 回合 | 擊殺 | 最低血量 | 首領')
+for (cls, id), L in res.items():
+    n = len(L); avg = lambda k: sum(x[k] for x in L) / n
+    print(f"{cls} | {id} | {L[0]['L']} | {avg('deaths'):.1f} | {avg('pots'):.1f} | {avg('turns'):.0f} | {avg('kills'):.0f} | {avg('hpLow')*100:.0f}% | {','.join(x['boss'] for x in L if x['boss'])}")

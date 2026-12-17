@@ -3,7 +3,7 @@
   const FP = window.FP;
   const D = FP.DATA = {};
 
-  D.TILE = { WALL: 0, FLOOR: 1, DOWN: 2, UP: 3, TENT: 4, FIRE: 5, PORTAL: 6, WP: 7, BOX: 8, NEXT: 9, WATER: 10 };
+  D.TILE = { WALL: 0, FLOOR: 1, DOWN: 2, UP: 3, TENT: 4, FIRE: 5, PORTAL: 6, WP: 7, BOX: 8, NEXT: 9, WATER: 10, QUICK: 11 };   // QUICK：流沙（走得進去，下一回合動不了）
   D.SOLID = [0, 4, 5, 8, 10];   // 走不過去的圖塊（水看得穿、走不過）
 
   // 區域：第 1 章
@@ -39,7 +39,49 @@
     abbey2:  { id: 'abbey2',  name: '修道院地下 第2層', type: 'dungeon', style: 'abbey', w: 40, h: 30, mlvl: 6, dens: 1.8,
                monsters: ['nunGhost', 'monk', 'bellPriest'], up: 'abbey1', down: 'abbey3', wp: true },
     abbey3:  { id: 'abbey3',  name: '修道院地下 第3層', type: 'dungeon', style: 'abbey', w: 40, h: 30, mlvl: 7, dens: 1.6,
-               monsters: ['nunGhost', 'monk', 'monk'], up: 'abbey2', boss: 'abbess' }
+               monsters: ['nunGhost', 'monk', 'monk'], up: 'abbey2', boss: 'abbess' },
+    // ---------- 第 2 章：沉沙商都（M8）----------
+    // gen.quick：流沙比例；storm：會起沙暴
+    camp2:   { id: 'camp2',   name: '七泉驛',       type: 'camp',    ch: 2, fixCamp: 'oasis', w: 26, h: 18, mlvl: 0,
+               monsters: [], down: 'sands', wp: true },
+    sands:   { id: 'sands',   name: '流沙道', see: '沙丘之間被風半埋的駝鈴與車轍，遠處沙盜營地的火光', event: 'note_caravan', eventAt: 0.55,
+               type: 'field',   ch: 2, style: 'sand',  w: 44, h: 32, mlvl: 8, safe: 10,
+               monsters: ['sandRaider', 'sandRaider', 'scorpion', 'camelBeast'], up: 'camp2', side: 'well1', next: 'canal', wp: true, gen: { wall: 0.38, quick: 0.05 }, storm: true },
+    well1:   { id: 'well1',   name: '乾井 第1層', see: '早就乾涸的深井，井壁上刻著一道道計數的刻痕，井底傳來有人喊渴的回音',   type: 'dungeon', ch: 2, style: 'well',  w: 34, h: 26, mlvl: 9,
+               monsters: ['mummy', 'scorpion', 'crawler'], up: 'sands', down: 'well2', wp: true },
+    well2:   { id: 'well2',   name: '乾井 第2層',   type: 'dungeon', ch: 2, style: 'well',  w: 34, h: 26, mlvl: 10,
+               monsters: ['mummy', 'mummy', 'scorpion'], up: 'well1', boss: 'thirster' },
+    canal:   { id: 'canal',   name: '枯運河', see: '乾裂的河床一路通往城牆底下的鐵柵，柵欄被人從裡面鋸開過', event: 'note_pass', eventAt: 0.7,       type: 'field',   ch: 2, style: 'canal', w: 44, h: 32, mlvl: 10, dens: 1.2, safe: 10,
+               monsters: ['crawler', 'bloater', 'scorpion', 'sandRaider'], up: 'sands', next: 'city', wp: true, gen: { wall: 0.42 } },
+    city:    { id: 'city',    name: '沉沙商都・下城區', event: 'c4', eventAt: 0.6,
+               see: { all: '夜裡的黑琥珀市集：攤販、成癮者、貼滿牆的懸賞告示，遠處金頂宮的燈火；今晚宮裡有一場夜拍賣會',
+                 knight: '夜裡的黑琥珀市集與滿牆懸賞告示；拍賣會的出價名單上，有白燭騎士團殘部的印記，還有一位認得主角的騎士團長官——那個人知道主角當年離崗',
+                 mage: '夜裡的黑琥珀市集與滿牆懸賞告示；灰塔學院派來夜拍賣會出價的使者，正是當年把主角逐出學院的老師',
+                 hunter: '夜裡的黑琥珀市集與滿牆懸賞告示；人群裡有當年雇主角進山的騎士團書記——他知道那趟委託是誰安排的，也知道自己替院長做了什麼' }, type: 'field', ch: 2, style: 'city', w: 46, h: 34, mlvl: 11, dens: 1.3, safe: 10,
+               monsters: ['addict', 'addict', 'guard', 'sandRaider'], up: 'canal', side: 'mine1', next: 'tombs', wp: true, gen: { wall: 0.36 } },
+    mine1:   { id: 'mine1',   name: '鹽礦 第1層',   type: 'dungeon', ch: 2, style: 'mine', w: 38, h: 28, mlvl: 11, dens: 1.5,
+               monsters: ['golem', 'addict', 'crawler'], up: 'city', down: 'mine2', wp: true },
+    mine2:   { id: 'mine2',   name: '鹽礦 第2層', see: '礦道深處，鹽壁裡滲出黑色的琥珀；腳鐐和債條堆在一起，礦工們抬頭看著主角', event: 'c5', eventAt: 'last',   type: 'dungeon', ch: 2, style: 'mine', w: 38, h: 28, mlvl: 12, dens: 1.5,
+               monsters: ['golem', 'golem', 'addict'], up: 'mine1' },
+    tombs:   { id: 'tombs',   name: '王陵谷', see: '歷代商王的陵墓，墓室牆上刻著每一代君王續誓的儀式，最近三代的刻字被人刮掉了', event: 'kira', eventAt: 'last',       type: 'dungeon', ch: 2, style: 'tomb',  w: 46, h: 34, mlvl: 12, dens: 2.0,
+               monsters: ['mummy', 'mummyPriest', 'sandFiend'], up: 'city', down: 'sanct1', wp: true, elite: 0.3 },
+    sanct1:  { id: 'sanct1',  name: '沉沙聖所 第1層',
+               see: { all: '金頂宮底下的聖所，被打斷的夜拍賣會散落一地；攝政帶著「鑰匙」往深處逃了',
+                 knight: '被打斷的夜拍賣會；騎士團長官攔在聖所入口，要主角說清楚當年為什麼離崗', mage: '被打斷的夜拍賣會；灰塔的老師站在聖所入口，像當年一樣用評分的眼神看著主角',
+                 hunter: '被打斷的夜拍賣會；騎士團書記躲在聖所入口的柱子後面，手裡攥著一封從沒寄出去的信' }, type: 'dungeon', ch: 2, style: 'palace', w: 40, h: 30, mlvl: 13, dens: 1.8,
+               monsters: ['addict', 'mummyPriest', 'golem'], up: 'tombs', down: 'sanct2', wp: true },
+    sanct2:  { id: 'sanct2',  name: '沉沙聖所 第2層', type: 'dungeon', ch: 2, style: 'palace', w: 40, h: 30, mlvl: 13, dens: 1.8,
+               monsters: ['sandFiend', 'mummyPriest', 'addict'], up: 'sanct1', down: 'sanct3', wp: true },
+    sanct3:  { id: 'sanct3',  name: '沉沙聖所 第3層', see: '聖所最深處，第二封印的裂縫在地上發光，攝政瓦洛斯站在裂縫邊', type: 'dungeon', ch: 2, style: 'palace', w: 40, h: 30, mlvl: 14, dens: 1.6,
+               monsters: ['sandFiend', 'golem', 'mummyPriest'], up: 'sanct2', gen: { quick: 0.03 }, boss: 'regent' }
+  };
+  D.CHAPTERS = { 1: { name: '霜燭修道院', camp: 'camp' }, 2: { name: '沉沙商都', camp: 'camp2' } };
+  // 第 2 章開局的懸賞：看第 1 章抉擇三
+  D.BOUNTY0 = { ch1_warden: 40, c3_devour: 10, c3_seal: 0 };
+  D.SOUTH = {
+    lines: ['你跟著一支南下的商隊離開了灰燼荒原。駱駝的鈴聲走了九天，灰燼慢慢變成了沙。',
+            '第十天傍晚，七座泉眼圍成的驛站出現在沙丘後面。遠方，沉沙商都的金頂在夕陽裡發亮——城門是關著的。'],
+    see: '灰燼慢慢變成沙的九天路程、駝鈴、七泉驛的泉水與帳篷，以及遠方城門緊閉的沉沙商都'
   };
 
   // 怪物（數值是 1 級基準，會依區域等級放大）
@@ -64,8 +106,38 @@
     bellPriest: { name: '鐘樓祭司', ch: '🔔', hp: [14, 18], dmg: [1, 4], xp: 24, ranged: true, healer: true, fallen: true },
     nunGhost: { name: '修女亡魂', ch: '👻', hp: [12, 16], dmg: [2, 5], xp: 22, ranged: true, undead: true, chill: true },
     abbess: { name: '無眠院長・瑟芙蘭', reveal: { knight: '她倒下前親口承認：那封說主角母親病危的家書，是她偽造的，為了把守門的騎士引開', mage: '她倒下前說出：她打開封印，是為了救瘟疫裡的修士', hunter: '她倒下前承認：燒村前一天，是她托騎士團雇主角進山帶路——她要村裡最熟山路的獵人那夜不在' }, ch: '👑', hp: [150, 160], dmg: [6, 10], xp: 420, boss: true, fallen: true, phases: true,
-              deathLog: ['瑟芙蘭跪了下來。她的眼睛第一次變回人的顏色。', '「我只是……想救他們。」', '她的胸口浮出一顆跳動的黑色核心。'] }
+              deathLog: ['瑟芙蘭跪了下來。她的眼睛第一次變回人的顏色。', '「我只是……想救他們。」', '她的胸口浮出一顆跳動的黑色核心。'] },
+    // ---------- 第 2 章（M8-3）----------
+    // knock：命中時可能把你撞退一格；revive：死後 3 回合內可能爬起來一次；burrow：埋在沙裡，靠近 2 格才現身
+    // poisonBurst：死亡時爆出毒霧；enrage：血少時喝黑琥珀變狂暴；guard：懸賞「通緝」以上才主動攻擊
+    // res：元素抗性（負數＝弱點）；curse：命中讓你受到的傷害 +20%；behind：會鑽進沙裡，從你身後冒出來
+    sandRaider: { name: '沙盜',     ch: '🏴', hp: [18, 24], dmg: [3, 6], xp: 16 },
+    scorpion:   { name: '沙蠍',     ch: '🦂', hp: [12, 16], dmg: [2, 5], xp: 16, fast: true, poison: true },
+    camelBeast: { name: '墮落駝獸', ch: '🐪', hp: [40, 50], dmg: [5, 9], xp: 28, slow: true, knock: true, fallen: true },
+    mummy:      { name: '乾屍',     ch: '🧟', hp: [20, 26], dmg: [3, 6], xp: 18, undead: true, revive: true },
+    crawler:    { name: '運河爬蟲', ch: '🪲', hp: [16, 22], dmg: [4, 7], xp: 18, burrow: true },
+    bloater:    { name: '毒囊屍',   ch: '🤢', hp: [22, 28], dmg: [2, 4], xp: 18, slow: true, undead: true, poisonBurst: true },
+    addict:     { name: '琥珀成癮者', ch: '🧪', hp: [12, 16], dmg: [5, 8], xp: 18, enrage: true, fallen: true },
+    guard:      { name: '城衛',     ch: '💂', hp: [28, 34], dmg: [5, 8], xp: 24, guard: true },
+    golem:      { name: '鹽晶魔像', ch: '🗿', hp: [46, 56], dmg: [6, 10], xp: 30, slow: true, res: { cold: 50, fire: -30 } },
+    mummyPriest:{ name: '木乃伊祭司', ch: '🪬', hp: [16, 20], dmg: [2, 5], xp: 26, ranged: true, undead: true, curse: true },
+    sandFiend:  { name: '流沙魔',   ch: '👹', hp: [24, 30], dmg: [5, 8], xp: 26, behind: true, fallen: true },
+    servant:    { name: '買下的僕從', ch: '🗡️', hp: [20, 24], dmg: [4, 7], xp: 10, fallen: true },
+    bountyHunter: { name: '賞金獵人', ch: '🎯', hp: [22, 26], dmg: [5, 8], xp: 30, fast: true },
+    // ---------- 第 2 章首領（M8-4）----------
+    thirster: { name: '渴死者', reveal: { all: '他死前一直在喊：黑琥珀是從王宮裡流出來的' }, ch: '🏜️', hp: [110, 120], dmg: [5, 9], xp: 220, boss: true, undead: true,
+              deathLog: ['渴死者的身體一節一節塌成沙堆，最後一句還是「水……」。', '📜 他懷裡的貨單上蓋著金頂宮的印：黑琥珀，是從王宮裡流出來的。'] },
+    regent: { name: '攝政・瓦洛斯', reveal: { all: '他倒下前說：封印遲早會壞，他只是想在那之前把「鑰匙」賣個好價錢' }, ch: '⚖️', hp: [190, 200], dmg: [7, 11], xp: 900, boss: true, fallen: true, phases: true,
+              deathLog: ['瓦洛斯跪在沙裡，手裡還攥著拍賣槌。', '「封印遲早會壞的……至少讓它值點錢。」', '裂縫深處，第二道封印的核心浮了上來，正在發光。'] }
   };
+  // 渴死者：每 drainEvery 回合吸走 drainR 格內所有人的生命；血少於 sprayAt 後每 sprayEvery 回合噴沙，把身邊變成流沙
+  D.THIRSTER = { drainEvery: 5, drainR: 3, sprayAt: 0.4, sprayEvery: 7, sprayR: 2,
+    lines: { drain: '渴死者張開乾裂的嘴，你身上的水分被往他那邊抽過去！', spray: '渴死者的身體裂開，沙子噴得到處都是——腳下的地陷成了流沙！', half: '「水……給我水……」他的皮膚一片片剝落成沙。' } };
+  // 攝政瓦洛斯三階段：拍賣官 → 流沙之軀 → 裂縫
+  D.REGENT = { phase2: 0.65, phase3: 0.30, summonEvery: 6, summonN: 2, summonMax: 4, guardRed: 0.5, pillarEvery: 4,
+    lines: ['', '「各位，今晚最後一件拍品——」瓦洛斯敲下拍賣槌，「先把這位不請自來的客人處理掉。」',
+      '瓦洛斯仰頭灌下一整瓶純黑琥珀。他的身體開始崩成流沙，每一步都在地上留下陷坑。',
+      '瓦洛斯的手按進封印的裂縫裡——整座聖所颳起沙暴，裂縫開始往外噴沙！'] };
   // 院長三階段
   D.ABBESS = {
     summonEvery: 6, summonMax: 4, summonType: 'monk',
@@ -116,6 +188,57 @@
           log: '你在封印前坐下，接過她的位置。修道院裡所有墮落的眼睛，同時轉向了你。' }
       ] }
   };
+  // ---------- 第 2 章事件（M8-7）----------
+  D.EVENTS.note_caravan = { title: '失蹤的商隊', icon: '🐪',
+    text: '失蹤的商隊全死了。貨箱被撬開，裡面是一瓶瓶黑色的琥珀。\n倒在一旁的沙盜，眼睛和霜燭修道院裡的修士一樣，是黑的。',
+    opts: [{ t: '帶一瓶回去給艾絲黛看', fx: { flag: 'note_caravan' } }] };
+  D.EVENTS.note_pass = { title: '運河底的鐵柵', icon: '🪨',
+    text: '鐵柵被人從城裡那一側鋸開了，鋸口還很新。柵欄上掛著一塊沒有名字的通行牌。\n有人希望外面的人進城。',
+    opts: [{ t: '收下通行牌，從運河爬進城', fx: { flag: 'note_pass' } }] };
+  D.EVENTS.kira = { title: '逃出宮的女王', icon: '👑',
+    text: '最深的那間墓室裡，一個穿著破舊王袍的年輕女人背靠著石棺。她的鎖骨上有一道發光的印記，和封印的紋路一模一樣。\n「你也是來買我的嗎？」她說，「還是來搶的？」',
+    opts: [{ t: '「我是來帶你出去的。」', fx: { flag: 'kira_met' }, log: '她看了你很久，然後伸出手。「叫我綺菈。……先說好，我不會再讓任何人替我決定任何事。」' }] };
+  D.EVENTS.c4 = { title: '抉擇一　黑琥珀倉庫', icon: '🔥', choice: true,
+    text: '下城區最深的倉庫裡，黑琥珀堆到天花板。整條街的人靠它活，也靠它死。\n倉庫的帳本上蓋著金頂宮的印。',
+    opts: [
+      { t: '燒掉倉庫', d: '懸賞 +20。下城區的成癮者從此少了一大半，但很多人失去了生計。', fx: { flag: 'c4_burn', bounty: 20 },
+        log: '火燒了一整夜。甜膩的煙籠罩下城區，有人在火光裡哭，也有人在笑。' },
+      { t: '據為己有', d: '腐化 +6。拿到 5 瓶黑琥珀。', fx: { flag: 'c4_take', corr: 6, amber: 5 },
+        log: '你挑了最純的幾瓶收進行囊。瓶身是溫的，像在等你。' },
+      { t: '交給麥琳研究', d: '之後每次從野外回七泉驛，麥琳會做一瓶解藥給你（腐化 −3）。', fx: { flag: 'c4_study' },
+        log: '麥琳捧著樣本，眼鏡後面的眼睛亮得嚇人：「給我時間，我能把它反過來煉。」' }
+    ] };
+  D.EVENTS.c5 = { title: '抉擇二　鹽礦的債奴', icon: '⛓️', choice: true,
+    text: '礦工們被腳鐐鎖在一起，在鹽壁裡挖黑色的琥珀。他們欠王宮的債，三輩子都還不完。\n礦脈最深處，有個聲音在叫你的名字。',
+    opts: [
+      { t: '放走礦工', d: '懸賞 +25。一部分礦工投靠七泉驛，艾絲黛的價格便宜一成。', fx: { flag: 'c5_free', bounty: 25 },
+        log: '你砸開最後一副腳鐐。礦工們沒有歡呼，只是一個接一個走出礦道，走進陽光裡。' },
+      { t: '接手鹽礦', d: '每次從野外回七泉驛，礦上會送來一筆金幣；但每一次腐化 +1。', fx: { flag: 'c5_run' },
+        log: '你把礦主的印章收進懷裡。礦工們的腳鐐沒有解開，只是換了一個主人。' },
+      { t: '跟礦脈深處的聲音交換', d: '腐化 +8。獲得 1 技能點，並解鎖墮落系技能。', fx: { flag: 'c5_trade', corr: 8, skillPts: 1 },
+        log: '聲音說的話你一個字都聽不懂，但你的身體聽懂了。' }
+    ] };
+  D.EVENTS.c6 = { title: '抉擇三　第二封印', icon: '🖤', choice: true,
+    text: '第二封印的核心從裂縫裡浮上來。綺菈站在你身邊，鎖骨上的印記和核心一起跳動。\n「它要的是我的血，」她說，「我知道。」',
+    opts: [
+      { t: '以女王的血封印', d: '要付出多少，由綺菈自己決定。獲得 1 技能點。', fx: { flag: 'c6_seal', skillPts: 1 },
+        log: '綺菈握住你的手，把另一隻手按在核心上。' },
+      { t: '吞噬核心', d: '腐化 +15。獲得 2 技能點，墮落之力再深一層。', fx: { flag: 'c6_devour', corr: 15, skillPts: 2 },
+        log: '核心在你嘴裡化開，是沙子和蜜的味道。七個聲音裡的第二個醒了。' },
+      { t: '取代封印的看守者', d: '只有墮落的人才能做到。沉沙商都從此是你的第二座城：懸賞歸零，城衛向你低頭。', need: { stage: 4 }, fx: { flag: 'ch2_warden' },
+        log: '你在裂縫邊坐下。商都裡每一個喝過黑琥珀的人，同時抬起頭，望向金頂宮。' }
+    ] };
+  D.CH2_END = ['封印深處的聲音又叫了你一次，這次離得更近。', '「還有五座。」', '【第 2 章　完】'];
+  // 以女王的血封印：綺菈自己決定（面板擲骰，AI 照結果演出她的選擇）
+  D.KIRA_FATE = {
+    alive: '綺菈只給了封印它要的那一點血。她活了下來，但從此被綁在金頂宮——封印在哪裡，她就得在哪裡。',
+    gone: '綺菈把手按得更深。「這一次，是我自己選的。」光芒散去時，核心封住了，她不在了。'
+  };
+  // 第 2 章收入：接手鹽礦（每次從野外回七泉驛）
+  D.MINE_INCOME = { gold: 40, corr: 1 };   // gold × 你的等級
+  // 替騎士團辦事（封印路線，蕾雅娜的委託頁）：每次從野外回營可以辦一件，懸賞 −10
+  D.KNIGHT_JOB = { bounty: 10,
+    jobs: ['把一封密信送到下城區的接頭人手上', '替騎士團查清楚一批黑琥珀的去向', '護送一位逃出城的書記到七泉驛', '在城牆上換掉一張你的懸賞告示'] };
   // 抉擇一「背回哨站」的結果
   D.CARRY = {
     maxStage: 2,
@@ -151,8 +274,25 @@
     lboots:     { name: '皮靴', slot: 'boots',  lvl: 1, def: [1, 2],  ch: '🥾' },
     sash:       { name: '布腰帶', slot: 'belt', lvl: 1, def: [1, 2],  ch: '🎗️' },
     ring:       { name: '戒指', slot: 'ring',   lvl: 1, ch: '💍', magicOnly: true },
-    amulet:     { name: '護符', slot: 'amulet', lvl: 2, ch: '📿', magicOnly: true }
+    amulet:     { name: '護符', slot: 'amulet', lvl: 2, ch: '📿', magicOnly: true },
+    // 第二階（第 2 章，物品等級 8～14；數值約第一階的 1.8 倍）
+    scimitar:    { name: '彎刀',   slot: 'weapon', lvl: 8,  dmg: [5, 12],  ch: '🗡️', tier: 2 },
+    starstaff:   { name: '星杖',   slot: 'weapon', lvl: 8,  dmg: [2, 8],   ch: '✨', tier: 2 },
+    battleaxe:   { name: '戰斧',   slot: 'weapon', lvl: 9,  dmg: [6, 14],  ch: '🪓', tier: 2 },
+    greatsword:  { name: '大劍',   slot: 'weapon', lvl: 11, dmg: [6, 17],  ch: '🗡️', tier: 2 },
+    morningstar: { name: '晨星錘', slot: 'weapon', lvl: 12, dmg: [9, 20],  ch: '🔨', tier: 2 },
+    recurve:     { name: '反曲弓', slot: 'weapon', lvl: 10, dmg: [4, 15],  ch: '🏹', tier: 2, bow: true, range: 7, needDex: 50 },
+    scaleshield: { name: '鱗盾',   slot: 'shield', lvl: 8,  def: [8, 11],  ch: '🛡️', tier: 2 },
+    wrapcap:     { name: '頭巾盔', slot: 'helm',   lvl: 8,  def: [4, 6],   ch: '⛑️', tier: 2 },
+    scale:       { name: '鱗甲',   slot: 'armor',  lvl: 9,  def: [11, 15], ch: '🥋', tier: 2 },
+    starrobe:    { name: '星紋袍', slot: 'armor',  lvl: 8,  def: [4, 7],   ch: '👘', tier: 2 },
+    plate:       { name: '板甲',   slot: 'armor',  lvl: 12, def: [18, 25], ch: '🥋', tier: 2 },
+    bracers:     { name: '護臂',   slot: 'gloves', lvl: 8,  def: [2, 4],   ch: '🧤', tier: 2 },
+    sandboots:   { name: '沙行靴', slot: 'boots',  lvl: 8,  def: [2, 4],   ch: '🥾', tier: 2 },
+    carvbelt:    { name: '商隊腰帶', slot: 'belt', lvl: 8,  def: [2, 4],   ch: '🎗️', tier: 2 }
   };
+  // 物品等級到這裡以上，掉落時有 tier2Chance 的機率只從第二階底材裡挑
+  D.TIER2 = { minIlvl: 8, chance: 0.75 };
 
   // 詞綴：slots＝可以出現的部位；v＝數值範圍（會隨物品等級略為提高）
   const WEAPONISH = ['weapon', 'ring', 'amulet'];
@@ -179,7 +319,9 @@
     { name: '黃玉', key: 'resL',   v: [10, 25], slots: null, fmt: '雷電抗性 +{v}%' },
     { name: '翡翠', key: 'resP',   v: [10, 25], slots: null, fmt: '毒素抗性 +{v}%' },
     { name: '稜鏡', key: 'resAll', v: [5, 12],  slots: ['shield', 'ring', 'amulet', 'armor'], fmt: '全抗 +{v}%' },
-    { name: '幸運', key: 'mfPct',  v: [5, 20],  slots: ['ring', 'amulet', 'helm', 'boots', 'gloves'], fmt: '魔法物品尋獲 +{v}%' }
+    { name: '幸運', key: 'mfPct',  v: [5, 20],  slots: ['ring', 'amulet', 'helm', 'boots', 'gloves'], fmt: '魔法物品尋獲 +{v}%' },
+    // 第 2 章（只出在黃裝以上、物品等級 8 起）
+    { name: '琥珀', key: 'lootPct', v: [10, 25], slots: ['helm', 'gloves', 'ring', 'amulet', 'belt'], rare: true, minIlvl: 8, fmt: '掉寶率 +{v}%' }
   ];
   D.SUFFIXES = [
     { name: '之力', key: 'str', v: [1, 5], slots: null, fmt: '+{v} 力量', scale: true },
@@ -199,7 +341,8 @@
     { name: '之焚燼', key: 'tree_fire',  v: [1, 1], slots: CASTER, rare: true, fmt: '焚燼系技能 +{v}' },
     { name: '之冰霜', key: 'tree_frost', v: [1, 1], slots: CASTER, rare: true, fmt: '冰霜系技能 +{v}' },
     { name: '之弓術', key: 'tree_bow',   v: [1, 1], slots: CASTER, rare: true, fmt: '弓術系技能 +{v}' },
-    { name: '之灰羽', key: 'tree_feather', v: [1, 1], slots: CASTER, rare: true, fmt: '灰羽系技能 +{v}' }
+    { name: '之灰羽', key: 'tree_feather', v: [1, 1], slots: CASTER, rare: true, fmt: '灰羽系技能 +{v}' },
+    { name: '之無名', key: 'bountyRed', v: [10, 25], slots: ['helm', 'armor', 'amulet', 'boots'], rare: true, minIlvl: 8, fmt: '懸賞增加 −{v}%' }
   ];
 
   // 稀有度
@@ -232,10 +375,30 @@
     { id: 'u_ironbelt', name: '鐵誓腰帶',    base: 'sash', mods: { hp: 25, vit: 6, potPct: 40 }, lore: '扣環是用一枚碎掉的勳章打的。' },
     { id: 'u_lastbow', name: '鹿角村的最後一把弓', base: 'huntbow', mods: { edPct: 40, dex: 6, ar: 40, tree_bow: 1 }, lore: '弓臂上刻著一整排名字，最後一個還沒刻完。' },
     { id: 'u_greyoath', name: '灰羽之誓',     base: 'longbow', mods: { edPct: 50, crit: 10, lifeKill: 3, tree_feather: 1 }, lore: '弦上綁著一根灰羽。村裡的獵人說，那是回不了家的人留下的。' },
-    { id: 'u_nameless', name: '無名者之戒',  base: 'ring', mods: { mfPct: 35, goldPct: 60, dex: 3 }, lore: '內圈原本刻著名字，現在只剩刮痕。' }
+    { id: 'u_nameless', name: '無名者之戒',  base: 'ring', mods: { mfPct: 35, goldPct: 60, dex: 3 }, lore: '內圈原本刻著名字，現在只剩刮痕。' },
+    // ---------- 第 2 章暗金（M8-6）----------
+    // 騎士
+    { id: 'u_dunesword', name: '沙丘守誓劍', base: 'greatsword', mods: { edPct: 70, str: 10, tree_oath: 1, resF: 20 }, lore: '騎士團南征時留下的劍。劍柄的皮革換過三次，誓詞一次都沒改。' },
+    { id: 'u_roadshield', name: '商路之盾', base: 'scaleshield', mods: { defPct: 80, dmgRed: 4, tree_sword: 1, hp: 30 }, lore: '每一片鱗都是一筆護送費。最後一片，是用命付的。' },
+    // 法師
+    { id: 'u_starstaff', name: '宮廷占星杖', base: 'starstaff', mods: { tree_frost: 1, tree_fire: 1, mp: 30, mpRegen: 3 }, lore: '王宮占星師被趕出宮時，只來得及帶走這根杖。星盤停在她離開那晚。' },
+    { id: 'u_starfall', name: '星落之袍', base: 'starrobe', mods: { ene: 12, resAll: 15, mp: 35, manaKill: 3 }, lore: '袍上的星圖缺了一顆。占星師說，那顆星已經掉下來了。' },
+    // 獵人
+    { id: 'u_sandhawk', name: '沙鷹', base: 'recurve', mods: { edPct: 60, dex: 10, crit: 12, tree_bow: 1 }, lore: '沙漠獵人說，鷹看得見三天後的雨。' },
+    { id: 'u_nomad', name: '遊牧者之靴', base: 'sandboots', mods: { dex: 8, dodge: 15, sight: 1, goldPct: 40 }, lore: '鞋底磨平了，走過的路卻一條都沒忘。' },
+    // 通用
+    { id: 'u_saltcrown', name: '鹽王的頭巾盔', base: 'wrapcap', mods: { resC: 35, resF: 20, hp: 25, defPct: 40 }, lore: '纏頭的布浸過鹽水。礦工說，戴著它的人從來不流汗。' },
+    { id: 'u_saintbone', name: '沙之聖者的遺骨戒', base: 'ring', mods: { resAll: 12, hpRegen: 4, vit: 6 }, lore: '指骨磨成的戒圈。聖者死在沙裡，沙卻一直沒把他帶走。' },
+    { id: 'u_debtbelt', name: '債奴的腰帶', base: 'carvbelt', mods: { str: 6, vit: 6, potPct: 50, lootPct: 20 }, lore: '扣環上刻著一個數字。那是他欠下的金幣，也是他挖過的天數。' },
+    { id: 'u_queenseal', name: '女王的密印', base: 'amulet', mods: { mfPct: 40, lootPct: 25, bountyRed: 30, ene: 5 }, lore: '只要亮出它，城衛就會低頭——前提是他們還認得女王。' },
+    { id: 'u_minergrip', name: '礦工的護臂', base: 'bracers', mods: { ar: 80, crit: 10, lifeKill: 4 }, lore: '鹽晶嵌進了銅片的縫裡，摳不出來，就跟主人的債一樣。' },
+    { id: 'u_goldguard', name: '金頂衛隊板甲', base: 'plate', mods: { defPct: 60, thorns: 10, dmgRed: 3, resL: 25 }, lore: '衛隊長倒下前說：「我守的是金頂，不是攝政。」' },
+    // 首領必掉（不會隨機出現）
+    { id: 'u_lastamber', name: '最後一瓶黑琥珀', base: 'amulet', boss: 'thirster', mods: { ls: 6, crit: 8, hp: 20, amberPct: 50 }, lore: '渴死者到死都沒捨得喝的那一瓶。瓶裡的東西還在動。' },
+    { id: 'u_gavel', name: '拍賣官的槌', base: 'morningstar', boss: 'regent', mods: { edPct: 90, goldPct: 80, crit: 10, bountyRed: 20 }, lore: '「成交。」他敲下這一槌的時候，從來不問賣的是什麼。' }
   ];
   // 暗金獨有的詞綴文字
-  D.MOD_FMT = { undeadPct: '對亡靈 +{v}% 傷害', dodge: '{v}% 閃避近戰攻擊' };
+  D.MOD_FMT = { undeadPct: '對亡靈 +{v}% 傷害', dodge: '{v}% 閃避近戰攻擊', lootPct: '掉寶率 +{v}%', bountyRed: '懸賞增加 −{v}%', amberPct: '黑琥珀效果 +{v}%' };
 
   // 可堆疊物品（素材、卷軸）
   D.MATS = {
@@ -270,7 +433,14 @@
              skills: [[1, 'taunt'], [4, 'shieldBash']] },
     mola:  { name: '墨菈', ch: '🕯️', role: '暗祭司', desc: '曾是修道院的見習修女，身上已經沾染墮落。只跟隨同樣沾染的人。',
              hp: 45, dmg: [2, 4], def: 10, range: 4, grow: { hp: 6, dmg: 0.5, def: 2 },
-             skills: [[1, 'darkHeal'], [4, 'curse']], needCorr: 2 }
+             skills: [[1, 'darkHeal'], [4, 'curse']], needCorr: 2 },
+    // 第 2 章：只在七泉驛雇得到，價格 ×priceMul
+    yaz:   { name: '沙刃・亞茲', ch: '⚔️', role: '雙刀戰士', desc: '商隊護衛出身，話多、愛賭，賭輸了就笑。兩把彎刀從不離身。',
+             hp: 55, dmg: [3, 6], def: 14, range: 1, grow: { hp: 8, dmg: 0.7, def: 3 },
+             skills: [[1, 'twinSlash'], [4, 'evade']], ch2: true, priceMul: 1.3 },
+    lala:  { name: '星術師・菈菈', ch: '🌟', role: '星術師', desc: '被王宮趕出來的宮廷占星師，知道陵墓的秘密。嘴上說是在看星象，其實很怕一個人。',
+             hp: 38, dmg: [3, 6], def: 8, range: 5, grow: { hp: 5, dmg: 0.7, def: 2 },
+             skills: [[1, 'starfall'], [4, 'sandVeil']], ch2: true, priceMul: 1.3 }
   };
   D.MERC_SKILL = {
     volley:     { name: '連射', desc: '每 4 回合一次射出兩箭', cd: 4 },
@@ -278,7 +448,11 @@
     taunt:      { name: '挑釁', desc: '每 6 回合讓周圍 3 格的敵人改打他（3 回合）', cd: 6 },
     shieldBash: { name: '盾擊', desc: '25% 機率暈眩目標 1 回合' },
     darkHeal:   { name: '治療禱言', desc: '你的生命低於 60% 時治療你，冷卻 5 回合', cd: 5 },
-    curse:      { name: '衰弱詛咒', desc: '讓目標 3 回合內受到的傷害 +25%，冷卻 6 回合', cd: 6 }
+    curse:      { name: '衰弱詛咒', desc: '讓目標 3 回合內受到的傷害 +25%，冷卻 6 回合', cd: 6 },
+    twinSlash:  { name: '連斬', desc: '近戰一回合砍兩下' },
+    evade:      { name: '閃避', desc: '25% 機率閃過打向他的攻擊' },
+    starfall:   { name: '星落', desc: '每 5 回合在目標周圍 3×3 落下星光，範圍內每個敵人都受傷', cd: 5 },
+    sandVeil:   { name: '沙之帷幕', desc: '她出戰時，敵人打中你的機率 −10%' }
   };
   D.MERC_PRICE = { hire: 40, revive: 30 };   // ×傭兵等級
   D.MERC_SLOTS = ['weapon', 'armor', 'helm'];
@@ -330,9 +504,10 @@
         '########################',
         '########################'
       ],
-      start: [12, 10], box: 'stash',
+      start: [12, 10], box: 'stash', tentPlaces: ['mytent', 'theirtent'],
       npcs: [
-        { id: 'leia', name: '蕾雅娜', ch: '🛡️', x: 8, y: 3, svc: ['quest'],
+        // 南下後（ch2_start）跟去七泉驛的人，不再出現在灰燼哨站：封印路線的蕾雅娜、麥琳、卡爾德、莉瑟沒被帶回營地時的伊蘿絲
+        { id: 'leia', name: '蕾雅娜', ch: '🛡️', x: 8, y: 3, svc: ['quest'], cond: { notFlag: 'ch2_seal_left' },
           title: '蕾雅娜・霍斯特　哨站隊長',
           lines: ['活著回來就好。坐下，把你看到的都告訴我。', '你的眼神……跟出發前不太一樣。算了，先說正事。',
                   '你身上有修道院的味道。我不問，你也別讓我問。', '別靠太近。我還記得那天晚上修士們的眼睛。',
@@ -341,15 +516,15 @@
           title: '赫德老爹　鐵匠兼雜貨商',
           lines: ['鹿角村的鐵砧只剩這一座了，東西不多，將就用。', '要什麼自己挑，錢放桌上。',
                   '最近不太平，東西貴一點，你多擔待。', '……你要的東西在那，拿了就走吧。'] },
-        { id: 'iris', name: '伊蘿絲修女', ch: '🕯️', x: 5, y: 8, svc: ['purify'], heal: true,
+        { id: 'iris', name: '伊蘿絲修女', ch: '🕯️', x: 5, y: 8, svc: ['purify'], heal: true, cond: { notFlag: 'ch2_iris_left' },
           title: '伊蘿絲修女　從修道院逃出的見習修女',
           lines: ['願燭光護佑你。過來，我替你包紮。', '願燭光……嗯，傷口我替你處理好了。',
                   '你身上的黑氣，比上次濃了。……我會試試看。', '我做不到了。你身上的東西，我的禱詞已經碰不到。'] },
-        { id: 'marin', name: '麥琳・朵恩', ch: '📖', x: 10, y: 11, svc: ['identify'],
+        { id: 'marin', name: '麥琳・朵恩', ch: '📖', x: 10, y: 11, svc: ['identify'], cond: { notFlag: 'ch2_start' },
           title: '麥琳・朵恩　流亡學者',
           lines: ['又撿了一堆不知道是什麼的東西？拿來，我看看。', '放著。我在算封印的紋路，別擋光。',
                   '有意思。你身上的紋路比你帶回來的東西還值得研究。', '別走。讓我再看一下你的眼睛……只是學術興趣。'] },
-        { id: 'kald', name: '卡爾德・灰鬃', ch: '🪓', x: 17, y: 4, svc: ['merc'],
+        { id: 'kald', name: '卡爾德・灰鬃', ch: '🪓', x: 17, y: 4, svc: ['merc'], cond: { notFlag: 'ch2_start' },
           title: '卡爾德・灰鬃　傭兵隊長',
           lines: ['要人手？我這裡的傢伙都還能打，價錢公道。', '外頭死了不少人，你別成為下一個。',
                   '有幾個弟兄說你身上有怪味。我叫他們閉嘴了，你給錢就行。'] },
@@ -367,14 +542,80 @@
       ]
     }
   };
+  // 第 2 章營地：七泉驛（M8-1 先放主要服務；誰跟來／誰留下、私人地點在 M8-2）
+  D.CAMPS.oasis = {
+    name: '七泉驛',
+    intro: '七座泉眼圍著一片棕櫚。商隊的駱駝跪在沙地上，帳篷之間飄著香料和黑琥珀的甜味。',
+    map: [
+      '##########################',
+      '##########################',
+      '##########################',
+      '###....TT.B......TT....###',
+      '###.TTTTT...W....TTTTT.###',
+      '###.TTT............TTT.###',
+      '###....................###',
+      '###....................###',
+      '###TT.####.#..#......TT###',
+      '###TT.####..FF#..O...TT###',
+      '###TT.####...........TT###',
+      '###TT................TT###',
+      '###TT................TT###',
+      '###TTT...#......#...TTT###',
+      '###TTTTTT........TTTTTT###',
+      '############>.############',
+      '##########################',
+      '##########################'
+    ],
+    start: [12, 11], box: 'stash', tentPlaces: ['myroom', 'theirroom'],
+    npcs: [
+      { id: 'esther', name: '艾絲黛', ch: '🐪', x: 9, y: 4, svc: ['shop', 'stash', 'bribe', 'quest'],
+        title: '艾絲黛　商隊領隊',
+        lines: ['要買什麼？沙漠裡什麼都貴，水最貴，命第二。', '城門關了三天了。你要進城，得先有通行牌。',
+                '我的商隊什麼都賣，除了我的人。'] },
+      { id: 'kira', name: '綺菈', ch: '👑', x: 11, y: 6, svc: ['talk'], cond: { flag: 'kira_met', notFlag: ['kira_gone', 'kira_alive'] },
+        title: '綺菈　逃出宮的女王',
+        lines: ['叔叔說我是鑰匙。我現在只想知道，鑰匙能不能自己選要開哪扇門。', '這裡的水真好喝。宮裡的水都是甜的，甜得讓人想吐。',
+                '你看我的眼神跟別人不一樣。別人在估價，你在……我也說不上來。'] },
+      { id: 'nova', name: '諾瓦', ch: '⚕️', x: 5, y: 7, svc: ['purify'], heal: true,
+        title: '諾瓦　沙地醫師',
+        lines: ['坐下，讓我看看。……黑琥珀的味道我聞得出來，你喝過嗎？', '傷口好處理，心裡那個東西比較難。',
+                '我也喝過，所以我知道那有多難戒。'] },
+      { id: 'marin', name: '麥琳・朵恩', ch: '📖', x: 15, y: 6, svc: ['identify'],
+        title: '麥琳・朵恩　流亡學者',
+        lines: ['第二座封印在王宮底下。我賭上我的眼鏡。', '拿來，我看看。這裡的東西連沙子都帶著深淵的味道。'] },
+      { id: 'kald', name: '卡爾德・灰鬃', ch: '🪓', x: 19, y: 7, svc: ['merc'],
+        title: '卡爾德・灰鬃　傭兵隊長',
+        lines: ['商路上的生意好做。要人手，說一聲。', '這裡的人喝那種黑色的糖水喝到發瘋。你別碰。'] },
+      // 看第 1 章的結果跟來的人
+      { id: 'iris', name: '伊蘿絲修女', ch: '🕯️', x: 8, y: 11, svc: ['purify'], heal: true, cond: { notFlag: ['c2_rescue', 'ch1_warden'] },
+        title: '伊蘿絲修女　跟著商隊南下的修女',
+        lines: ['這裡的人喝下去的東西，和修道院底下的是同一種黑。……我想找到能治好它的方法。', '願燭光護佑你。沙漠裡的傷口好得慢，別逞強。',
+                '你身上的黑氣又濃了。諾瓦說他有辦法，我……我也想試試。', '我的禱詞碰不到你了。可是我還在這裡。'] },
+      { id: 'leia', name: '蕾雅娜', ch: '🛡️', x: 15, y: 4, svc: ['quest'], cond: { anyFlag: ['c3_seal', 'leia_stays'] },
+        title: '蕾雅娜・霍斯特　白燭騎士團殘部的聯絡人',
+        lines: ['騎士團的殘部在城裡。他們要我替你帶句話：拍賣會那天，別擋他們的路。', '城裡的懸賞單上有你的畫像。我替你撕了兩張，剩下的你自己想辦法。',
+                '封印一座、兩座……我們撐得了幾座？', '我跟你來，不是為了騎士團。……你知道的。'] },
+      { id: 'mola', name: '墨菈', ch: '🕯️', x: 18, y: 11, svc: ['merc'], cond: { flag: 'ch1_warden' },
+        title: '墨菈　暗祭司',
+        lines: ['下城區的人在牆上畫你的樣子。他們叫你「第一個墮落的聖者」。', '這裡的黑琥珀，是從封印裡抽出來的。你聞得出來吧？'] },
+      { id: 'faceless', name: '無面者', ch: '🎭', x: 20, y: 12, svc: ['faceless'], cond: { corr: 3, orFlag: ['c3_devour', 'ch1_warden'] },
+        title: '無面者　黑市商人',
+        lines: ['……', '……', '……', '商都的黑市比荒原熱鬧。結晶，我收。', '同類。這裡的貨，你會喜歡。', '主人。拍賣會的邀請函，我替你留了一張。'] }
+    ]
+  };
   // 私下相處（M7-4）：可以邀請到私人地點的人，與每座營地的私人地點
   D.PRIVATE = {
-    who: { leia: 1, iris: 1, marin: 1, kald: 1, faceless: 1, xilo: 1, mola: 1 },
+    who: { leia: 1, iris: 1, marin: 1, kald: 1, faceless: 1, xilo: 1, mola: 1, esther: 1, nova: 1, lala: 1, kira: 1 },
     places: {
       ash: [
         { id: 'mytent', name: '你的帳篷', see: '主角自己的帳篷，篝火的光透過帆布，外面的人聲聽得到、但看不見裡面' },
         { id: 'theirtent', name: '對方的帳篷', see: '對方自己的帳篷，擺著對方的私人物品' },
         { id: 'wall', name: '關卡城牆上的瞭望台', see: '城牆上的瞭望台，夜裡只有風和遠處荒原的灰燼，沒有人會上來' }
+      ],
+      oasis: [
+        { id: 'myroom', name: '你在驛站的帳篷', see: '商隊撥給主角的帳篷，地上鋪著厚地毯，夜裡的沙漠很冷，駝鈴聲從外面傳進來' },
+        { id: 'theirroom', name: '對方的帳篷', see: '對方自己的帳篷，擺著對方的私人物品，帳簾放下後外面看不見' },
+        { id: 'bath', name: '綠洲的浴池', see: '泉眼旁被棕櫚樹圍住的浴池，夜裡沒有人，水是溫的，月光照在水面上' }
       ],
       abbey: [
         { id: 'cell', name: '空出來的僧房', see: '修道院裡一間空僧房，只有窄床、燭台和一扇能上鎖的門' },
@@ -463,6 +704,22 @@
       { flag: 'c2_done', text: '（支線）鹿角村的地下水道：有人被困在深處。' }
     ]
   };
+  // 第 2 章主線（委託頁）
+  D.QUEST.ch2 = [
+    { flag: 'note_caravan', text: '替艾絲黛查出流沙道上失蹤的商隊。' },
+    { flag: 'visit_canal', text: '沿著流沙道往北，走到通往城牆底下的枯運河。' },
+    { flag: 'visit_city', text: '從運河底爬進沉沙商都的下城區。' },
+    { flag: 'c4_done', text: '找到下城區的黑琥珀倉庫，決定它的下場。' },
+    { flag: 'visit_tombs', text: '穿過下城區，前往城外的王陵谷。' },
+    { flag: 'kira_met', text: '在王陵谷最深處，找到逃出宮的女王。' },
+    { flag: 'visit_sanct1', text: '進入金頂宮底下的沉沙聖所，追上攝政。' },
+    { flag: 'dead_regent', text: '在聖所最深處擊敗攝政瓦洛斯。' },
+    { flag: 'c6_done', text: '決定第二封印的下場。' }
+  ];
+  D.QUEST.side2 = [
+    { flag: 'dead_thirster', text: '（支線）流沙道的乾井：井底那個喊渴的人。' },
+    { flag: 'c5_done', text: '（支線）下城區的鹽礦：礦工的債。' }
+  ];
   D.RARITY_VALUE = { normal: 1, magic: 2.5, rare: 5, unique: 12, corrupt: 8 };
 
   // 屬性（分支版本可以改這張表）
@@ -493,7 +750,27 @@
 
   D.POTIONS = {
     hp: { name: '小型生命藥水', ch: '🧪', heal: 30 },
-    mp: { name: '小型法力藥水', ch: '💧', mana: 20 }
+    mp: { name: '小型法力藥水', ch: '💧', mana: 20 },
+    // 第 2 章（M8-5）：不會出現在商店雜貨，只能撿、買黑市、劇情拿
+    amber: { name: '黑琥珀', ch: '🟤', amber: true },
+    cure:  { name: '麥琳的解藥', ch: '🩹', cure: 3 }
+  };
+  // 黑琥珀：喝下 turns 回合內傷害 +dmg%、每 actEvery 回合多動一次、掉寶率 +loot%、腐化 +corr；
+  // 之後乾渴 thirst 回合：傷害 −thirstDmg%、不能再喝。腐化到 deepStage（墮落）以上：傷害改成 +deepDmg%，乾渴期間每回合扣 deepDrain 點生命
+  D.AMBER = { turns: 30, dmg: 30, actEvery: 3, loot: 50, corr: 2, thirst: 10, thirstDmg: 10, deepStage: 4, deepDmg: 40, deepDrain: 1,
+    addictDrop: 0.10, thirsterDrop: 2, blackPrice: 450, blackStock: 2 };
+  // 懸賞（第 2 章）：stage 照 D.BOUNTY_STAGES；shop 商店倍率、hunter 進區域時遇到賞金獵人的機率、hunters 一次幾個
+  D.BOUNTY = {
+    max: 100,
+    stages: [
+      { min: 0,  name: '平民',     shop: 1,   hunter: 0,    hunters: 0 },
+      { min: 20, name: '被注意',   shop: 1.1, hunter: 0.15, hunters: 1 },
+      { min: 40, name: '通緝',     shop: 1.2, hunter: 0.30, hunters: 1 },
+      { min: 70, name: '重金懸賞', shop: 1.4, hunter: 0.35, hunters: 2 }
+    ],
+    guardKill: 3, hunterCd: 60, sealCity: 70, bribeStep: 10, bribeBase: 500, bribeUp: 250, clearHalf: true,
+    hunterNames: ['「斷指」卡辛', '雙刀的妮拉', '沙鷹巴爾', '啞巴索德', '黃巾的蕾菈', '老獵犬吉姆', '「三枚金幣」佩羅'],
+    reward: 60   // 打倒賞金獵人：怪物等級 × 這個數字的金幣
   };
 
   // 升級所需經驗

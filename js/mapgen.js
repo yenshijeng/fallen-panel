@@ -153,6 +153,18 @@
         for (let i = 0; i < w * h; i++) if (dist[i] === d && m[i] === T.FLOOR) { pick = i; break; }
       if (pick >= 0) { m[pick] = T.WP; lv.wp = { x: pick % w, y: (pick / w) | 0 }; }
     }
+    // 流沙：一小團一小團撒在離入口遠一點的地板上（走得進去，但下一回合動不了）
+    const G = area.gen || {};
+    if (G.quick) {
+      const ev = lv.eventPos ? lv.eventPos.x + lv.eventPos.y * w : -1;
+      const ok = i => m[i] === T.FLOOR && dist[i] > 6 && i !== ev;
+      const cand = []; for (let i = 0; i < w * h; i++) if (ok(i)) cand.push(i);
+      const seeds = Math.round(cand.length * G.quick / 4);
+      for (let k = 0; k < seeds && cand.length; k++) {
+        const c = rng.pick(cand); m[c] = T.QUICK;
+        for (const [dx, dy] of DIR8) { const j = c + dx + dy * w; if (j >= 0 && j < w * h && ok(j) && rng() < 0.45) m[j] = T.QUICK; }
+      }
+    }
     // 牆的外觀變化（純裝飾）
     lv.variant = new Uint8Array(w * h);
     for (let i = 0; i < w * h; i++) lv.variant[i] = (rng() * 4) | 0;

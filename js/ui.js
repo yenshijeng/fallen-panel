@@ -276,7 +276,7 @@
   const artOk = {};
   let wpFx = [], pFx = [], pOpen = null;
   // 營地手繪圖上，傳送點和回城門畫的位置跟格子中心有點偏（單位：格），特效對齊畫的位置
-  const CAMP_FX = { ash: { wp: [0.19, 0.38], portal: [0.38, -0.42] }, abbey: { wp: [-0.21, 0.38], portal: [0.07, 0.31] } };
+  const CAMP_FX = { ash: { wp: [0.19, 0.38], portal: [0.38, -0.42] }, abbey: { wp: [-0.21, 0.38], portal: [0.07, 0.31] }, oasis: { wp: [0.45, 0] } };
   function buildLevel(lv) {
     curLevel = lv;
     const world = $('world'), layer = $('tiles');
@@ -353,7 +353,15 @@
     crypt: ['d-floor', 'd-wall', ['', '', '', '']],
     sewer: ['s-floor', 's-wall', ['', '', '', '']],
     yard:  ['y-floor', 'y-wall', ['', '🕯️', '', '']],
-    abbey: ['a-floor', 'a-wall', ['', '', '', '']]
+    abbey: ['a-floor', 'a-wall', ['', '', '', '']],
+    // 第 2 章
+    sand:   ['sa-floor', 'sa-wall', ['🌵', '', '', '']],
+    well:   ['we-floor', 'we-wall', ['', '', '', '']],
+    canal:  ['ca-floor', 'ca-wall', ['', '🪨', '', '']],
+    city:   ['ci-floor', 'ci-wall', ['', '', '🏺', '']],
+    mine:   ['mi-floor', 'mi-wall', ['', '💎', '', '']],
+    tomb:   ['to-floor', 'to-wall', ['', '⚱️', '', '']],
+    palace: ['pa-floor', 'pa-wall', ['', '', '', '']]
   };
   function tileLook(lv, i) {
     const t = lv.map[i], type = lv.area.type, field = type === 'field', v = lv.variant[i];
@@ -378,6 +386,7 @@
     if (t === T.UP) return [base + ' stair', '▲'];
     if (t === T.NEXT) return [base + ' stair', '»'];
     if (t === T.WP) return [base + ' wp' + (E.state().wps.includes(lv.id) ? '' : ' off'), ''];
+    if (t === T.QUICK) return [base + ' quick', ''];
     return [base, ''];
   }
   const pos = (x, y) => `translate(${x * CS}px, ${y * CS}px)`;
@@ -502,7 +511,7 @@
       const d = document.createElement('div'); d.className = 'gfx crack'; d.style.transform = pos(h.x, h.y); g.appendChild(d);
     }
     for (const mp of lv.mpend || []) for (const [x, y] of mp.cells) {
-      const d = document.createElement('div'); d.className = 'gfx warn cold'; d.style.transform = pos(x, y); g.appendChild(d);
+      const d = document.createElement('div'); d.className = 'gfx warn ' + (mp.c === 'cold' ? 'cold' : 'sand'); d.style.transform = pos(x, y); g.appendChild(d);
     }
     for (const tp of lv.traps || []) {
       const d = document.createElement('div'); d.className = 'gfx trap'; d.style.transform = pos(tp.x, tp.y); d.textContent = '🪤'; g.appendChild(d);
@@ -529,7 +538,7 @@
     if (p.status.slow) pcls += ' slowed';
     if (p.buffs.avatar) pcls += ' avatar';
     const pel = placeSprite('p', p.x, p.y, p.buffs.avatar ? '😈' : D.CLASSES[p.cls].ch, pcls, blink, p.buffs.avatar ? '' : heroFile(p));
-    const pb = (p.status.slow ? '🐌' : '') + (p.status.burn ? '🔥' : '') + (p.status.poison ? '🤢' : '');
+    const pb = (p.status.slow ? '🐌' : '') + (p.status.burn ? '🔥' : '') + (p.status.poison ? '🤢' : '') + (p.status.hexed ? '🪬' : '') + (p.status.stuck ? '⏳' : '');
     if (pel.lastChild.textContent !== pb) pel.lastChild.textContent = pb;
     for (const a of S.allies) {
       alive.add(a.uid);
@@ -543,26 +552,28 @@
     }
     for (const m of lv.mons) {
       alive.add(m.uid);
-      if (!lv.vis[m.x + m.y * lv.w]) {
+      if (!lv.vis[m.x + m.y * lv.w] || m.hidden) {   // 埋在沙裡的也看不到
         const el = sprites.get(m.uid);
         if (el) { el.dataset.hidden = '1'; el.className = 'spr gone'; }
         continue;
       }
       let cls = 'mon' + (m.boss ? ' boss' : '') + (m.elite ? ' elite' : m.minion ? ' minion' : '') + (S.target === m ? ' targeted' : '');
       if (m.faction === 'neutral') cls += ' kneel';
+      if (m.faction === 'watch') cls += ' watch';
       if (m.status.rot) cls += ' rotting';
       if (m.status.freeze) cls += ' frozen';
       else if (m.status.slow) cls += ' slowed';
       if (inRange && inRange.has(m.x + m.y * lv.w)) cls += ' aimable';
       const el = placeSprite(m.uid, m.x, m.y, m.ch, cls, false, sprFile('mon', m));
       el.style.setProperty('--hp', Math.max(0, m.hp / m.maxhp));
-      const badge = (m.status.freeze ? '🧊' : '') + (m.status.stun ? '💫' : '') + (m.status.burn ? '🔥' : '');
+      const badge = (m.faction === 'watch' ? '⚖' : '') + (m.raged ? '💢' : '') + (m.status.freeze ? '🧊' : '') + (m.status.stun ? '💫' : '') + (m.status.burn ? '🔥' : '');
       if (el.lastChild.textContent !== badge) el.lastChild.textContent = badge;
     }
     const fxLen = playFx(S);
     for (const [id, el] of sprites) if (!alive.has(id)) { sprites.delete(id); el.remove(); }
 
     applyDock();
+    $('stage').classList.toggle('storm', !!lv.storm);
     if (FP.Rank) FP.Rank.soon();
     const lt = $('light');
     if (lt) {
@@ -680,6 +691,11 @@
     if (p.status.slow) ps.push(`🐌 緩速 ${p.status.slow}`);
     if (p.status.burn) ps.push(`🔥 燃燒 ${p.status.burn.t}`);
     if (p.status.poison) ps.push(`🤢 中毒 ${p.status.poison.t}`);
+    if (p.status.hexed) ps.push(`🪬 詛咒 ${p.status.hexed}（受傷 +20%）`);
+    if (p.status.stuck) ps.push('⏳ 陷在流沙裡');
+    if (S.lv && S.lv.storm) ps.push('🌪 沙暴（視野 -3）');
+    if (p.buffs.amber) ps.push(`🟤 黑琥珀 ${p.buffs.amber.t}`);
+    if (p.buffs.thirst) ps.push(`🥵 乾渴 ${p.buffs.thirst.t}`);
     const cl = E.carryLeft(); if (cl !== null) ps.push(`🧍 背著村民：${cl} 回合內回營`);
     if (p.buffs.frost) ps.push(`🧊 霜甲 ${p.buffs.frost.t}`);
     if (p.buffs.aegis) ps.push(`🔰 誓約之盾 ${p.buffs.aegis.t}`);
@@ -699,6 +715,7 @@
     const ci = E.CG.stage(p.corr);
     $('corr').textContent = `${D.CORRUPTION.icons[ci]} ${D.CORRUPTION.stages[ci]}`;
     $('corr').className = 'corr c' + ci + (E.CG.near(p.corr) ? ' near' : '');
+    { const bt = $('bountyTag'), on = !!S.flags.ch2_start, bs = E.bountyStage(); bt.classList.toggle('hidden', !on); if (on) { bt.textContent = '🎯 ' + bs.name; bt.className = 'bounty b' + D.BOUNTY.stages.indexOf(bs); bt.title = `懸賞 ${E.bounty()}／100`; } }
     $('seed').textContent = `種子 ${S.seed}` + (store ? `｜存檔：${store.mode === 'idb' ? 'IndexedDB' : store.mode === 'local' ? '本機' : '僅記憶體'}` : '');
     const tg = S.target && S.target.hp > 0 && S.lv.mons.includes(S.target) ? S.target : null;
     $('tbar').classList.toggle('invis', !tg);
@@ -786,7 +803,11 @@
   function openBag() { stopWalk(); $('bagModal').classList.remove('hidden'); renderBag(); }
   function itemCard(it) {
     if (it.kind === 'mat') return `<div class="iname mat">${FP.ico(FP.itemKey(it), it.ch)} ${esc(it.name)} ×${it.n}</div><div class="ilines">${esc(E.itemLines(it)[0])}</div>`;
-    if (it.kind === 'pot') return `<div class="iname pot">${FP.ico(FP.itemKey(it), it.ch)} ${esc(it.name)}</div>`;
+    if (it.kind === 'pot') {
+      const A = D.AMBER, sub = it.type === 'amber' ? `<div class="ilines cwarn">${A.turns} 回合內傷害 +${A.dmg}%、每 ${A.actEvery} 回合多動一次、掉寶率 +${A.loot}%。腐化 +${A.corr}；退了之後乾渴 ${A.thirst} 回合（傷害 −${A.thirstDmg}%、不能再喝）</div>`
+        : it.type === 'cure' ? `<div class="ilines">腐化 −${D.POTIONS.cure.cure}（不會低於已經刻進骨頭的那部分）</div>` : '';
+      return `<div class="iname pot${it.type === 'amber' ? ' corrupt' : ''}">${FP.ico(FP.itemKey(it), it.ch)} ${esc(it.name)}</div>` + sub;
+    }
     const rn = D.RARITY[it.rarity].name;
     let lines = E.itemLines(it).map(esc).join('<br>');
     if (it.corrupt && !it.unid) lines += '<br><span class="cwarn">⛧ 穿著時每 30 回合腐化 +1</span>';
@@ -809,6 +830,7 @@
       (st.crit ? `　致命一擊 ${st.crit}%` : '') + (st.mfPct ? `　魔法尋獲 +${st.mfPct}%` : '') + '</div>' +
       `<div class="st-corr corr c${ci}">${D.CORRUPTION.icons[ci]} 腐化：<b>${D.CORRUPTION.stages[ci]}</b>` +
       (ci ? `　傷害 +${cf.dmg}%` + (cf.ls ? `、生命竊取 +${cf.ls}%` : '') + (cf.pot ? `、藥水 −${cf.pot}%` : '') + (cf.oath ? `、誓約系 −${cf.oath}%` : '') + (cf.fallenPeace ? '、低階墮落者不主動攻擊' : '') : '') + '</div>' +
+      (S.flags.ch2_start ? `<div class="st-line">🎯 沉沙商都的懸賞：<b>${E.bounty()}</b>／100（${E.bountyStage().name}）` + (E.bountyStage().shop > 1 ? `　七泉驛價格 ×${E.bountyStage().shop}` : '') + '</div>' : '') +
       `<div class="hint">洗點、淨化請用回城卷軸到城鎮。</div>`;
     $('stats').querySelectorAll('[data-attr]').forEach(b => b.onclick = () => { E.allocAttr(b.dataset.attr); renderBag(); render(); });
     const eq = $('equip'); eq.innerHTML = '';
@@ -1191,12 +1213,35 @@
     const h = t => { const d = document.createElement('h3'); d.textContent = t; box.appendChild(d); };
     if (townTab === 'wp') {
       h('傳送點');
-      for (const w of E.waypoints())
-        box.appendChild(row(`<div class="iname normal">✴ ${esc(w.name)}</div>`,
-          w.here ? btn('你在這裡', () => {}, 'ghost', true) : btn('傳送', () => { E.useWaypoint(w.id); closeTown(); })));
+      const wps = E.waypoints(), two = wps.some(w => w.ch === 2) || E.canGoSouth();
+      for (const ch of [1, 2]) {
+        const L = wps.filter(w => w.ch === ch);
+        if (two) { if (!L.length && !(ch === 2 && E.canGoSouth())) continue; box.insertAdjacentHTML('beforeend', `<div class="wp-ch">第 ${ch} 章　${esc(D.CHAPTERS[ch].name)}</div>`); }
+        for (const w of L)
+          box.appendChild(row(`<div class="iname normal">✴ ${esc(w.name)}</div>` + (w.sealed ? '<div class="isub cwarn">🎯 重金懸賞：城衛封住了這座傳送點，要從枯運河走進城</div>' : ''),
+            w.here ? btn('你在這裡', () => {}, 'ghost', true) : w.sealed ? btn('被封鎖', () => {}, 'ghost', true) : btn('傳送', () => { E.useWaypoint(w.id); closeTown(); })));
+        if (ch === 2 && E.canGoSouth())
+          box.appendChild(row(`<div class="iname unique">🐪 跟商隊南下</div><div class="isub">前往沉沙商都城外的七泉驛，開始第 2 章。之後隨時可以從傳送點回來。</div>`,
+            btn('出發', () => { closeTown(); act(() => E.goSouth()); })));
+      }
       box.insertAdjacentHTML('beforeend', '<p class="hint">每個區域入口附近都有一座傳送點，第一次走上去就會啟動。</p>');
     } else if (townTab === 'quest') {
-      h('第 1 章　霜燭修道院');
+      const qlist = (L, side) => { let cur = true; for (const st of L) { const done = st.flag && S.flags[st.flag]; const cls = done ? 'q-done' : side ? 'q-todo' : cur ? 'q-cur' : 'q-todo';
+        box.insertAdjacentHTML('beforeend', `<div class="qstep ${cls}">${done ? '✔' : !side && cur ? '▶' : '・'} ${esc(st.text)}</div>`); if (!done) cur = false; } };
+      if (S.flags.ch2_start) {
+        h('第 2 章　沉沙商都');
+        qlist(D.QUEST.ch2);
+        if (S.flags.c6_done) box.insertAdjacentHTML('beforeend', '<div class="qstep q-cur">【第 2 章　完】第 3 章將在之後的版本開放。</div>');
+        if (E.knightJobOpen()) {
+          h('🛡️ 替騎士團辦事');
+          box.insertAdjacentHTML('beforeend', `<p class="hint">蕾雅娜手上總有騎士團殘部的差事。辦一件，騎士團就會替你在城裡說話（懸賞 −${D.KNIGHT_JOB.bounty}）。每次從野外回來可以接一件。</p>`);
+          box.appendChild(row(`<div class="iname normal">${esc(E.knightJobName())}</div><div class="isub">目前懸賞 ${E.bounty()}／100</div>`,
+            btn(E.knightJobReady() ? '去辦' : (E.bounty() ? '先去野外走一趟' : '沒有懸賞'), () => E.knightJob(), '', !E.knightJobReady())));
+        }
+        h('支線');
+        qlist(D.QUEST.side2, true);
+        h('第 1 章　霜燭修道院（已完成）');
+      } else h('第 1 章　霜燭修道院');
       let cur = true;
       for (const st of D.QUEST.ch1) {
         const done = st.flag && S.flags[st.flag];
@@ -1204,7 +1249,7 @@
         box.insertAdjacentHTML('beforeend', `<div class="qstep ${cls}">${done ? '✔' : cur ? '▶' : '・'} ${esc(st.text)}</div>`);
         if (!done) cur = false;
       }
-      if (S.flags.c3_done) box.insertAdjacentHTML('beforeend', '<div class="qstep q-cur">【第 1 章　完】第 2 章將在之後的版本開放。</div>');
+      if (S.flags.c3_done && !S.flags.ch2_start) box.insertAdjacentHTML('beforeend', `<div class="qstep q-cur">${E.ch2Open() ? '【第 1 章　完】在營地的傳送點選「跟商隊南下」，開始第 2 章。' : '【第 1 章　完】第 2 章將在之後的版本開放。'}</div>`);
       if (S.flags.ch1_warden) {
         h('看守者');
         box.insertAdjacentHTML('beforeend', `<div class="qstep">蕾雅娜：${S.flags.leia_stays ? '留在你身邊' : '離開了，第 2 章會來追殺你'}</div>`);
@@ -1218,13 +1263,13 @@
       }
     } else if (townTab === 'private') {
       h(`🌙 邀請${talkNpc.name}私下相處`);
-      box.insertAdjacentHTML('beforeend', `<p class="hint">選一個只有你們兩個人的地方。對方會照自己的個性和你們目前的關係回應，可能答應、猶豫，也可能拒絕。${E.campId() === 'ash' ? '（也可以直接點地圖上的帳篷邀人。）' : ''}</p>`);
+      box.insertAdjacentHTML('beforeend', `<p class="hint">選一個只有你們兩個人的地方。對方會照自己的個性和你們目前的關係回應，可能答應、猶豫，也可能拒絕。${E.tentCamp() ? '（也可以直接點地圖上的帳篷邀人。）' : ''}</p>`);
       for (const pl of E.privatePlaces())
         box.appendChild(row(`<div class="iname normal">${esc(pl.name)}</div><div class="isub">${esc(pl.see)}</div>`,
           btn('邀請', () => { const n = Object.assign({}, talkNpc, { priv: pl }); closeTown(); openStory(n); })));
       box.appendChild(btn('返回', () => { townTab = talkSvc[0]; }, 'ghost'));
     } else if (townTab === 'tent') {
-      const pl = E.privatePlaces(), mine = pl.find(o => o.id === 'mytent'), theirs = pl.find(o => o.id === 'theirtent');
+      const pl = E.privatePlaces(), tp = D.CAMPS[E.campId()].tentPlaces, mine = pl.find(o => o.id === tp[0]), theirs = pl.find(o => o.id === tp[1]);
       h('🌙 邀誰到帳篷裡？');
       if (!FP.Bridge.on) { box.insertAdjacentHTML('beforeend', '<p class="hint">私下相處要在 LunaTalk 的聊天裡玩才能用（AI 會演出這一段）。</p>'); return; }
       box.insertAdjacentHTML('beforeend', '<p class="hint">帳篷裡只有你們兩個人。對方會照自己的個性和你們目前的關係回應，可能答應、猶豫，也可能拒絕。</p>');
@@ -1233,7 +1278,7 @@
       for (const n of L) {
         const go = place => () => { closeTown(); openStory(Object.assign({}, n, { priv: place })); };
         box.appendChild(row(`<div class="iname normal">${n.ch || ''} ${esc(n.name)}</div><div class="isub">${esc(n.title.split('　')[1] || '')}</div>`,
-          btn('你的帳篷', go(mine)), btn(n.merc ? '對方的鋪位' : '對方的帳篷', go(n.merc ? Object.assign({}, theirs, { name: '對方的鋪位', see: '傭兵們在營地角落搭的簡陋鋪位，對方的行囊和武器擱在一旁' }) : theirs), 'ghost')));
+          btn(mine.name, go(mine)), btn(n.merc ? '對方的鋪位' : theirs.name, go(n.merc ? Object.assign({}, theirs, { name: '對方的鋪位', see: '傭兵們在營地角落搭的簡陋鋪位，對方的行囊和武器擱在一旁' }) : theirs), 'ghost')));
       }
       box.insertAdjacentHTML('beforeend', '<p class="hint">也可以撞一下對方，在交談視窗按「私下相處」，選其他地點（例如城牆上的瞭望台）。</p>');
     } else if (townTab === 'talk') {
@@ -1248,11 +1293,22 @@
         box.appendChild(row(`<div class="iname corrupt">🖤 墮落系技能</div><div class="ilines">用 ${need} 顆腐化結晶交換，解鎖第三棵技能樹（你有 ${n} 顆）</div>`,
           btn(`交換（${need} 顆）`, () => E.unlockFallenTree(), '', n < need)));
       }
+      if (E.amberStock() || (S.flags.ch2_start && S.lv.campId === 'oasis')) {
+        h('黑琥珀');
+        box.appendChild(row(`<div class="iname corrupt">🟤 黑琥珀 ×${E.amberStock()}</div><div class="ilines">${E.amberPrice()} 金幣。喝下 ${D.AMBER.turns} 回合內傷害 +${D.AMBER.dmg}%、每 ${D.AMBER.actEvery} 回合多動一次、掉寶率 +${D.AMBER.loot}%；腐化 +${D.AMBER.corr}，退了之後乾渴 ${D.AMBER.thirst} 回合</div>`,
+          btn('買', () => E.buyAmber(), '', !E.amberStock() || S.gold < E.amberPrice())));
+      }
       h('暗紅裝（每次回營刷新）');
       (p.black || []).forEach((it, i) => box.appendChild(row(itemCard(it) + `<div class="ilines price">${it.price} 金幣</div>`, btn('買', () => E.buyBlack(i), '', S.gold < it.price))));
       if (!(p.black || []).length) box.insertAdjacentHTML('beforeend', '<div class="emptyslot">他兩手空空地看著你</div>');
+    } else if (townTab === 'bribe') {
+      const b = E.bounty(), bs = E.bountyStage(), c = E.bribeCost();
+      h('🎯 打點城裡的人');
+      box.insertAdjacentHTML('beforeend', `<p>你現在的懸賞：<b>${b}</b>／100（${esc(bs.name)}）。</p><p class="hint">艾絲黛認識城衛隊長，也認識貼告示的人。每打點一次懸賞 −${D.BOUNTY.bribeStep}，下一次會更貴。</p>`);
+      box.appendChild(row(`<div class="iname normal">打點一次（懸賞 −${D.BOUNTY.bribeStep}）</div><div class="ilines">${c} 金幣</div>`, btn('打點', () => E.bribe(), '', !b || S.gold < c)));
+      box.insertAdjacentHTML('beforeend', '<p class="hint">懸賞 20 起七泉驛漲價、賞金獵人出沒；40 起城衛見人就打；70 起下城區的傳送點被封。打倒攝政之後懸賞減半。</p>');
     } else if (townTab === 'shop') {
-      h('雜貨' + (E.shopMul() > 1 ? '（赫德漲價了）' : ''));
+      h('雜貨' + (E.shopMul() > 1 ? (S.lv.campId === 'oasis' && E.bountyStage().shop > 1 ? `（懸賞在身，艾絲黛的價錢 ×${E.bountyStage().shop}）` : '（赫德漲價了）') : ''));
       D.TOWN.stock.forEach((s0, i) => {
         const nm = s0.kind === 'pot' ? D.POTIONS[s0.id] : D.MATS[s0.id], pr = E.stockPrice(i);
         box.appendChild(row(`<div class="iname ${s0.kind === 'pot' ? 'pot' : 'mat'}">${FP.ico(s0.kind === 'pot' ? 'it_pot_' + s0.id : 'it_' + s0.id, nm.ch)} ${esc(nm.name)}</div><div class="ilines">${pr} 金幣</div>`,
@@ -1284,13 +1340,14 @@
       else box.appendChild(btn(cost ? `淨化（${cost} 金幣）` : '已經無法再淨化', () => E.purify(), 'big', !cost || S.gold < cost));
     } else if (townTab === 'merc') {
       h('雇用');
-      box.insertAdjacentHTML('beforeend', `<p class="hint">雇用價格＝你的等級 × ${D.MERC_PRICE.hire}（傭兵與你同級）。一次帶一位，雇過的都留在名冊。</p>`);
+      box.insertAdjacentHTML('beforeend', `<p class="hint">雇用價格＝你的等級 × ${D.MERC_PRICE.hire}（傭兵與你同級；沙漠來的傭兵貴三成）。一次帶一位，雇過的都留在名冊。</p>`);
       for (const id in D.MERCS) {
         const md = D.MERCS[id], why = E.canHire(id);
+        if (md.ch2 && !S.flags.ch2_start) continue;
         const sk = md.skills.map(([lv, k]) => `${D.MERC_SKILL[k].name}（Lv${lv}）：${D.MERC_SKILL[k].desc}`).join('<br>');
         box.appendChild(row(`<div class="iname normal">${md.ch} ${md.name}　<small>${md.role}</small></div><div class="ilines">${esc(md.desc)}<br>${sk}</div>` +
           (why && why !== '金幣不夠' ? `<div class="sc-why">${esc(why)}</div>` : ''),
-          btn(`雇用 ${E.mercHirePrice()}`, () => E.hire(id), '', !!why)));
+          btn(`雇用 ${E.mercHirePrice(id)}`, () => E.hire(id), '', !!why)));
       }
       h(`名冊（${S.roster.length}/${FP.CONFIG.party.rosterMax}）`);
       if (!S.roster.length) box.insertAdjacentHTML('beforeend', '<div class="emptyslot">還沒有雇用任何傭兵</div>');

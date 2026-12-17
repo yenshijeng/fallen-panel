@@ -22,10 +22,17 @@
   // 角色資訊（給排行榜）
   R.info = function () {
     const S = E().state(); if (!S || !S.p) return null;
-    const D = FP.DATA, p = S.p, ids = Object.keys(D.AREAS).filter(id => D.AREAS[id].type !== 'camp');
+    // 最深進度：照章節往下數。第 1 章 11 區＋通關＝12（跟 M6-4 起的舊紀錄一致），第 2 章接著從 13 開始
+    const D = FP.DATA, p = S.p;
+    const ids1 = Object.keys(D.AREAS).filter(id => D.AREAS[id].type !== 'camp' && (D.AREAS[id].ch || 1) === 1);
+    const ids2 = Object.keys(D.AREAS).filter(id => D.AREAS[id].type !== 'camp' && D.AREAS[id].ch === 2);
     let deep = 0, deepName = '';
-    ids.forEach((id, i) => { if (S.flags['visit_' + id] || S.lv.id === id) { if (i + 1 >= deep) { deep = i + 1; deepName = D.AREAS[id].name; } } });
-    if (S.flags.dead_abbess) { deep = ids.length + 1; deepName = '第 1 章通關'; }
+    const seen = id => S.flags['visit_' + id] || S.lv.id === id;
+    ids1.forEach((id, i) => { if (seen(id) && i + 1 >= deep) { deep = i + 1; deepName = D.AREAS[id].name; } });
+    if (S.flags.dead_abbess) { deep = ids1.length + 1; deepName = '第 1 章通關'; }
+    const base2 = ids1.length + 1;
+    ids2.forEach((id, i) => { if (seen(id) && base2 + i + 1 >= deep) { deep = base2 + i + 1; deepName = D.AREAS[id].name; } });
+    if (S.flags.dead_regent) { deep = base2 + ids2.length + 1; deepName = '第 2 章通關'; }
     const c = D.CLASSES[p.cls];
     return { name: p.pname || c.defName, lv: p.lvl | 0, deep, deepName, job: c.name };
   };
