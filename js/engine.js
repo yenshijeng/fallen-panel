@@ -353,6 +353,22 @@
   // 私下相處：這個人能不能邀請、這座營地有哪些私人地點
   E.canPrivate = id => !!(D.PRIVATE.who[id]) && E.inCamp();
   E.privatePlaces = () => (E.inCamp() && D.PRIVATE.places[E.campId()]) || [];
+  // 點帳篷（M7-4b）：灰燼哨站的帳篷可以直接邀人；列出營地裡現在能邀的人（NPC＋帶在身邊的傭兵）
+  // 只算畫成大帳篷的那幾塊（連在一起 4 格以上），零星的 T 是雜物
+  function tentSize(lv, x, y) {
+    const seen = new Set([x + y * lv.w]), q = [[x, y]];
+    while (q.length && seen.size < 9) { const [cx, cy] = q.pop(); for (const [dx, dy] of DIR8) { const nx = cx + dx, ny = cy + dy, i = nx + ny * lv.w; if (inside(lv, nx, ny) && !seen.has(i) && lv.map[i] === T.TENT) { seen.add(i); q.push([nx, ny]); } } }
+    return seen.size;
+  }
+  E.isTent = (x, y) => E.inCamp() && E.campId() === 'ash' && inside(S.lv, x, y) && S.lv.map[x + y * S.lv.w] === T.TENT && tentSize(S.lv, x, y) >= 4;
+  E.inviteList = function () {
+    if (!E.inCamp()) return [];
+    const L = E.npcs().filter(n => D.PRIVATE.who[n.id]).map(n => ({ id: n.id, name: n.name, title: n.title || n.name, line: E.npcLine(n), ch: n.ch }));
+    for (const a of S.allies) if (a.mid && alive(a) && D.PRIVATE.who[a.mid] && !L.some(o => o.id === a.mid)) {
+      const md = D.MERCS[a.mid]; L.push({ id: a.mid, name: md.name, title: `${md.name}　你的${md.role}傭兵`, line: '', ch: md.ch, merc: true });
+    }
+    return L;
+  };
   function campHeal(n) {
     const p = S.p; let healed = p.hp < S.st.maxhp || p.mp < S.st.maxmp;
     p.hp = S.st.maxhp; p.mp = S.st.maxmp; p.status = {};

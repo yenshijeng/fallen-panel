@@ -213,6 +213,7 @@
     if (x < 0 || y < 0 || x >= lv.w || y >= lv.h) return;
     stopWalk();
     if (S.mode === 'target') return act(() => E.castAt(x, y));
+    if (E.isTent(x, y)) return openTent();
     const dx = x - p.x, dy = y - p.y;
     const m = lv.vis[x + y * lv.w] ? E.monAt(x, y) : null;
     if (!dx && !dy) {
@@ -325,6 +326,20 @@
       pFx.push({ i, d, cls: '' });
     }
     pOpen = lv.area.type === 'camp' ? null : { d: mkGate(), cls: '', at: -1 };
+    // 灰燼哨站的大帳篷：底下標「帳篷」，點了可以邀人（M7-4b）
+    if (lv.area.type === 'camp') {
+      const done = new Set();
+      for (let i = 0; i < lv.w * lv.h; i++) {
+        const x = i % lv.w, y = (i / lv.w) | 0;
+        if (done.has(i) || !E.isTent(x, y)) continue;
+        let x0 = x, x1 = x, y1 = y; const q = [i]; done.add(i);
+        while (q.length) { const j = q.pop(), cx = j % lv.w, cy = (j / lv.w) | 0; x0 = Math.min(x0, cx); x1 = Math.max(x1, cx); y1 = Math.max(y1, cy);
+          for (const [dx, dy] of DIR8) { const k = (cx + dx) + (cy + dy) * lv.w; if (!done.has(k) && E.isTent(cx + dx, cy + dy)) { done.add(k); q.push(k); } } }
+        const d = document.createElement('div'); d.className = 'tentfx';
+        d.style.left = ((x0 + x1 + 1) / 2) * CS + 'px'; d.style.top = (y1 + 0.5) * CS + 'px';
+        d.innerHTML = '<b class="wp-lb">⛺ 帳篷</b>'; fx.appendChild(d);
+      }
+    }
     sprites.clear();
     world.classList.add('noanim');
   }
@@ -1150,6 +1165,10 @@
     $('btnPrivate').classList.toggle('hidden', !(FP.Bridge.on && talkNpc && E.canPrivate(talkNpc.id)));
     $('townModal').classList.remove('hidden'); renderTown();
   }
+  function openTent() {
+    talkNpc = null;
+    openTalk(['tent'], '⛺ 帳篷', '');
+  }
   function closeTown() { $('townModal').classList.add('hidden'); render(); }
   function btn(label, fn, cls, disabled) {
     const b = document.createElement('button'); b.textContent = label; if (cls) b.className = cls;
@@ -1194,11 +1213,24 @@
       }
     } else if (townTab === 'private') {
       h(`🌙 邀請${talkNpc.name}私下相處`);
-      box.insertAdjacentHTML('beforeend', `<p class="hint">選一個只有你們兩個人的地方。對方會照自己的個性和你們目前的關係回應，可能答應、猶豫，也可能拒絕。</p>`);
+      box.insertAdjacentHTML('beforeend', `<p class="hint">選一個只有你們兩個人的地方。對方會照自己的個性和你們目前的關係回應，可能答應、猶豫，也可能拒絕。${E.campId() === 'ash' ? '（也可以直接點地圖上的帳篷邀人。）' : ''}</p>`);
       for (const pl of E.privatePlaces())
         box.appendChild(row(`<div class="iname normal">${esc(pl.name)}</div><div class="isub">${esc(pl.see)}</div>`,
           btn('邀請', () => { const n = Object.assign({}, talkNpc, { priv: pl }); closeTown(); openStory(n); })));
       box.appendChild(btn('返回', () => { townTab = talkSvc[0]; }, 'ghost'));
+    } else if (townTab === 'tent') {
+      const pl = E.privatePlaces(), mine = pl.find(o => o.id === 'mytent'), theirs = pl.find(o => o.id === 'theirtent');
+      h('🌙 邀誰到帳篷裡？');
+      if (!FP.Bridge.on) { box.insertAdjacentHTML('beforeend', '<p class="hint">私下相處要在 LunaTalk 的聊天裡玩才能用（AI 會演出這一段）。</p>'); return; }
+      box.insertAdjacentHTML('beforeend', '<p class="hint">帳篷裡只有你們兩個人。對方會照自己的個性和你們目前的關係回應，可能答應、猶豫，也可能拒絕。</p>');
+      const L = E.inviteList();
+      if (!L.length) box.insertAdjacentHTML('beforeend', '<p class="hint">營地裡現在沒有可以邀請的人。</p>');
+      for (const n of L) {
+        const go = place => () => { closeTown(); openStory(Object.assign({}, n, { priv: place })); };
+        box.appendChild(row(`<div class="iname normal">${n.ch || ''} ${esc(n.name)}</div><div class="isub">${esc(n.title.split('　')[1] || '')}</div>`,
+          btn('你的帳篷', go(mine)), btn(n.merc ? '對方的鋪位' : '對方的帳篷', go(n.merc ? Object.assign({}, theirs, { name: '對方的鋪位', see: '傭兵們在營地角落搭的簡陋鋪位，對方的行囊和武器擱在一旁' }) : theirs), 'ghost')));
+      }
+      box.insertAdjacentHTML('beforeend', '<p class="hint">也可以撞一下對方，在交談視窗按「私下相處」，選其他地點（例如城牆上的瞭望台）。</p>');
     } else if (townTab === 'talk') {
     } else if (townTab === 'faceless') {
       const n = E.shardCount();
