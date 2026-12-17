@@ -588,3 +588,7 @@ body:not(.wide) #townModal .th-btns button { flex: 1; }
 .spr.full.stunned .body { filter: grayscale(.6) drop-shadow(0 0 1px #000); }
 .spr.full.dying .body { transform: rotate(80deg) translate(10%, 20%); opacity: .4; transition: transform .35s, opacity .35s; }
 .spr.full .body.lunge { animation: lunge 160ms ease-out; }
+
+/* 灰羽獵人（M7-7）：捕獸夾、箭雨預告 */
+.gfx.trap { display: flex; align-items: center; justify-content: center; font-size: calc(var(--cs) * 0.5); opacity: 0.85; filter: drop-shadow(0 0 3px #000); }
+.gfx.warn.rain { background: rgba(200, 190, 160, .16); box-shadow: inset 0 0 0 1px rgba(220, 210, 180, .35); }

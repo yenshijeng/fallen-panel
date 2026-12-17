@@ -63,7 +63,7 @@
     monk:   { name: '墮落修士', ch: '🦹', hp: [20, 26], dmg: [4, 7], xp: 20, fallen: true },
     bellPriest: { name: '鐘樓祭司', ch: '🔔', hp: [14, 18], dmg: [1, 4], xp: 24, ranged: true, healer: true, fallen: true },
     nunGhost: { name: '修女亡魂', ch: '👻', hp: [12, 16], dmg: [2, 5], xp: 22, ranged: true, undead: true, chill: true },
-    abbess: { name: '無眠院長・瑟芙蘭', reveal: { knight: '她倒下前親口承認：那封說主角母親病危的家書，是她偽造的，為了把守門的騎士引開', mage: '她倒下前說出：她打開封印，是為了救瘟疫裡的修士' }, ch: '👑', hp: [150, 160], dmg: [6, 10], xp: 420, boss: true, fallen: true, phases: true,
+    abbess: { name: '無眠院長・瑟芙蘭', reveal: { knight: '她倒下前親口承認：那封說主角母親病危的家書，是她偽造的，為了把守門的騎士引開', mage: '她倒下前說出：她打開封印，是為了救瘟疫裡的修士', hunter: '她倒下前承認：燒村前一天，是她托騎士團雇主角進山帶路——她要村裡最熟山路的獵人那夜不在' }, ch: '👑', hp: [150, 160], dmg: [6, 10], xp: 420, boss: true, fallen: true, phases: true,
               deathLog: ['瑟芙蘭跪了下來。她的眼睛第一次變回人的顏色。', '「我只是……想救他們。」', '她的胸口浮出一顆跳動的黑色核心。'] }
   };
   // 院長三階段
@@ -138,6 +138,10 @@
     handaxe:    { name: '手斧', slot: 'weapon', lvl: 2, dmg: [3, 7],  ch: '🪓' },
     longsword:  { name: '長劍', slot: 'weapon', lvl: 3, dmg: [3, 9],  ch: '🗡️' },
     warhammer:  { name: '戰錘', slot: 'weapon', lvl: 4, dmg: [5, 11], ch: '🔨' },
+    // 弓（M7-7）：點視線內、射程內的敵人就是射一箭；貼身射擊傷害 −30%；傷害吃敏捷而不是力量
+    shortbow:   { name: '短弓', slot: 'weapon', lvl: 1, dmg: [1, 5],  ch: '🏹', bow: true, range: 5 },
+    huntbow:    { name: '獵弓', slot: 'weapon', lvl: 3, dmg: [2, 8],  ch: '🏹', bow: true, range: 6 },
+    longbow:    { name: '長弓', slot: 'weapon', lvl: 5, dmg: [3, 11], ch: '🏹', bow: true, range: 7, needDex: 40 },
     buckler:    { name: '圓盾', slot: 'shield', lvl: 1, def: [4, 6],  ch: '🛡️' },
     cap:        { name: '皮帽', slot: 'helm',   lvl: 1, def: [2, 3],  ch: '⛑️' },
     leather:    { name: '皮甲', slot: 'armor',  lvl: 1, def: [5, 8],  ch: '🥋' },
@@ -193,7 +197,9 @@
     { name: '之劍技', key: 'tree_sword', v: [1, 1], slots: CASTER, rare: true, fmt: '劍技系技能 +{v}' },
     { name: '之誓約', key: 'tree_oath',  v: [1, 1], slots: CASTER, rare: true, fmt: '誓約系技能 +{v}' },
     { name: '之焚燼', key: 'tree_fire',  v: [1, 1], slots: CASTER, rare: true, fmt: '焚燼系技能 +{v}' },
-    { name: '之冰霜', key: 'tree_frost', v: [1, 1], slots: CASTER, rare: true, fmt: '冰霜系技能 +{v}' }
+    { name: '之冰霜', key: 'tree_frost', v: [1, 1], slots: CASTER, rare: true, fmt: '冰霜系技能 +{v}' },
+    { name: '之弓術', key: 'tree_bow',   v: [1, 1], slots: CASTER, rare: true, fmt: '弓術系技能 +{v}' },
+    { name: '之灰羽', key: 'tree_feather', v: [1, 1], slots: CASTER, rare: true, fmt: '灰羽系技能 +{v}' }
   ];
 
   // 稀有度
@@ -224,6 +230,8 @@
     { id: 'u_lantern', name: '墓窖燈籠',     base: 'buckler', mods: { sight: 2, defPct: 50, resL: 20 }, lore: '燈芯早就燒盡，光卻沒有熄。' },
     { id: 'u_exile',   name: '流亡者斗篷',   base: 'robe', mods: { mp: 25, mpRegen: 2, ene: 8 }, lore: '縫補的痕跡，比原本的布還多。' },
     { id: 'u_ironbelt', name: '鐵誓腰帶',    base: 'sash', mods: { hp: 25, vit: 6, potPct: 40 }, lore: '扣環是用一枚碎掉的勳章打的。' },
+    { id: 'u_lastbow', name: '鹿角村的最後一把弓', base: 'huntbow', mods: { edPct: 40, dex: 6, ar: 40, tree_bow: 1 }, lore: '弓臂上刻著一整排名字，最後一個還沒刻完。' },
+    { id: 'u_greyoath', name: '灰羽之誓',     base: 'longbow', mods: { edPct: 50, crit: 10, lifeKill: 3, tree_feather: 1 }, lore: '弦上綁著一根灰羽。村裡的獵人說，那是回不了家的人留下的。' },
     { id: 'u_nameless', name: '無名者之戒',  base: 'ring', mods: { mfPct: 35, goldPct: 60, dex: 3 }, lore: '內圈原本刻著名字，現在只剩刮痕。' }
   ];
   // 暗金獨有的詞綴文字
@@ -502,14 +510,19 @@
       desc: '背棄了誓言的騎士。衝進怪群、貼身砍殺，靠厚實的生命與神聖之力撐住戰線。' },
     mage:   { id: 'mage', name: '灰燼術士', defName: '薇菈', defSex: '女', ch: '🧙', base: { str: 10, dex: 20, vit: 15, ene: 35 },
       start: ['wand', 'robe'], trees: ['fire', 'frost'],
-      desc: '操縱灰燼與寒霜的術士。拉開距離從遠處清怪，身體脆弱，法力見底就危險。' }
+      desc: '操縱灰燼與寒霜的術士。拉開距離從遠處清怪，身體脆弱，法力見底就危險。' },
+    hunter: { id: 'hunter', name: '灰羽獵人', defName: '凱恩', defSex: '男', defNames: { 男: '凱恩', 女: '希爾妲' }, ch: '🏹', base: { str: 15, dex: 35, vit: 20, ene: 10 },
+      start: ['shortbow', 'leather'], trees: ['bow', 'feather'], title: '最後的灰羽',
+      desc: '鹿角村的獵戶，燒村那夜不在村裡。拿弓保持距離，用陷阱和標記控場；被貼身時最弱。' }
   };
   D.TREES = {
     sword: { name: '劍技系', skills: ['bash', 'whirl', 'charge', 'rift', 'blades'] },
     oath:  { name: '誓約系', skills: ['resolve', 'might', 'mend', 'judgement', 'aegis'] },
     fire:  { name: '焚燼系', skills: ['fireball', 'firewall', 'blaze', 'pyre', 'meteor'] },
     frost: { name: '冰霜系', skills: ['icebolt', 'frostarmor', 'nova', 'blink', 'glacier'] },
-    // 第三棵樹：兩職業共用，要先解鎖；需求看腐化階段、消耗生命
+    bow:     { name: '弓術系', skills: ['aimed', 'multishot', 'pierce', 'ember', 'rain'] },
+    feather: { name: '灰羽系', skills: ['hawkeye', 'trap', 'roll', 'mark', 'crow'] },
+    // 第三棵樹：所有職業共用，要先解鎖；需求看腐化階段、消耗生命
     fallen: { name: '墮落系', shared: true, skills: ['blackpact', 'rot', 'corpseblast', 'avatar', 'fiend'] }
   };
 
@@ -583,6 +596,38 @@
     glacier:    { name: '冰封之域', ch: '🌨️', tier: 5, req: ['nova', 'blink'], type: 'self', mp: 20, cd: 10, elem: 'cold',
       v: L => ({ lo: up(15, 6, L), hi: up(25, 6, L), r: 4 }),
       desc: L => `半徑 4 格內看得見的敵人受冰冷傷害 ${rng(15, 25, 6, L)} 並凍結 2 回合，冷卻 10 回合` },
+    // 弓術系（bow：要拿弓才能用；傷害以武器傷害計算）
+    aimed:     { name: '瞄準射擊', ch: '🎯', tier: 1, req: [], type: 'proj', mp: 2, bow: true,
+      v: L => ({ mult: up(1.5, 0.15, L), ar: up(40, 10, L) }),
+      desc: L => `射一箭 ${pct(up(1.5, 0.15, L))} 武器傷害，命中 +${up(40, 10, L)}` },
+    multishot: { name: '多重箭', ch: '🪶', tier: 2, req: ['aimed'], type: 'proj', mp: 4, bow: true,
+      v: L => ({ n: 3 + (L >= 3) + (L >= 5), mult: up(0.7, 0.05, L) }),
+      desc: L => `朝目標方向扇形射出 ${3 + (L >= 3) + (L >= 5)} 箭，每箭 ${pct(up(0.7, 0.05, L))}` },
+    pierce:    { name: '穿透箭', ch: '➶', tier: 3, req: ['aimed'], type: 'proj', mp: 5, bow: true,
+      v: L => ({ mult: up(1.2, 0.12, L), len: 6 }),
+      desc: L => `貫穿前方 6 格內所有敵人，${pct(up(1.2, 0.12, L))} 武器傷害` },
+    ember:     { name: '燼羽箭', ch: '🔥', tier: 4, req: ['multishot'], type: 'proj', mp: 7, bow: true, elem: 'fire',
+      v: L => ({ mult: 1, lo: up(4, 3, L), hi: up(8, 3, L) }),
+      desc: L => `命中後 3×3 爆燃：火焰傷害 ${rng(4, 8, 3, L)}（吃物理傷害加成），並燃燒 3 回合` },
+    rain:      { name: '箭雨', ch: '🌧️', tier: 5, req: ['pierce', 'ember'], type: 'tile', mp: 12, cd: 8, bow: true,
+      v: L => ({ mult: up(0.6, 0.08, L), turns: 3 }),
+      desc: L => `射程內指定一格，5×5 範圍連下 3 回合箭雨，每回合 ${pct(up(0.6, 0.08, L))} 武器傷害，冷卻 8 回合` },
+    // 灰羽系
+    hawkeye:   { name: '鷹眼', ch: '🦅', tier: 1, req: [], type: 'passive', mp: 0,
+      v: L => ({ range: 1 + (L >= 4), ar: up(15, 5, L) }),
+      desc: L => `被動：弓的射程 +${1 + (L >= 4)}，命中 +${up(15, 5, L)}%` },
+    trap:      { name: '捕獸夾', ch: '🪤', tier: 2, req: [], type: 'tile', mp: 4, range: 4,
+      v: L => ({ lo: up(4, 3, L), hi: up(8, 4, L), root: 2 + (L >= 4), max: 2 + (L >= 3) }),
+      desc: L => `4 格內放一個陷阱，踩到的敵人受到 ${rng(4, 8, 3, L)} 傷害（吃物理加成）並定身 ${2 + (L >= 4)} 回合；最多同時 ${2 + (L >= 3)} 個` },
+    roll:      { name: '翻滾', ch: '🤸', tier: 3, req: ['hawkeye'], type: 'dir', mp: 3, cd: 3,
+      v: L => ({ steps: 2 + (L >= 3), dodge: L >= 5 }),
+      desc: L => `往指定方向翻滾 ${2 + (L >= 3)} 格（可以從敵人旁邊擦過），冷卻 3 回合` },
+    mark:      { name: '獵殺標記', ch: '🔖', tier: 4, req: ['trap'], type: 'tile', mp: 3, mark: true,
+      v: L => ({ pct: up(30, 5, L), turns: 8, mana: 5 }),
+      desc: L => `射程內的敵人受到的傷害 +${up(30, 5, L)}%，持續 8 回合；被標記的敵人死掉時回 5 法力` },
+    crow:      { name: '灰鴉', ch: '🐦', tier: 5, req: ['roll', 'mark'], type: 'self', mp: 10, cd: 25,
+      v: L => ({ hp: up(30, 10, L), lo: up(3, 2, L), hi: up(6, 3, L), turns: 20 }),
+      desc: L => `召喚一隻灰鴉 20 回合：啄傷附近的敵人（${rng(3, 6, 2, L)}）、讓牠啄中的敵人緩速，並讓你視野 +2。冷卻 25 回合` },
     // 墮落系（corr：需要的腐化階段；hp：生命消耗；corrUse：每次施放累積的腐化）
     blackpact:   { name: '黑血契約', ch: '🩸', corr: 1, req: [], type: 'passive', mp: 0,
       v: L => ({ ls: 2 * L }),

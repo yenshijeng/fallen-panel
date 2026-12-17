@@ -223,6 +223,7 @@
       return act(E.wait);
     }
     const near = Math.max(Math.abs(dx), Math.abs(dy)) === 1;
+    if (m && E.canShoot(m)) return act(() => E.shoot(m));   // 拿弓：點射程內的敵人就射
     const merc = E.inCamp() && S.allies.find(a => a.mid && a.x === x && a.y === y);
     const npc = E.npcAt(x, y) || (lv.box && lv.box.x === x && lv.box.y === y) || merc;
     if ((m || npc) && near) return act(() => E.move(Math.sign(dx), Math.sign(dy), !!merc));
@@ -484,6 +485,12 @@
     for (const mp of lv.mpend || []) for (const [x, y] of mp.cells) {
       const d = document.createElement('div'); d.className = 'gfx warn cold'; d.style.transform = pos(x, y); g.appendChild(d);
     }
+    for (const tp of lv.traps || []) {
+      const d = document.createElement('div'); d.className = 'gfx trap'; d.style.transform = pos(tp.x, tp.y); d.textContent = '🪤'; g.appendChild(d);
+    }
+    for (const r of lv.rain || []) for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+      const d = document.createElement('div'); d.className = 'gfx warn rain'; d.style.transform = pos(r.x + dx, r.y + dy); g.appendChild(d);
+    }
     for (const pd of lv.pend) for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
       const d = document.createElement('div'); d.className = 'gfx warn'; d.style.transform = pos(pd.x + dx, pd.y + dy); g.appendChild(d);
     }
@@ -593,6 +600,7 @@
         later(dl, () => {
           const d = addEnt('proj' + (f.fall ? ' fall' : ''), f.x0, f.y0, '<span></span>', ms + 60);
           d.firstChild.textContent = f.ch;
+          if (f.arrow && f.ch === '➶') d.firstChild.style.rotate = (Math.atan2(f.y1 - f.y0, f.x1 - f.x0) * 180 / Math.PI + 45) + 'deg';
           d.style.transitionDuration = ms + 'ms';
           void d.offsetWidth;
           d.style.transform = pos(f.x1, f.y1);
@@ -714,6 +722,7 @@
   }
 
   // ---------- 職業選擇 ----------
+  const isDefName = v => Object.values(D.CLASSES).some(k => k.defName === v || (k.defNames && Object.values(k.defNames).includes(v)));
   let pickCls = null;
   function openClassSelect() {
     $('clFind').classList.toggle('hidden', !FP.Cloud.on() || !!E.state());
@@ -729,7 +738,7 @@
         pickCls = id;
         box.querySelectorAll('.classcard').forEach(x => x.classList.toggle('on', x === b));
         const nm = $('idName');
-        if (!nm.value || Object.values(D.CLASSES).some(k => k.defName === nm.value)) {
+        if (!nm.value || isDefName(nm.value)) {
           nm.value = c.defName;
           const r = document.querySelector(`input[name="idSex"][value="${c.defSex}"]`); if (r) r.checked = true;
         }
@@ -739,6 +748,11 @@
       box.appendChild(b);
     }
     pickCls = null; $('idForm').classList.add('hidden'); $('idName').value = '';
+    // 有分性別預設名的職業（獵人：凱恩／希爾妲）：換性別時，名字還是預設的就跟著換
+    document.querySelectorAll('input[name="idSex"]').forEach(r => r.onchange = () => {
+      const c = pickCls && D.CLASSES[pickCls], nm = $('idName');
+      if (c && c.defNames && r.checked && (!nm.value || isDefName(nm.value))) nm.value = c.defNames[r.value] || c.defName;
+    });
     $('btnStartGame').onclick = () => {
       if (!pickCls) return;
       const sexEl = document.querySelector('input[name="idSex"]:checked');

@@ -126,6 +126,8 @@
     const L = [];
     if (it.kind === 'mat') return [D.MATS[it.id].desc];
     if (it.dmg) L.push(`傷害 ${it.dmg[0]}–${it.dmg[1]}`);
+    const bb = D.BASES[it.base];
+    if (bb && bb.bow) L.push(`弓・射程 ${bb.range}${bb.needDex ? `・需要敏捷 ${bb.needDex}` : ''}`);
     if (it.def) L.push(`防禦 ${it.def}`);
     if (it.unid) return L.concat(['（未鑑定）']);
     return L.concat(it.affixText || []);
@@ -140,7 +142,7 @@
       physPct: 0, arAttr: 0, defAttr: 0, hpAttr: 0, mpAttr: 0, spellPct: 0,
       fallenPct: 0, undeadPct: 0, thorns: 0, dmgRed: 0, crit: 0, dodge: 0, resF: 0, resC: 0, resL: 0, resP: 0, resAll: 0,
       mfPct: 0, goldPct: 0, hpRegen: 0, mpRegen: 0, lifeKill: 0, manaKill: 0, sight: 0, potPct: 0,
-      tree_sword: 0, tree_oath: 0, tree_fire: 0, tree_frost: 0 };
+      tree_sword: 0, tree_oath: 0, tree_fire: 0, tree_frost: 0, tree_bow: 0, tree_feather: 0 };
     for (const a of D.ATTRS) st[a.key] = c.base[a.key] + (p.alloc[a.key] || 0);
     for (const slot of D.SLOTS) {
       const it = p.equip[slot]; if (!it || it.unid) continue;
@@ -149,6 +151,10 @@
       for (const k in it.mods) st[k] = (st[k] || 0) + it.mods[k];
     }
     for (const a of D.ATTRS) a.apply(st, st[a.key]);
+    // 弓：傷害吃敏捷而不是力量
+    const wb = p.equip.weapon && !p.equip.weapon.unid && D.BASES[p.equip.weapon.base];
+    st.bow = !!(wb && wb.bow);
+    if (st.bow) st.physPct += st.dex - st.str;
     S.st = st;   // 先掛上，slx() 要讀「某系技能 +N」
     const om = oathMult(), cf = corrFx();
     const res = slx('resolve');
@@ -156,7 +162,9 @@
     if (p.buffs.frost) st.def += p.buffs.frost.def;
     st.maxhp = Math.round(30 + st.hpAttr + lv * 4 + st.hp + (p.bonusHp || 0));
     st.maxmp = Math.round(8 + Math.floor(st.mpAttr) + lv + st.mp);
-    st.arTotal = Math.round(20 + st.arAttr + st.ar);
+    const hk = slx('hawkeye') ? D.SKILLS.hawkeye.v(slx('hawkeye')) : null;
+    st.arTotal = Math.round((20 + st.arAttr + st.ar) * (1 + (hk ? hk.ar : 0) / 100));
+    st.bowRange = st.bow ? wb.range + (hk ? hk.range : 0) : 0;
     st.defTotal = Math.floor(st.defAttr) + Math.floor(st.def * (1 + st.defPct / 100));
     st.auraPct = p.aura === 'might' ? Math.round(D.SKILLS.might.v(slx('might')).pct * om) : 0;
     const sb = p.buffs.shrine && p.buffs.shrine.type;
@@ -177,6 +185,10 @@
     p.hp = Math.min(p.hp, st.maxhp); p.mp = Math.min(p.mp, st.maxmp);
     p.maxhp = st.maxhp; p.maxmp = st.maxmp; p.def = st.defTotal;
   }
+  E.hasBow = () => !!(S.st && S.st.bow);
+  E.bowRange = () => (S.st && S.st.bowRange) || 0;
+  // 不擲命中的武器傷害（箭雨、陷阱用）
+  const weaponRoll = mult => Math.max(1, Math.round(R().int(S.st.dmin, S.st.dmax) * S.st.mult * mult));
   const hitChance = (ar, def, al, dl) => clamp(Math.round(200 * ar / (ar + def) * al / (al + dl)), 5, 95);
 
   // ---------- 關卡 ----------
@@ -188,7 +200,7 @@
     lv.id = id;
     lv.seen = new Uint8Array(lv.w * lv.h);
     lv.vis = new Uint8Array(lv.w * lv.h);
-    lv.mons = []; lv.items = []; lv.ground = []; lv.pend = []; lv.mpend = []; lv.hazard = []; lv.corpses = [];
+    lv.mons = []; lv.items = []; lv.ground = []; lv.pend = []; lv.mpend = []; lv.hazard = []; lv.corpses = []; lv.traps = []; lv.rain = [];
     lv.event = lv.eventPos ? { id: lv.area.event, x: lv.eventPos.x, y: lv.eventPos.y, used: false } : null;
     return lv;
   }
@@ -392,7 +404,7 @@
     return true;
   }
   function updateFov() {
-    const lv = S.lv, p = S.p, r = (lv.area.type === 'field' ? 7 : 6) + (S.st ? S.st.sight : 0);
+    const lv = S.lv, p = S.p, r = (lv.area.type === 'field' ? 7 : 6) + (S.st ? S.st.sight : 0) + (S.allies.some(a => a.crow && alive(a)) ? 2 : 0);
     lv.vis.fill(0);
     for (let y = p.y - r; y <= p.y + r; y++) for (let x = p.x - r; x <= p.x + r; x++) {
       if (!inside(lv, x, y)) continue;
@@ -427,6 +439,7 @@
     o = o || {};
     if (m.faction === 'neutral') return false;   // 跪著的墮落者不受傷
     if (m.status.rot) n *= 1.2;
+    if (m.status.mark) n *= 1 + m.status.mark.pct / 100;
     if (m.status.cursed && !o.ally) n *= 1.25;
     if (!o.raw) { if (m.fallen && S.st.fallenPct) n *= 1 + S.st.fallenPct / 100; if (m.undead && S.st.undeadPct) n *= 1 + S.st.undeadPct / 100; }
     if (hasAff(m, 'spellRes') && o.c && o.c !== 'out') n *= 0.6;
@@ -517,6 +530,7 @@
       if (cheb(m.x, m.y, S.p.x, S.p.y) <= 1) { const d = hurtPlayer(R().int(3, 6) + m.mlvl * 3, 'fire'); if (d) log(`${m.name} 的屍體爆炸了！你受到 ${d} 點火焰傷害。`, 'hurt'); }
     }
     if (!m.summoned) { lv.corpses = lv.corpses || []; lv.corpses.push({ x: m.x, y: m.y, hp: m.maxhp, until: S.turn + 20 }); if (lv.corpses.length > 30) lv.corpses.shift(); }
+    if (m.status.mark) { S.p.mp = Math.min(S.st.maxmp, S.p.mp + m.status.mark.mana); fx({ k: 'float', x: S.p.x, y: S.p.y, t: '+' + m.status.mark.mana, c: 'cold', delay: 120 }); }
     if (S.st.lifeKill) S.p.hp = Math.min(S.st.maxhp, S.p.hp + S.st.lifeKill);
     if (S.st.manaKill) S.p.mp = Math.min(S.st.maxmp, S.p.mp + S.st.manaKill);
     gainXp(m.xp);
@@ -600,6 +614,7 @@
       if (m.status.taunt && --m.status.taunt.t <= 0) delete m.status.taunt;
       if (m.status.cursed && --m.status.cursed <= 0) delete m.status.cursed;
       if (m.status.rot && --m.status.rot <= 0) delete m.status.rot;
+      if (m.status.mark && --m.status.mark.t <= 0) delete m.status.mark;
       if (m.status.freeze > 0) { m.status.freeze--; continue; }
       if (m.status.stun > 0) { m.status.stun--; continue; }
       let skip = m.slow && S.turn % 2 === 1;
@@ -609,6 +624,7 @@
       if (hasAff(m, 'swift') && !(m.status.slow > 0)) acts++;
       if (S.p.status.slow && S.turn % 2 === 0) acts++;   // 玩家被緩速：怪物每兩回合多動一次
       for (let a = 0; a < acts && !S.dead && m.hp > 0; a++) monAct(m, dist);
+      if (m.status.root && --m.status.root <= 0) delete m.status.root;
       if (S.dead) return;
     }
   }
@@ -627,6 +643,7 @@
     if (m.healer && healerAct(m)) return;
     if (c === 1) return monAttack(m, false, p);
     if (m.still) return;
+    if (m.status.root > 0) { if (m.ranged && c <= 6 && los(lv, m.x, m.y, p.x, p.y)) monAttack(m, true, p); return; }   // 被捕獸夾夾住：不能移動
     if (hasAff(m, 'blinkstep') && c > 2 && c <= 10 && S.turn % 5 === 0) {
       const spots = DIR8.map(([dx, dy]) => [p.x + dx, p.y + dy]).filter(([x, y]) => passable(lv, x, y) && !monAt(lv, x, y));
       if (spots.length) {
@@ -645,7 +662,7 @@
       const d = dist[nx + ny * lv.w];
       if (d >= 0 && d < bd) { bd = d; best = [nx, ny]; }
     }
-    if (best) { m.x = best[0]; m.y = best[1]; }
+    if (best) { m.x = best[0]; m.y = best[1]; stepTrap(m); }
   }
 
   // 鐘樓祭司：每 4 回合治療 4 格內傷得最重的同伴
@@ -848,6 +865,7 @@
   function allyMelee(a, m) {
     fx({ k: 'lunge', who: a.uid, dx: sgn(m.x - a.x), dy: sgn(m.y - a.y) });
     const killed = allyHit(a, m, mercDmg(a));
+    if (!killed && a.slowHit) m.status.slow = Math.max(m.status.slow || 0, 2);
     if (!killed && mercHas(a, 'shieldBash') && R()() < 0.25) m.status.stun = Math.max(m.status.stun || 0, 1);
   }
   // 舊介面：相鄰攻擊（保留給其他隊友類型）
@@ -1023,7 +1041,8 @@
     // 召喚物到期
     for (const a of S.allies.slice()) if (a.temp && --a.temp <= 0) {
       S.allies = S.allies.filter(x => x !== a); fx({ k: 'die', uid: a.uid });
-      log(`${a.name}化成一灘黑水，滲回了地底。`, 'corrupt');
+      if (a.crow) log('灰鴉叫了一聲，飛回了灰燼裡。', 'sys');
+      else log(`${a.name}化成一灘黑水，滲回了地底。`, 'corrupt');
     }
     // 怪物的預告攻擊落下（院長的冰冷彈幕）
     for (const mp of (lv.mpend || []).slice()) if (mp.land <= S.turn) {
@@ -1088,6 +1107,7 @@
     }
     if (!S.dead) alliesAct();
     if (!S.dead) monstersAct();
+    if (!S.dead) hunterGround();
     if (p.status.slow) { p.status.slow--; if (p.status.slow <= 0) delete p.status.slow; }
     // 冷卻與增益
     for (const k in p.cd) { p.cd[k]--; if (p.cd[k] <= 0) delete p.cd[k]; }
@@ -1115,6 +1135,29 @@
     return true;
   };
 
+  // 箭雨與捕獸夾（M7-7）：怪物行動之後結算
+  function hunterGround() {
+    const lv = S.lv;
+    for (const r of (lv.rain || [])) {
+      const cells = [];
+      for (let y = r.y - 2; y <= r.y + 2; y++) for (let x = r.x - 2; x <= r.x + 2; x++) if (inside(lv, x, y) && lv.map[x + y * lv.w] !== T.WALL) cells.push([x, y]);
+      fx({ k: 'area', cells, c: 'phys', rain: true });
+      for (const [x, y] of cells) { const m = monAt(lv, x, y); if (m) damageMon(m, weaponRoll(r.mult), { c: 'out', quiet: true }); }
+      r.t--;
+    }
+    if (lv.rain) lv.rain = lv.rain.filter(r => r.t > 0);
+    for (const m of lv.mons.slice()) stepTrap(m);
+  }
+  // 怪物踩到捕獸夾：受傷並定身
+  function stepTrap(m) {
+    const lv = S.lv, tp = (lv.traps || []).find(t => t.x === m.x && t.y === m.y);
+    if (!tp || m.hp <= 0 || m.faction === 'neutral') return;
+    lv.traps.splice(lv.traps.indexOf(tp), 1);
+    fx({ k: 'area', cells: [[tp.x, tp.y]], c: 'phys' });
+    log(`🪤 ${m.name}踩中了捕獸夾！`, 'skill');
+    const n = Math.round(R().int(tp.lo, tp.hi) * S.st.mult);
+    if (!damageMon(m, n, { c: 'out', quiet: true })) m.status.root = Math.max(m.status.root || 0, tp.root + 1);
+  }
   // 腐化增減（之後祭壇、劇情抉擇也走這裡）
   // ---------- 劇情節點（M5）：交給 LunaTalk 的 AI 演出，純演出、不改數值 ----------
   // k：area 第一次進入區域、event 線索／抉擇、boss 首領倒下、death 死亡、corr 腐化升階、chend 章末
@@ -1180,7 +1223,7 @@
     S.p = { cls, x: 0, y: 0, lvl: 1, xp: 0, hp: 1, mp: 1, alloc: { str: 0, dex: 0, vit: 0, ene: 0 },
       attrPts: 0, skillPts: 1, skills: {}, hotbar: new Array(D.HOTBAR).fill(null), cd: {}, aura: null, buffs: {}, respecs: 0,
       equip: {}, bag: [], belt: [null, null, null, null], rk: { on: true, anon: false },
-      pname: (who && who.name) || D.CLASSES[cls].defName, sex: (who && who.sex) || '男', look: (who && who.look) || '' };
+      pname: (who && who.name) || (D.CLASSES[cls].defNames && who && who.sex ? D.CLASSES[cls].defNames[who.sex] : D.CLASSES[cls].defName), sex: (who && who.sex) || '男', look: (who && who.look) || '' };
     S.p.equip.weapon = makeItem(c.start[0], 1, 'normal');
     S.p.equip.armor = makeItem(c.start[1], 1, 'normal');
     Object.assign(S.p, { uid: uid++, kind: 'player', faction: 'player', ctrl: 'player', playable: true, name: c.name, ch: c.ch });
@@ -1227,7 +1270,7 @@
     const lvls = {};
     for (const id in S.levels) {
       const lv = S.levels[id];
-      lvls[id] = { seen: Array.from(lv.seen).join(''), mons: lv.mons, items: lv.items, ground: lv.ground, pend: lv.pend, shrine: lv.shrine || null, event: lv.event || null, mpend: lv.mpend || [], hazard: lv.hazard || [], corpses: lv.corpses || [] };
+      lvls[id] = { seen: Array.from(lv.seen).join(''), mons: lv.mons, items: lv.items, ground: lv.ground, pend: lv.pend, shrine: lv.shrine || null, event: lv.event || null, mpend: lv.mpend || [], hazard: lv.hazard || [], corpses: lv.corpses || [], traps: lv.traps || [], rain: lv.rain || [] };
     }
     // ns：遊戲代號；ext：分支版本自己的欄位放這裡，不影響主線讀檔
     return JSON.stringify({ v: FP.CONFIG.saveVersion, ns: FP.CONFIG.game, ext: S.ext || {}, roster: S.roster, allyIds: S.allies.map(a => a.uid), seed: S.seed, turn: S.turn, gold: S.gold, uid, p: S.p, cur: S.lv.id, levels: lvls, flags: S.flags, wps: S.wps, portal: S.portal, vassals: S.vassals || [], beats: S.beats || [], log: S.log.slice(-12), dead: S.dead, at: S.savedAt || 0 });
@@ -1265,7 +1308,7 @@
     for (const id in d.levels) {
       const ld = d.levels[id], lv = buildLevel(id);
       for (let i = 0; i < lv.seen.length; i++) lv.seen[i] = ld.seen.charCodeAt(i) === 49 ? 1 : 0;
-      lv.mons = ld.mons.map(migrateMon); lv.items = ld.items; lv.ground = ld.ground || []; lv.pend = ld.pend || []; lv.shrine = ld.shrine || null; if (ld.event) lv.event = ld.event; lv.mpend = ld.mpend || []; lv.hazard = ld.hazard || []; lv.corpses = ld.corpses || [];
+      lv.mons = ld.mons.map(migrateMon); lv.items = ld.items; lv.ground = ld.ground || []; lv.pend = ld.pend || []; lv.shrine = ld.shrine || null; if (ld.event) lv.event = ld.event; lv.mpend = ld.mpend || []; lv.hazard = ld.hazard || []; lv.corpses = ld.corpses || []; lv.traps = ld.traps || []; lv.rain = ld.rain || [];
       S.levels[id] = lv;
     }
     S.flags = d.flags || {}; S.wps = d.wps || ['camp']; S.portal = d.portal || null; S.vassals = d.vassals || []; S.beats = d.beats || [];
@@ -1301,6 +1344,21 @@
     return true;
   };
 
+  // ---------- 射箭（M7-7）：拿弓時點射程內看得見的敵人 ----------
+  E.canShoot = m => !!(m && S.st.bow && visible(m.x, m.y) && cheb(S.p.x, S.p.y, m.x, m.y) <= E.bowRange() && los(S.lv, S.p.x, S.p.y, m.x, m.y));
+  function arrow(x1, y1, o) {
+    const p = S.p, d = cheb(p.x, p.y, x1, y1) * 40;
+    fx(Object.assign({ k: 'proj', x0: p.x, y0: p.y, x1, y1, ch: '➶', ms: d, arrow: true }, o || {}));
+    return d;
+  }
+  const closeMult = m => cheb(S.p.x, S.p.y, m.x, m.y) <= 1 ? 0.7 : 1;   // 貼身射擊 −30%
+  E.shoot = function (m) {
+    if (S.dead || !E.canShoot(m)) return false;
+    const d = arrow(m.x, m.y);
+    attackMon(m, closeMult(m), { noLunge: true, delay: d, verb: '你的箭射中' });
+    endTurn(); return true;
+  };
+
   // ---------- 玩家指令（回傳 true＝畫面要更新） ----------
   E.move = function (dx, dy, talkAlly) {
     if (S.dead) return false;
@@ -1314,7 +1372,7 @@
       log(D.WARDEN.lines.kneel.replace('{name}', m.name), 'floor');
       endTurn(); return true;
     }
-    if (m) { attackMon(m, 1); endTurn(); return true; }
+    if (m) { if (S.st.bow) return E.shoot(m); attackMon(m, 1); endTurn(); return true; }
     if (E.interactAt(nx, ny)) return 'talk';
     if (!passable(lv, nx, ny)) return false;
     const al = S.allies.find(a => a.x === nx && a.y === ny && alive(a));
@@ -1362,7 +1420,7 @@
     if (f.carry) S.flags.c1_due = S.turn + f.carry;
     if (f.corr) E.addCorruption(f.corr);
     if (ev.id === 'c3') {
-      const title = p.cls === 'knight' ? '斷誓者' : '灰燼之子';
+      const title = D.CLASSES[p.cls].title || (p.cls === 'knight' ? '斷誓者' : '灰燼之子');
       D.CH1_END.forEach(t => log(t.replace('{title}', title), 'boss'));
       beat({ k: 'chend', ch: 1, title, route: f.flag });
       if (f.flag === 'ch1_warden') becomeWarden();
@@ -1490,6 +1548,7 @@
   E.skillRange = function (id) {
     const sk = D.SKILLS[id];
     if (id === 'blink') return sk.v(slx(id)).range;
+    if (sk.bow || sk.mark) return E.bowRange() || 5;
     return sk.range || 1;
   };
 
@@ -1504,6 +1563,7 @@
       log(S.p.aura ? `開啟${sk.name}。` : `關閉${sk.name}。`, 'skill');
       save(); return true;
     }
+    if (sk.bow && !S.st.bow) { log(`${sk.name}要拿弓才能用。`, 'warn'); return true; }
     if (S.p.cd[id]) { log(`${sk.name}冷卻中（還要 ${S.p.cd[id]} 回合）。`, 'warn'); return true; }
     if (S.p.mp < sk.mp) { log(`法力不足（${sk.name} 需要 ${sk.mp}）。`, 'warn'); return true; }
     if (sk.hp && S.p.hp <= sk.hp) { log(`生命不足（${sk.name} 要用 ${sk.hp} 點生命）。`, 'warn'); return true; }
@@ -1561,13 +1621,24 @@
       const spot = DIR8.map(([dx, dy]) => [p.x + dx, p.y + dy]).find(([x, y]) => passable(lv, x, y) && !unitAt(x, y) && !monAt(lv, x, y));
       if (!spot) { log('旁邊沒有空位可以召喚。', 'warn'); return true; }
       pay(sk);
-      S.allies.filter(a => a.kind === 'summon').forEach(a => { S.allies = S.allies.filter(x => x !== a); fx({ k: 'die', uid: a.uid }); });
+      S.allies.filter(a => a.kind === 'summon' && !a.crow).forEach(a => { S.allies = S.allies.filter(x => x !== a); fx({ k: 'die', uid: a.uid }); });
       const a = { uid: uid++, kind: 'summon', faction: 'player', ctrl: 'ai', name: '深淵爪牙', ch: '👾', lvl: p.lvl,
         hp: v.hp, maxhp: v.hp, dmin: v.lo, dmax: v.hi, def: 10 + p.lvl * 4, res: 20, ls: 10, range: 1, mode: 'follow',
         status: {}, buffs: {}, cd: {}, skills: {}, temp: v.turns, x: spot[0], y: spot[1] };
       S.allies.push(a);
       fx({ k: 'area', cells: [spot], c: 'dark' });
       log(`👾 地面裂開，一隻深淵爪牙爬了出來（${v.turns} 回合）。`, 'corrupt');
+    } else if (sk.id === 'crow') {
+      const spot = DIR8.map(([dx, dy]) => [p.x + dx, p.y + dy]).find(([x, y]) => passable(lv, x, y) && !unitAt(x, y) && !monAt(lv, x, y));
+      if (!spot) { log('旁邊沒有空位。', 'warn'); return true; }
+      pay(sk);
+      S.allies.filter(a => a.crow).forEach(a => { S.allies = S.allies.filter(x => x !== a); fx({ k: 'die', uid: a.uid }); });
+      const a = { uid: uid++, kind: 'summon', crow: true, faction: 'player', ctrl: 'ai', name: '灰鴉', ch: '🐦', lvl: p.lvl,
+        hp: v.hp, maxhp: v.hp, dmin: v.lo, dmax: v.hi, def: 15 + p.lvl * 5, res: 30, range: 1, mode: 'follow', slowHit: true,
+        status: {}, buffs: {}, cd: {}, skills: {}, temp: v.turns, x: spot[0], y: spot[1] };
+      S.allies.push(a);
+      fx({ k: 'area', cells: [spot], c: 'phys' });
+      log(`🐦 一隻灰鴉落在你肩上（${v.turns} 回合）。周圍亮了一點。`, 'skill');
     } else if (sk.id === 'glacier') {
       pay(sk);
       const cells = [];
@@ -1609,7 +1680,10 @@
       cheb(p.x, p.y, x, y) > range ? `超出射程（${range} 格）。` :
       lv.map[x + y * lv.w] === T.WALL ? '那裡是牆。' :
       sk.id === 'blink' && unitAt(x, y) ? '那裡不是空地。' :
-      sk.id === 'corpseblast' && !(lv.corpses || []).some(c => c.x === x && c.y === y) ? '那裡沒有屍體。' : '';
+      sk.id === 'corpseblast' && !(lv.corpses || []).some(c => c.x === x && c.y === y) ? '那裡沒有屍體。' :
+      sk.id === 'trap' && (!passable(lv, x, y) || unitAt(x, y) || monAt(lv, x, y) || (lv.traps || []).some(t => t.x === x && t.y === y)) ? '那裡放不了陷阱。' :
+      sk.id === 'mark' && !monAt(lv, x, y) ? '要點一個敵人。' :
+      sk.id === 'rain' && !los(lv, p.x, p.y, x, y) ? '射不到那裡。' : '';
     if (why && !quiet) log(why, 'warn');
     return !why;
   }
@@ -1624,10 +1698,12 @@
       if (!dx && !dy) return true;
       if (sk.id === 'charge' && !(dx === 0 || dy === 0 || adx === ady)) { log('突進只能朝直線或斜線方向。', 'warn'); return true; }
       if ((sk.id === 'bash' || sk.id === 'blades') && Math.max(adx, ady) !== 1) { log(`${sk.name}只能打相鄰的敵人。`, 'warn'); return true; }
+      if (sk.id === 'roll' && !(dx === 0 || dy === 0 || adx === ady)) { log('翻滾只能朝直線或斜線方向。', 'warn'); return true; }
       if (sk.id === 'rift' && !(dx === 0 || dy === 0 || adx === ady)) { log('裂地斬只能朝直線或斜線方向。', 'warn'); return true; }
       E.cancelTarget();
       return castDirSkill(sk, L, sgn(dx), sgn(dy));
     }
+    if (sk.type === 'proj' && sk.bow) return castBow(sk, v, x, y);
     if (sk.type === 'proj') {
       if (x === p.x && y === p.y) return true;
       const tr = trace(x, y, sk.range);
@@ -1681,6 +1757,22 @@
         let hit = 0;
         for (const [cx, cy] of cells) { const m = monAt(lv, cx, cy); if (m && m.faction !== 'neutral') { hit++; spellHit(m, Math.round(n * 0.8), n, 'dark', { flat: true, delay: 60 }); } }
         log(`🦴 屍體炸開${hit ? '，波及 ' + hit + ' 個敵人' : ''}。`, 'corrupt');
+      } else if (sk.id === 'trap') {
+        lv.traps = lv.traps || [];
+        lv.traps.push({ x, y, lo: v.lo, hi: v.hi, root: v.root });
+        while (lv.traps.length > v.max) lv.traps.shift();
+        fx({ k: 'area', cells: [[x, y]], c: 'phys' });
+        log('🪤 你埋下一個捕獸夾。', 'skill');
+      } else if (sk.id === 'mark') {
+        const m = monAt(lv, x, y);
+        arrow(x, y, { ch: '🔖' });
+        m.status.mark = { t: v.turns + 1, pct: v.pct, mana: v.mana }; m.awake = true; S.target = m;
+        log(`🔖 ${m.name}被標上了獵殺標記（受到的傷害 +${v.pct}%）。`, 'skill');
+      } else if (sk.id === 'rain') {
+        lv.rain = lv.rain || [];
+        lv.rain.push({ x, y, t: v.turns, mult: v.mult });
+        arrow(x, y, { ch: '🌧️' });
+        log('🌧️ 你朝天空連射，箭雨即將落下。', 'skill');
       } else if (sk.id === 'blink') {
         fx({ k: 'trail', cells: [[p.x, p.y]], c: 'cold' });
         p.x = x; p.y = y;
@@ -1694,8 +1786,70 @@
     return true;
   };
 
+  // 弓術系的投射技能
+  function castBow(sk, v, x, y) {
+    const p = S.p, lv = S.lv, R0 = E.bowRange();
+    if (x === p.x && y === p.y) return true;
+    if (sk.id === 'multishot') {
+      const a0 = Math.atan2(y - p.y, x - p.x), hits = new Set();
+      E.cancelTarget(); pay(sk);
+      let hit = 0;
+      for (let i = 0; i < v.n; i++) {
+        const a = a0 + (i - (v.n - 1) / 2) * 0.26;
+        const tr = trace(p.x + Math.round(Math.cos(a) * 20), p.y + Math.round(Math.sin(a) * 20), R0);
+        if (!tr || !tr.path.length) continue;
+        const d = arrow(tr.end[0], tr.end[1], { delay: i * 30 });
+        if (tr.mon && !hits.has(tr.mon)) { hits.add(tr.mon); hit++; attackMon(tr.mon, v.mult * closeMult(tr.mon), { noLunge: true, quiet: true, delay: d + i * 30 }); }
+      }
+      log(`🪶 多重箭${hit ? '射中 ' + hit + ' 個敵人' : '沒有射中'}。`, 'skill');
+      endTurn(); return true;
+    }
+    if (sk.id === 'pierce') {
+      const ddx = x - p.x, ddy = y - p.y, k = v.len / Math.max(Math.abs(ddx), Math.abs(ddy));
+      const cells = [];
+      for (const [cx, cy] of line(p.x, p.y, p.x + Math.round(ddx * k), p.y + Math.round(ddy * k))) { if (!passable(lv, cx, cy) && !monAt(lv, cx, cy)) break; cells.push([cx, cy]); if (cells.length >= v.len) break; }
+      if (!cells.length) { log('那個方向被擋住了。', 'warn'); return true; }
+      E.cancelTarget(); pay(sk);
+      const end = cells[cells.length - 1], d = arrow(end[0], end[1], { pierce: true });
+      let hit = 0;
+      cells.forEach((c, i) => { const m = monAt(lv, c[0], c[1]); if (m) { hit++; attackMon(m, v.mult * closeMult(m), { noLunge: true, quiet: true, arBonus: 30, delay: Math.round(d * (i + 1) / cells.length) }); } });
+      log(`➶ 穿透箭${hit ? '貫穿 ' + hit + ' 個敵人' : '射進了黑暗'}。`, 'skill');
+      endTurn(); return true;
+    }
+    const tr = trace(x, y, R0);
+    if (!tr || !tr.path.length) { log('那個方向被擋住了。', 'warn'); return true; }
+    E.cancelTarget(); pay(sk);
+    const d = arrow(tr.end[0], tr.end[1], sk.id === 'ember' ? { ch: '🔥' } : null);
+    if (sk.id === 'aimed') {
+      if (tr.mon) attackMon(tr.mon, v.mult * closeMult(tr.mon), { noLunge: true, arBonus: v.ar, delay: d, verb: '🎯 瞄準射擊命中', big: true });
+      else log('箭沒有射中任何東西。', 'miss');
+    } else if (sk.id === 'ember') {
+      if (tr.mon) attackMon(tr.mon, v.mult * closeMult(tr.mon), { noLunge: true, delay: d, quiet: true });
+      const cells = [];
+      for (let yy = -1; yy <= 1; yy++) for (let xx = -1; xx <= 1; xx++) if (passable(lv, tr.end[0] + xx, tr.end[1] + yy) || monAt(lv, tr.end[0] + xx, tr.end[1] + yy)) cells.push([tr.end[0] + xx, tr.end[1] + yy]);
+      fx({ k: 'area', cells, c: 'fire', delay: d });
+      const mm = S.st.mult; let hit = 0;
+      for (const [cx, cy] of cells) { const m = monAt(lv, cx, cy); if (m) { hit++; spellHit(m, Math.round(v.lo * mm), Math.round(v.hi * mm), 'fire', { flat: true, burn: true, delay: d + 40 }); } }
+      log(`🔥 燼羽箭爆燃${hit ? '，燒到 ' + hit + ' 個敵人' : ''}。`, 'skill');
+    }
+    endTurn(); return true;
+  }
+
   function castDirSkill(sk, L, dx, dy) {
     const p = S.p, lv = S.lv, v = sk.v(L);
+    if (sk.id === 'roll') {
+      const trail = []; let steps = 0;
+      while (steps < v.steps) {
+        const nx = p.x + dx, ny = p.y + dy;
+        if (!passable(lv, nx, ny) || unitAt(nx, ny) || monAt(lv, nx, ny)) break;
+        trail.push([p.x, p.y]); p.x = nx; p.y = ny; steps++;
+      }
+      if (!steps) { log('那個方向滾不過去。'); return true; }
+      pay(sk);
+      fx({ k: 'trail', cells: trail, c: 'phys' });
+      log(`🤸 你翻滾了 ${steps} 格。`, 'skill');
+      autoPickup(); endTurn(); return true;
+    }
     if (sk.id === 'bash') {
       const m = monAt(lv, p.x + dx, p.y + dy);
       if (!m) { log('那個方向沒有敵人。'); return true; }
@@ -1841,6 +1995,8 @@
     const p = S.p, it = p.bag[bagIdx];
     if (!it || it.kind !== 'gear') return false;
     if (it.unid) { log('未鑑定的物品不能裝備。', 'warn'); return true; }
+    const nd = D.BASES[it.base] && D.BASES[it.base].needDex;
+    if (nd && S.st.dex < nd) { log(`${E.itemName(it)}需要 ${nd} 點敏捷才拉得開（你現在 ${S.st.dex}）。`, 'warn'); return true; }
     let slot = it.slot;
     if (slot === 'ring') slot = !p.equip.ring1 ? 'ring1' : !p.equip.ring2 ? 'ring2' : 'ring1';
     p.bag.splice(bagIdx, 1);
