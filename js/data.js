@@ -1079,7 +1079,7 @@
 
   // 升級所需經驗
   D.xpNeed = lvl => Math.floor(60 * Math.pow(lvl, 1.6));
-  D.MAX_LVL = 30;
+  D.MAX_LVL = 40;   // 第 3 章開放時從 30 提高（第 3 章打完約 28 級，留給第 4、5 章）
   D.SKILL_MAX = 5;
   D.TIER_LVL = [1, 6, 12, 18, 24];
   D.HOTBAR = 6;
