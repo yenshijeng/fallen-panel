@@ -61,6 +61,7 @@ with sync_playwright() as p:
     r = E("const a=S.allies.find(x=>x.mid==='mei');S.lv.mons=[];a.x=S.p.x+1;a.y=S.p.y;a.cd={};S.p.plague=2;FP.E._setLevel(22);S.p.hp=10;S.turnPending=true;E.finishTurn();return [S.p.plague,S.p.hp>10]")
     check('草藥（Lv4）：治好你 1 層疫病、回血', r == [1, True])
     check('梅可以邀請私下相處、葛雷不行', E("return [D.PRIVATE.who.mei===1,!D.PRIVATE.who.grey]") == [True, True])
+    check('新底材、草藥、聖水、葛雷、梅都有圖', E("return ['it_longblade','it_whalebow','it_netbelt','it_pot_herb','it_pot_holy'].every(k=>FP.IMG.icons.has(k))&&FP.IMG.merc.grey==='merc_grey'&&FP.IMG.full.has('merc_mei')") is True)
     check('沒有頁面錯誤', not errs)
     if errs: print(errs[:3])
     E("localStorage.removeItem('fp-ch3')")

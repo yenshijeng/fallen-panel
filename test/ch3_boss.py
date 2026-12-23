@@ -54,7 +54,7 @@ with sync_playwright() as p:
     check('站在預告範圍裡被根纏住', r == [True, 'vine'])
     r = E("const lv=S.lv,p=S.p,B=lv.mons.find(m=>m.type==='anselia');S.p.status={};S.p.x=B.x-3;S.p.y=B.y;const hp=S.p.hp=99999;for(let k=0;k<6;k++){B.cd.root=1e9;FP.E._monAct(B,FP.E._dist())}return S.p.hp<hp")
     check('第二階段：藤蔓遠程攻擊', r is True)
-    r = E("const lv=S.lv,B=lv.mons.find(m=>m.type==='anselia');B.hp=250;B.cd.root=1e9;S.turnPending=true;E.finishTurn();S.p.x=B.x-7;S.p.y=B.y;S.turnPending=true;E.finishTurn();S.p.hp=99999;const a=[B.phase,B.closed,(lv.dw||[]).length>0];const inside=Math.max(Math.abs(S.p.x-B.x),Math.abs(S.p.y-B.y));return a.concat([inside<=6])")
+    r = E("const lv=S.lv,B=lv.mons.find(m=>m.type==='anselia');B.hp=250;B.cd.root=1e9;S.turnPending=true;E.finishTurn();let sp=null;for(let dy=-7;dy<=7&&!sp;dy++)for(let dx=-7;dx<=7&&!sp;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==7)continue;const x=B.x+dx,y=B.y+dy;if(x>0&&y>0&&x<lv.w&&y<lv.h&&!FP.solid(lv.map[x+y*lv.w])&&!lv.mons.some(m=>m.hp>0&&m.x===x&&m.y===y))sp=[x,y]}S.p.x=sp[0];S.p.y=sp[1];S.turnPending=true;E.finishTurn();S.p.hp=99999;const a=[B.phase,B.closed,(lv.dw||[]).length>0];const inside=Math.max(Math.abs(S.p.x-B.x),Math.abs(S.p.y-B.y));return a.concat([inside<=6])")
     check('第三階段：外圈長成樹牆、站在外面的人被推進來', r == [3, 1, True, True])
     r = E("const lv=S.lv,B=lv.mons.find(m=>m.type==='anselia');for(let k=0;k<30;k++){B.cd.root=1e9;S.turnPending=true;E.finishTurn();S.p.hp=99999;S.p.status={}}const ok=[];for(let y=-3;y<=3;y++)for(let x=-3;x<=3;x++)ok.push(lv.map[B.x+x+(B.y+y)*lv.w]!==T.WALL||lv.dw.indexOf(B.x+x+(B.y+y)*lv.w)<0);return [B.closed,B.arena.r,ok.every(Boolean)]")
     check('最多縮到中間 7×7', r == [4, 3, True])

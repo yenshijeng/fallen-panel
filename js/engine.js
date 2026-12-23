@@ -170,6 +170,7 @@
     if (p.buffs.frost) st.def += p.buffs.frost.def;
     st.maxhp = Math.round(30 + st.hpAttr + lv * 4 + st.hp + (p.bonusHp || 0));
     // 疫病每層、賽斯剛剪過根：最大生命打折
+    if (S.flags.c9_self) st.maxhp = Math.max(1, Math.round(st.maxhp * (1 - D.C9_SELF.hpPct / 100)));   // 由自己當根
     if (p.plague || p.buffs.trim) st.maxhp = Math.max(1, Math.round(st.maxhp * (1 - (p.plague || 0) * D.PLAGUE.hpPct / 100) * (p.buffs.trim ? 1 - D.PLAGUE.trimHpPct / 100 : 1)));
     st.maxmp = Math.round(8 + Math.floor(st.mpAttr) + lv + st.mp);
     const hk = slx('hawkeye') ? D.SKILLS.hawkeye.v(slx('hawkeye')) : null;
@@ -499,6 +500,7 @@
     wardenify(lv);
     if (lv.tidal && lv.tidal.length && !lv.tide) lv.tide = { high: false, next: S.turn + D.TIDE.low };
     cultCalm(lv);
+    ch3Shape(lv);
     if (S.p.inTown) { lv.seen.fill(1); refreshShop(); refreshBlack(); checkCarry(); if (lv.campId === 'oasis') { giveCure(); mineIncome(); } }
     if (!S.p.inTown && chOf(lv) === 3) S.flags.trim_armed = true;
     if (!S.p.inTown && chOf(lv) === 2) { S.flags.cure_armed = true; S.flags.mine_armed = true; S.flags.job_armed = true; rollHunters(lv); }
@@ -704,7 +706,7 @@
     }
     for (const u of D.UNIQUES) if (u.boss === m.type) { const it = makeUnique(u, m.mlvl); placeItem(m.x, m.y, { kind: 'gear', item: it }); log(`${m.name}身上掉出了一件暗金：${u.name}。`, 'rare'); }
     if (m.type === 'addict' && R()() < D.AMBER.addictDrop) placeItem(m.x, m.y, { kind: 'pot', item: potion('amber') });
-    if ((m.type === 'cultist' || m.type === 'choirNun') && !m.summoned && R()() < D.PLAGUE.holyDrop) placeItem(m.x, m.y, { kind: 'pot', item: potion('holy') });
+    if ((m.type === 'cultist' || m.type === 'choirNun') && !m.summoned && !S.flags.c9_self && R()() < D.PLAGUE.holyDrop) placeItem(m.x, m.y, { kind: 'pot', item: potion('holy') });
     if (m.type === 'thirster') for (let k = 0; k < D.AMBER.thirsterDrop; k++) placeItem(m.x, m.y, { kind: 'pot', item: potion('amber') });
     if (m.type === 'regent') {
       if (D.BOUNTY.clearHalf && S.bounty) { const h = Math.ceil(S.bounty / 2); E.addBounty(-h, '攝政倒台，城裡亂成一團，沒人顧得上通緝令'); }
@@ -1113,7 +1115,7 @@
     if (m.chill) { if (!p.status.slow) log('刺骨的寒意讓你的動作變慢了。', 'hurt'); p.status.slow = Math.max(p.status.slow || 0, 2); }
     if (m.sandTrail) { if (!p.status.slow) log('流沙纏上你的腿，你的動作變慢了。', 'hurt'); p.status.slow = Math.max(p.status.slow || 0, 2); }
     if (m.curse) { if (!p.status.hexed) log(`${m.name} 的詛咒纏上了你：受到的傷害 +20%。`, 'hurt'); p.status.hexed = 4; }
-    if (m.plague && chOf(S.lv) === 3 && !p.buffs.holy && (p.plague || 0) < D.PLAGUE.max && R()() < D.PLAGUE.chance * (1 - Math.min(90, S.st.plagueRes || 0) / 100)) E.addPlague(1, m.name);
+    if (m.plague && chOf(S.lv) === 3 && !p.buffs.holy && (p.plague || 0) < D.PLAGUE.max && R()() < D.PLAGUE.chance * (S.flags.c8_burn ? D.C8_BURN.plague : 1) * (1 - Math.min(90, S.st.plagueRes || 0) / 100)) E.addPlague(1, m.name);
     if (m.entangle && !p.status.stuck && R()() < D.CH3_TRAITS.entangle) { p.status.stuck = 'vine'; log(`${m.name} 的根纏住了你的腳，下一步得先掙脫。`, 'hurt'); }
     if (m.knock && !ranged && R()() < 0.35) {   // 墮落駝獸：把你撞退一格
       const kx = p.x + sgn(p.x - m.x), ky = p.y + sgn(p.y - m.y);
@@ -1854,8 +1856,26 @@
     if (f.corr) E.addCorruption(f.corr);
     if (f.bounty) E.addBounty(f.bounty, def.title.replace(/^抉擇.　/, ''));
     if (f.amber) { const n = giveAmber(f.amber); log(`🟤 收下 ${n} 瓶黑琥珀（腰帶滿了就放背包）。`, 'loot'); }
-    if (f.flag === 'c5_trade') S.flags.fallen_tree = true;
+    if (f.root) E.addRoot(f.root);
+    if (f.flag === 'c5_trade' || f.flag === 'c8_trade') S.flags.fallen_tree = true;
     if (f.flag === 'c4_burn') for (const L of Object.values(S.levels)) if (L.id === 'city' || (L.area && L.area.id === 'city')) L.mons = L.mons.filter(m => m.type !== 'addict');
+    if (ev.id === 'c7' && f.flag === 'c7_truth') {   // 說出真相：看腐化
+      const st = CG.stage(p.corr), A = D.C7_TRUTH;
+      if (st <= A.calmMax) { S.flags.c7_truth_calm = true; log(A.calm, 'sys'); }
+      else if (st >= A.huntMin) { S.flags.cult_hunt = true; log(A.hunt, 'warn'); huntPack(S.lv); }
+      else log(A.mid, 'sys');
+      beat({ k: 'truth', out: S.flags.c7_truth_calm ? 'calm' : S.flags.cult_hunt ? 'hunt' : 'mid' });
+    }
+    if (ev.id === 'c7' || ev.id === 'c8') ch3Shape(S.lv);
+    if (ev.id === 'c9') {
+      if (f.flag === 'c9_hold') S.flags.vio_forest = true;
+      if (f.flag === 'c9_self') { recalc(); p.hp = Math.min(p.hp, S.st.maxhp); log(`你的最大生命永久 −${D.C9_SELF.hpPct}%。港口那頭傳來鐘聲——救護院的病人，一個一個醒了過來。`, 'hurt'); }
+      if (f.flag === 'ch3_warden') { E.addRoot(D.PLAGUE.rootMax); for (const L of Object.values(S.levels)) forestify(L); log('🌳 腐林成了你的第三座城。', 'corrupt'); }
+      const title = D.CLASSES[p.cls].title || '斷誓者';
+      D.CH3_END.forEach(t => log(t, 'boss'));
+      beat({ k: 'chend', ch: 3, title, route: f.flag });
+      log('（第 4 章將在之後的版本開放。）', 'sys');
+    }
     if (ev.id === 'c6') {
       if (f.flag === 'c6_seal') {
         const alive = R()() < 0.5; S.flags[alive ? 'kira_alive' : 'kira_gone'] = true;
@@ -1891,7 +1911,14 @@
     kira_met: '在王陵谷救出逃出宮的綺菈女王', dead_regent: '擊敗攝政瓦洛斯',
     c6_seal: '第 2 章抉擇三：以女王的血封印第二封印', c6_devour: '第 2 章抉擇三：吞噬第二封印的核心', ch2_warden: '第 2 章抉擇三：取代第二封印的看守者，沉沙商都成為主角的第二座城',
     kira_alive: '綺菈活了下來，但從此被綁在金頂宮', kira_gone: '綺菈自己選擇用命封住了第二封印',
-    ch3_start: '搭走私船灰鷗號來到霧雨港外（第 3 章）', seth_saved: '從慈光救護院救出瘟疫醫生賽斯，他上了灰鷗號', vio_met: '在腐林外圍遇見守林人薇歐'
+    ch3_start: '搭走私船灰鷗號來到霧雨港外（第 3 章）', seth_saved: '從慈光救護院救出瘟疫醫生賽斯，他上了灰鷗號', vio_met: '在腐林外圍遇見守林人薇歐',
+    note_queue: '在雨碼頭看到排隊領聖水、手背長根的人', note_ship: '在沉船裡找到線索：第一批聖水是從森林運出港的', dead_captain: '擊敗沉船墓場的溺死的船長',
+    c7_block: '第 3 章抉擇一：擋下慈光會的遊行，把被押的人帶上灰鷗號', c7_join: '第 3 章抉擇一：喝下聖水、混進慈光會的遊行', c7_truth: '第 3 章抉擇一：在遊行前把聖水的真相說出來',
+    c7_truth_calm: '說出真相之後，一半的信徒放下了聖水', cult_hunt: '說出真相時被當成瘟疫的化身，整個霧雨港的慈光會都在追殺主角',
+    c8_give: '第 3 章抉擇二：把聖水分給疫村的人（他們會變成森林的根）', c8_burn: '第 3 章抉擇二：燒掉疫村', c8_trade: '第 3 章抉擇二：跟疫村老樹的聲音交換',
+    dead_anselia: '擊敗慈光院長安瑟拉',
+    c9_hold: '第 3 章抉擇三：讓根繼續撐著第三封印（港口一輩子離不開聖水；薇歐留在森林）', c9_self: '第 3 章抉擇三：斬斷所有的根，由主角自己當根（全港痊癒、聖水消失；薇歐自由了）',
+    c9_devour: '第 3 章抉擇三：吞噬第三封印的核心', ch3_warden: '第 3 章抉擇三：取代第三封印的看守者，腐林成了主角的第三座城', vio_forest: '薇歐留在森林裡'
   };
   E.snapshot = function () {
     if (!S || !S.p) return { ch: 1, area: '尚未開局' };
@@ -2662,7 +2689,7 @@
     save(); return true;
   };
   // ---------- 價格（腐化影響） ----------
-  E.shopMul = () => (CG.stage(S.p.corr) >= D.CAMP_RULES.shopMarkup.stage ? D.CAMP_RULES.shopMarkup.mul : 1) * (S.lv && S.lv.campId === 'oasis' ? E.bountyStage().shop * (S.flags.c5_free ? 0.9 : 1) : 1);
+  E.shopMul = () => (CG.stage(S.p.corr) >= D.CAMP_RULES.shopMarkup.stage ? D.CAMP_RULES.shopMarkup.mul : 1) * (S.lv && S.lv.campId === 'oasis' ? E.bountyStage().shop * (S.flags.c5_free ? 0.9 : 1) : 1) * (S.lv && S.lv.campId === 'ship' && S.flags.c7_block ? 0.9 : 1);
   E.stockPrice = i => Math.round(D.TOWN.stock[i].price * E.shopMul());
   // 無面者的黑市
   // 黑琥珀：拿到手（劇情、黑市）先放腰帶空格，滿了放背包
@@ -2721,8 +2748,44 @@
   // 根長到第三階：慈光會的人把你當自己人（不主動攻擊；你先動手就翻臉）
   function cultCalm(lv) {
     if (!lv || chOf(lv) !== 3 || (S.p.root || 0) < D.PLAGUE.rootMax) return;
+    if (S.flags.cult_hunt || S.flags.ch2_warden) return;   // 說出真相時已經墮落／取代第二封印：慈光會不認你
+    if (S.flags.c7_block && lv.area.id === 'harbor') return;   // 擋下遊行：下港區的信徒記得你
     for (const m of lv.mons) if (m.cult && m.hp > 0 && m.faction === 'enemy' && !m.provoked && !m.boss) m.faction = 'watch';
   }
+  // 第 3 章抉擇讓某些區域的怪物變少（只做一次，記在區域上）
+  function thinOut(lv, key, ratio, pred) {
+    lv.thin = lv.thin || {};
+    if (lv.thin[key]) return;
+    lv.thin[key] = true;
+    const cand = lv.mons.filter(m => m.hp > 0 && !m.boss && (!pred || pred(m)));
+    const n = Math.round(cand.length * ratio);
+    const drop = new Set(); while (drop.size < n) drop.add(cand[R().int(0, cand.length - 1)]);
+    lv.mons = lv.mons.filter(m => !drop.has(m));
+  }
+  function ch3Shape(lv) {
+    if (!lv || chOf(lv) !== 3 || lv.area.type === 'camp') return;
+    const id = lv.area.id;
+    if (S.flags.c7_join && id === 'hosp1') thinOut(lv, 'join', 0.5);
+    if (S.flags.c7_truth_calm && id === 'harbor') thinOut(lv, 'calm', 0.5, m => m.cult);
+    if (S.flags.c8_give && D.FOREST_AREAS.includes(id)) thinOut(lv, 'give', D.C8_GIVE.thin);
+    forestify(lv);
+  }
+  // 腐林認得你：取代第二封印的看守者（不是慈光會的怪）／取代第三封印的看守者（全部）不再主動攻擊
+  function forestify(lv) {
+    if (!lv || !lv.area || !D.FOREST_AREAS.includes(lv.area.id)) return;
+    const all = S.flags.ch3_warden, some = S.flags.ch2_warden;
+    if (!all && !some) return;
+    for (const m of lv.mons) if (m.hp > 0 && m.faction === 'enemy' && !m.boss && !m.provoked && (all || !m.cult)) m.faction = 'watch';
+  }
+  // 說出真相卻已經墮落：下港區多一群精英信徒
+  function huntPack(lv) {
+    const spots = []; for (let r = 3; r <= 6 && spots.length < 8; r++) for (const [dx, dy] of DIR8) { const x = S.p.x + dx * r, y = S.p.y + dy * r; if (passable(lv, x, y) && !unitAt(x, y)) spots.push([x, y]); }
+    for (let k = 0; k < 4 && spots.length; k++) {
+      const [x, y] = spots.splice(R().int(0, spots.length - 1), 1)[0];
+      const m = makeMonster(k ? 'cultist' : 'hospKnight', lv.area.mlvl + 1, x, y, R()); if (!k) makeElite(m, R()); m.awake = true; lv.mons.push(m);
+    }
+  }
+  E._ch3Shape = () => ch3Shape(S.lv);
   // 賽斯：疫病全治（免費）；剪根每趟出船回來一次
   E.sethCure = function () {
     if (!S.p.plague) return false;
@@ -2756,7 +2819,7 @@
   function refreshBlack() {
     const p = S.p, f = D.CAMP_RULES.faceless, ilvl = Math.min(p.deep || 1, 3) + 2;
     p.amberStock = S.flags.ch2_start && S.lv && (S.lv.campId === 'oasis' || S.lv.campId === 'ship') ? D.AMBER.blackStock : 0;
-    p.holyStock = S.flags.c6_devour && S.lv && S.lv.campId === 'ship' ? D.PLAGUE.holyStock : 0;   // 吞噬路線：黑市多一欄聖水
+    p.holyStock = S.flags.c6_devour && !S.flags.c9_self && S.lv && S.lv.campId === 'ship' ? D.PLAGUE.holyStock : 0;   // 吞噬路線：黑市多一欄聖水
     p.black = [];
     if (CG.stage(p.corr) < 3) return;
     const n = R().int(f.gearCount[0], f.gearCount[1]);

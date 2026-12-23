@@ -78,29 +78,37 @@
     // M9-1 骨架：地形與怪物先借第 2 章的，M9-3 換成新的；首領 M9-4 才放
     camp3:   { id: 'camp3',   name: '灰鷗號',       type: 'camp',    ch: 3, fixCamp: 'ship', w: 24, h: 18, mlvl: 0,
                monsters: [], down: 'dock', wp: true },
-    dock:    { id: 'dock',    name: '雨碼頭', see: '半泡在海水裡的碼頭，排隊領聖水的人龍，每個人的手背上都有細細的根',
+    dock:    { id: 'dock',    name: '雨碼頭', event: 'note_queue', eventAt: 0.55, see: '半泡在海水裡的碼頭，排隊領聖水的人龍，每個人的手背上都有細細的根',
                type: 'field',   ch: 3, style: 'dock',  w: 44, h: 32, mlvl: 15, safe: 10,
                monsters: ['dockWorker', 'dockWorker', 'drowned', 'crab'], up: 'camp3', side: 'wreck1', next: 'harbor', wp: true, gen: { wall: 0.4, tide: 0.16 } },
-    wreck1:  { id: 'wreck1',  name: '沉船墓場 第1層', see: '退潮後露出來的一整片沉船，船身上長滿藤壺，最大的那艘船艙裡堆著空的聖水瓶',
+    wreck1:  { id: 'wreck1',  name: '沉船墓場 第1層', event: 'note_ship', eventAt: 0.7, see: '退潮後露出來的一整片沉船，船身上長滿藤壺，最大的那艘船艙裡堆著空的聖水瓶',
                type: 'dungeon', ch: 3, style: 'wreck', w: 36, h: 28, mlvl: 16,
                monsters: ['drowned', 'eel', 'crab'], up: 'dock', down: 'wreck2', wp: true, gen: { tide: 0.12 } },
     wreck2:  { id: 'wreck2',  name: '沉船墓場 第2層', type: 'dungeon', ch: 3, style: 'wreck', w: 36, h: 28, mlvl: 17,
                monsters: ['drowned', 'drowned', 'eel'], up: 'wreck1', gen: { tide: 0.12 }, boss: 'captain' },
-    harbor:  { id: 'harbor',  name: '霧雨港・下港區', see: '終年下雨的下港區，慈光會的白袍信徒在街口發聖水，牆上貼著灰疫的告示與救護院的感謝狀',
+    harbor:  { id: 'harbor',  name: '霧雨港・下港區', event: 'c7', eventAt: 0.6, see: '終年下雨的下港區，慈光會的白袍信徒在街口發聖水，牆上貼著灰疫的告示與救護院的感謝狀',
                type: 'field',   ch: 3, style: 'port',  w: 46, h: 34, mlvl: 17, dens: 1.3, safe: 10,
                monsters: ['cultist', 'cultist', 'ratSwarm', 'dockWorker'], up: 'dock', side: 'hosp1', next: 'forest', wp: true, gen: { wall: 0.36 } },
-    hosp1:   { id: 'hosp1',   name: '慈光救護院 第1層', see: '白牆與燭光的救護院，病床上的人安詳地睡著，被單底下有東西在慢慢長',
+    hosp1:   { id: 'hosp1',   name: '慈光救護院 第1層',
+               see: { all: '白牆與燭光的救護院，病床上的人安詳地睡著，被單底下有東西在慢慢長',
+                 knight: '白牆與燭光的救護院；走廊盡頭站崗的救護騎士，是當年替主角站過一夜崗的同袍——他手背上長滿了根，抬頭時還認得主角',
+                 mage: '白牆與燭光的救護院；研究室桌上攤著聖水的紀錄，頁邊引用的正是主角當年在灰塔被禁的論文——主角的禁術，是讓聖水「更純」的關鍵',
+                 hunter: '白牆與燭光的救護院；一間病房裡躺著鹿角村燒村那夜活下來的幾個人，身上冒出了枝芽，還叫得出主角的名字' },
                type: 'dungeon', ch: 3, style: 'hosp',  w: 40, h: 30, mlvl: 18, dens: 1.6,
                monsters: ['sproutPatient', 'sproutPatient', 'choirNun', 'hospKnight'], up: 'harbor', down: 'hosp2', wp: true },
-    hosp2:   { id: 'hosp2',   name: '慈光救護院 第2層', meet: 'seth_saved', type: 'dungeon', ch: 3, style: 'hosp',  w: 40, h: 30, mlvl: 18, dens: 1.6,
+    hosp2:   { id: 'hosp2',   name: '慈光救護院 第2層', event: 'seth', eventAt: 'last', type: 'dungeon', ch: 3, style: 'hosp',  w: 40, h: 30, mlvl: 18, dens: 1.6,
                monsters: ['sproutPatient', 'choirNun', 'hospKnight', 'hospKnight'], up: 'hosp1', elite: 0.25 },
-    forest:  { id: 'forest',  name: '腐林外圍', meet: 'vio_met', see: '長在沼澤上的老森林，樹幹上浮著人臉的輪廓，霧裡有人在唱救護院的聖詩',
+    forest:  { id: 'forest',  name: '腐林外圍', event: 'vio', eventAt: 0.6, see: '長在沼澤上的老森林，樹幹上浮著人臉的輪廓，霧裡有人在唱救護院的聖詩',
                type: 'field',   ch: 3, style: 'bog',   w: 46, h: 34, mlvl: 19, dens: 1.3, safe: 10,
                monsters: ['faceTree', 'sporeShroom', 'ratSwarm', 'rootBeliever'], up: 'harbor', side: 'plague', next: 'grove1', wp: true, gen: { wall: 0.42 } },
-    plague:  { id: 'plague',  name: '封鎖的疫村', see: '被木柵封起來的漁村，柵門上釘著慈光會的告示：此村已蒙恩典，閒人勿入',
+    plague:  { id: 'plague',  name: '封鎖的疫村', event: 'c8', eventAt: 0.6, see: '被木柵封起來的漁村，柵門上釘著慈光會的告示：此村已蒙恩典，閒人勿入',
                type: 'field',   ch: 3, style: 'fishv', w: 42, h: 30, mlvl: 19, safe: 10,
                monsters: ['ratSwarm', 'sproutPatient', 'sproutPatient', 'cultist'], up: 'forest', gen: { wall: 0.38 } },
-    grove1:  { id: 'grove1',  name: '腐林聖所 第1層', see: '森林底下的聖所，樹根穿過石牆，根上掛著喝過聖水的人留下的念珠',
+    grove1:  { id: 'grove1',  name: '腐林聖所 第1層',
+               see: { all: '森林底下的聖所，樹根穿過石牆，根上掛著喝過聖水的人留下的念珠',
+                 knight: '森林底下的聖所；樹根上掛著一面白燭騎士團的盾——是救護院那位同袍的，他已經走進森林了',
+                 mage: '森林底下的聖所；石牆上刻著一整套公式，是主角的筆跡——有人照著主角被禁的論文，抄了三十年',
+                 hunter: '森林底下的聖所；樹根裡有一張主角認得的臉，是鹿角村的老鐵匠，他已經變成森林的一部分，嘴唇還在動' },
                type: 'dungeon', ch: 3, style: 'grove', w: 40, h: 30, mlvl: 20, dens: 1.8,
                monsters: ['rootBeliever', 'choirNun', 'sporeShroom'], up: 'forest', down: 'grove2', wp: true },
     grove2:  { id: 'grove2',  name: '腐林聖所 第2層', type: 'dungeon', ch: 3, style: 'grove', w: 40, h: 30, mlvl: 20, dens: 1.8,
@@ -307,6 +315,61 @@
       { t: '取代封印的看守者', d: '只有墮落的人才能做到。沉沙商都從此是你的第二座城：懸賞歸零，城衛向你低頭。', need: { stage: 4 }, fx: { flag: 'ch2_warden' },
         log: '你在裂縫邊坐下。商都裡每一個喝過黑琥珀的人，同時抬起頭，望向金頂宮。' }
     ] };
+  // ---------- 第 3 章事件與抉擇（M9-7）----------
+  D.EVENTS.note_queue = { title: '排隊領聖水的人', icon: '💧',
+    text: '碼頭盡頭搭著一座白棚子，排隊的人從棚子一路排進雨裡。每個人領到一小瓶發光的水，當場喝掉，臉上的灰斑就淡了。\n一個孩子把瓶子舉給你看：「喝了就不會死喔。」他的手背上，有一條白色的細根。',
+    opts: [{ t: '把這件事記下來，帶回船上', fx: { flag: 'note_queue' }, log: '蘿珊聽完只說了一句：「三十年了，港裡沒有人敢不喝。」' }] };
+  D.EVENTS.note_ship = { title: '第一批聖水的船', icon: '⛵',
+    text: '退潮露出的最大那艘沉船，船艙裡堆滿了空瓶子，瓶底結著一層發光的沉澱。\n艙壁上用刀刻著一行字：「貨是從森林的河口裝的，不是從救護院。別喝。」',
+    opts: [{ t: '撬下那塊艙板', fx: { flag: 'note_ship' }, log: '麥琳把艙板翻來覆去看了很久：「三十年前就有人知道了。」' }] };
+  D.EVENTS.c7 = { title: '抉擇一　慈光會的遊行', icon: '🕯️', choice: true,
+    text: '白袍的信徒唱著聖詩走過下港區，隊伍中間押著一串人——都是不肯喝聖水的。他們要被送進救護院「接受恩典」。\n路邊的人低著頭，沒有人看他們。',
+    opts: [
+      { t: '擋下遊行', d: '下港區的信徒從此敵對；被押的人上了灰鷗號，蘿珊的價格便宜一成。', fx: { flag: 'c7_block' },
+        log: '你踹翻了押人的推車。聖詩停了。被押的人跟著你一路跑回碼頭，蘿珊罵了一聲，還是放下了跳板。' },
+      { t: '混進遊行', d: '腐化 +3，身上的根長一階；之後進救護院 1 層，敵人少一半（你被當成自己人）。', fx: { flag: 'c7_join', corr: 3, root: 1 },
+        log: '你從路邊接過一瓶聖水，喝下去，走進隊伍裡。聖詩很好聽。你的手背開始發癢。' },
+      { t: '把真相說出來', d: '看你身上的腐化：還乾淨的話群眾會動搖；墮落了的話，群眾會把你當成瘟疫的化身。', fx: { flag: 'c7_truth' },
+        log: '你站上推車，把沉船裡看到的、救護院裡長出來的，一件一件說出來。' }
+    ] };
+  // 說出真相的結果：腐化 calmMax 階以下，下港區信徒少一半；huntMin 階以上，整個港口的信徒敵對、下港區多一群精英
+  D.C7_TRUTH = { calmMax: 1, huntMin: 4,
+    calm: '人群安靜下來。有幾個信徒放下了手裡的瓶子，看著自己的手背，轉身走了。下港區的白袍少了一半。',
+    hunt: '有人尖叫：「瘟疫的化身！」整條街的信徒都轉過身來。從今天起，霧雨港每一個慈光會的人都認得你的臉。',
+    mid: '人群聽完，沉默了一下，然後繼續唱歌。遊行從你身邊走了過去。' };
+  D.EVENTS.seth = { title: '禁閉室裡的醫生', icon: '🩺',
+    text: '救護院最深處有一間上了三道鎖的禁閉室。裡面坐著一個戴鳥嘴面具的男人，身邊一瓶聖水都沒有。\n「你身上有外面的雨味，」他說，「不是來送聖水的。那就是來找我的。」',
+    opts: [{ t: '「蘿珊要我帶你回去。」', fx: { flag: 'seth_saved' }, log: '賽斯站起來，拍掉面具上的灰：「那個女人還欠我三瓶酒。走吧。」他跟你回到了灰鷗號。' }] };
+  D.EVENTS.vio = { title: '樹邊的守林人', icon: '🌿',
+    text: '霧裡有個女人靠著一棵老樹站著。她的左半邊身體已經是樹皮，枝葉從肩膀長出來，和那棵樹連在一起。\n「你身上有封印的味道，」她說，「第一座、第二座。你是來找第三座的。」',
+    opts: [{ t: '「告訴我森林的事。」', fx: { flag: 'vio_met' }, log: '「我叫薇歐。雨之聖者是我的祖先。」她摸了摸身邊的樹，「我還能走的時候，去你的船上找你。」' }] };
+  D.EVENTS.c8 = { title: '抉擇二　封鎖的疫村', icon: '🏚️', choice: true,
+    text: '木柵裡的村子沒有分到聖水。屋簷下躺著咳出灰的人，活著的人看著柵外，一句話也不說。\n村子中央有一棵很老的樹，樹幹上浮著好幾張臉。其中一張在對你說話。',
+    opts: [
+      { t: '分聖水給他們', d: '他們活下來，但會變成森林的根，第三封印更穩：腐林各區的怪物少兩成。', fx: { flag: 'c8_give' },
+        log: '你把能找到的聖水全分了出去。他們喝下去，咳嗽停了，臉上有了血色。有個老人看著自己手背上冒出的根，笑了。' },
+      { t: '燒掉村子', d: '腐化 +6；阻止灰疫從這裡擴散，之後你染疫的機率減半。', fx: { flag: 'c8_burn', corr: 6 },
+        log: '火從木柵燒起來。沒有人逃。灰燼混在雨裡落下來，是灰色的。' },
+      { t: '跟樹的聲音交換', d: '腐化 +8。獲得 1 技能點，並解鎖墮落系技能。', fx: { flag: 'c8_trade', corr: 8, skillPts: 1 },
+        log: '那張臉說：「把你的一點點給我，我把我的一點點給你。」你伸出手，樹皮是溫的。' }
+    ] };
+  D.EVENTS.c9 = { title: '抉擇三　第三封印', icon: '🌳', choice: true,
+    text: '第三封印的核心浮在裂縫上，被無數條根纏住——每一條根，都連著一個喝過聖水的人。\n封印靠他們撐著。斬斷根，他們會痊癒；封印也會沒有東西撐。',
+    opts: [
+      { t: '讓根繼續撐著', d: '封印穩了，港口的人一輩子離不開聖水。獲得 1 技能點。薇歐留在森林。', fx: { flag: 'c9_hold', skillPts: 1 },
+        log: '你把手從根上拿開。核心慢慢沉回裂縫，根一條一條收緊。遠方的港口，有人在唱聖詩。' },
+      { t: '斬斷根，由自己當根', d: '全港痊癒，聖水從此不再出現；你代替他們撐住封印：最大生命永久 −10%。獲得 1 技能點。薇歐自由了。', fx: { flag: 'c9_self', skillPts: 1 },
+        log: '你一刀一刀斬斷所有的根，然後把自己的手按在核心上。有東西從你的手心長進去。很痛。港口那頭，雨停了一下。' },
+      { t: '吞噬核心', d: '腐化 +15。獲得 2 技能點，墮落之力再深一層。', fx: { flag: 'c9_devour', corr: 15, skillPts: 2 },
+        log: '核心在你嘴裡碎開，是泥土和雨水的味道。七個聲音裡的第三個醒了。' },
+      { t: '取代封印的看守者', d: '只有墮落的人才能做到。腐林從此是你的第三座城：腐林各區的怪物不再攻擊你，身上的根直接長到第三階。', need: { stage: 4 }, fx: { flag: 'ch3_warden' },
+        log: '你在裂縫邊坐下，讓根爬上你的腳。整座森林同時安靜下來，像在等你說話。' }
+    ] };
+  D.CH3_END = ['深淵第三次叫出了你的身分。', '「倒懸之城已經翻過來了。」', '【第 3 章　完】'];
+  D.C9_SELF = { hpPct: 10 };   // 斬斷根、由自己當根：最大生命永久 −10%
+  D.C8_GIVE = { thin: 0.2 };   // 分聖水：腐林各區怪物少兩成
+  D.C8_BURN = { plague: 0.5 }; // 燒村：之後染疫機率 ×0.5
+  D.FOREST_AREAS = ['forest', 'grove1', 'grove2', 'grove3'];
   D.CH2_END = ['封印深處的聲音又叫了你一次，這次離得更近。', '「還有五座。」', '【第 2 章　完】'];
   // 以女王的血封印：綺菈自己決定（面板擲骰，AI 照結果演出她的選擇）
   D.KIRA_FATE = {
@@ -935,17 +998,19 @@
   };
   // 第 3 章主線（M9-2；旗標在 M9-7 接上劇情事件）
   D.QUEST.ch3 = [
-    { flag: 'visit_dock', text: '划小船上雨碼頭，看看港口發生了什麼。' },
+    { flag: 'note_queue', text: '划小船上雨碼頭，看看港口發生了什麼。' },
     { flag: 'visit_harbor', text: '穿過碼頭，進入霧雨港的下港區。' },
     { flag: 'c7_done', text: '慈光會的遊行擋在街上：決定你要怎麼做。' },
-    { flag: 'seth_saved', text: '替蘿珊找回被慈光會扣下的瘟疫醫生賽斯（慈光救護院深處）。' },
+    { flag: 'visit_hosp1', text: '進入慈光救護院。' },
+    { flag: 'seth_saved', text: '替蘿珊找回被慈光會扣下的瘟疫醫生賽斯（慈光救護院 2 層最深處）。' },
     { flag: 'vio_met', text: '前往港口後面的腐林，找到知道森林真相的守林人。' },
     { flag: 'visit_grove1', text: '找到森林底下的聖所。' },
     { flag: 'dead_anselia', text: '在聖所最深處擊敗慈光院長安瑟拉。' },
     { flag: 'c9_done', text: '決定第三封印的下場。' }
   ];
   D.QUEST.side3 = [
-    { flag: 'dead_captain', text: '（支線）雨碼頭外的沉船墓場：第一批運聖水的船。' },
+    { flag: 'note_ship', text: '（支線）雨碼頭外的沉船墓場：第一批運聖水的船。' },
+    { flag: 'dead_captain', text: '（支線）沉船墓場深處：打倒溺死的船長。' },
     { flag: 'c8_done', text: '（支線）腐林外圍的疫村：被木柵封起來的人。' }
   ];
   D.RARITY_VALUE = { normal: 1, magic: 2.5, rare: 5, unique: 12, corrupt: 8 };
