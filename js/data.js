@@ -114,7 +114,7 @@
     grove2:  { id: 'grove2',  name: '腐林聖所 第2層', type: 'dungeon', ch: 3, style: 'grove', w: 40, h: 30, mlvl: 20, dens: 1.8,
                monsters: ['rootBeliever', 'faceTree', 'hospKnight'], up: 'grove1', down: 'grove3', wp: true },
     grove3:  { id: 'grove3',  name: '腐林聖所 第3層', see: '聖所最深處，第三封印的裂縫被樹根層層纏住，慈光院長安瑟拉跪在裂縫邊禱告',
-               type: 'dungeon', ch: 3, style: 'grove', w: 40, h: 30, mlvl: 21, dens: 1.6,
+               type: 'dungeon', ch: 3, style: 'grove', w: 40, h: 30, mlvl: 21, dens: 1.2,
                monsters: ['rootBeliever', 'choirNun', 'faceTree'], up: 'grove2', boss: 'anselia' }
   };
   D.CHAPTERS = { 1: { name: '霜燭修道院', camp: 'camp' }, 2: { name: '沉沙商都', camp: 'camp2' }, 3: { name: '雨港與腐林', camp: 'camp3' } };
@@ -192,9 +192,9 @@
     rootBeliever: { name: '根之信徒',   ch: '🌿', hp: [26, 32], dmg: [5, 8],  xp: 26, cult: true, entangle: true, sprout: true },
     vine:         { name: '藤蔓',       ch: '🪢', hp: [10, 14], dmg: [3, 5],  xp: 6,  still: true, entangle: true },
     // ---------- 第 3 章首領（M9-4）----------
-    captain: { name: '溺死的船長', reveal: { all: '他的航海日誌寫著：第一批聖水不是從救護院來的，是從森林裡運出港口的' }, ch: '⚓', hp: [140, 150], dmg: [6, 10], xp: 450, boss: true, undead: true, dive: true, plague: true,
+    captain: { name: '溺死的船長', reveal: { all: '他的航海日誌寫著：第一批聖水不是從救護院來的，是從森林裡運出港口的' }, ch: '⚓', hp: [115, 125], dmg: [5, 8], xp: 450, boss: true, undead: true, dive: true, plague: true,
               deathLog: ['船長的身體散成一灘帶著海藻的黑水，提燈裡的綠火晃了一下，熄了。', '📜 他懷裡泡爛的航海日誌還看得出幾行字：「第一批貨，從森林的河口裝上船。貨單寫的是——聖水。」'] },
-    anselia: { name: '慈光院長・安瑟拉', reveal: { all: '她到最後都在微笑：她說喝下聖水的人不會再痛了，森林會替他們記得一切' }, ch: '☀️', hp: [230, 240], dmg: [6, 9], xp: 1400, boss: true, cult: true, phases: true,
+    anselia: { name: '慈光院長・安瑟拉', reveal: { all: '她到最後都在微笑：她說喝下聖水的人不會再痛了，森林會替他們記得一切' }, ch: '☀️', hp: [210, 220], dmg: [5, 8], xp: 1400, boss: true, cult: true, phases: true,
               deathLog: ['安瑟拉的根一條條斷開，她跪倒在樹根之間，臉上還帶著那個平靜的微笑。', '「你聽……森林在唱歌。你也會聽見的。」', '樹根往後退，裂縫深處，第三道封印的核心浮了上來，被根纏得密密麻麻，正在發光。'] },
     servant:    { name: '買下的僕從', ch: '🗡️', hp: [20, 24], dmg: [4, 7], xp: 10, fallen: true },
     bountyHunter: { name: '賞金獵人', ch: '🎯', hp: [22, 26], dmg: [5, 8], xp: 30, fast: true },
@@ -213,13 +213,13 @@
       '瓦洛斯仰頭灌下一整瓶純黑琥珀。他的身體開始崩成流沙，每一步都在地上留下陷坑。',
       '瓦洛斯的手按進封印的裂縫裡——整座聖所颳起沙暴，裂縫開始往外噴沙！'] };
   // 溺死的船長：漲潮時潛到海水裡（打不到、回血）；退潮浮上來，每 summonEvery 回合叫出溺屍
-  D.CAPTAIN = { summonEvery: 6, summonN: 2, summonMax: 4,
+  D.CAPTAIN = { summonEvery: 8, summonN: 1, summonMax: 4,
     lines: { dive: '船長沉進了漲上來的海水裡。水面下有一盞綠色的燈在移動。', rise: '海水退了。船長從水裡站起來，提燈的綠火亮得刺眼。',
              summon: '船長舉起提燈：「全員，歸艙！」{n} 具溺屍從水裡爬了出來。', start: '「又一個來搶貨的……這批貨，誰都別想動。」' } };
   // 慈光院長安瑟拉三階段：院長（唱詩修女）→ 喝下最純的聖水（長根不動、藤蔓遠攻、預告纏根）→ 跟森林連在一起（房間外圈一圈圈長成樹）
-  D.ANSELIA = { phase2: 0.65, phase3: 0.30, nuns: 4, nunRed: 0.3, choirEvery: 4, choirPct: 0.03,
+  D.ANSELIA = { phase2: 0.65, phase3: 0.30, nuns: 3, nunRed: 0.2, nunDmg: 0.6, choirEvery: 4, choirPct: 0.02,
     rootEvery: 3, closeEvery: 5, arena: 7, minR: 3, closeBonus: 8,
-    lines: ['', '安瑟拉張開雙臂：「孩子們，為我們的客人唱一首吧。」四名唱詩修女圍到她身邊，開始唱聖詩。',
+    lines: ['', '安瑟拉張開雙臂：「孩子們，為我們的客人唱一首吧。」三名唱詩修女圍到她身邊，開始唱聖詩。',
       '安瑟拉喝下一整瓶發光的聖水。她的腳長進了地裡，粗大的根從裙襬底下鑽出來——她不會再移動了。',
       '安瑟拉把手按在樹根上：「森林，帶我們回家。」整座聖所的樹開始往中間長，四周的空間一圈一圈地被吃掉。'],
     choir: '唱詩修女一起唱起聖詩，安瑟拉的傷口在光裡合了起來（+{h}）。',
@@ -986,7 +986,7 @@
     { flag: 'c5_done', text: '（支線）下城區的鹽礦：礦工的債。' }
   ];
   // 潮汐（M9-3）：退潮 low 回合、漲潮 high 回合；漲潮前 warn 回合先提示；被推上岸扣 choke 最大生命；退潮時沖上岸的箱子 chests 個
-  D.TIDE = { low: 20, high: 20, warn: 3, choke: 0.05, chests: [1, 2], diveHeal: 0.03 };
+  D.TIDE = { low: 20, high: 20, warn: 3, choke: 0.05, chests: [1, 2], diveHeal: 0.03, bossDiveHeal: 0.01 };   // 首領潛水回血比較慢
   // 第 3 章怪物特性的數值（M9-3）
   D.CH3_TRAITS = { sprout: 0.3, sporeTurns: 3, entangle: 0.35 };
   // 第 3 章：第一次進區域就遇見的人（M9-2 暫代；M9-7 改成劇情事件）

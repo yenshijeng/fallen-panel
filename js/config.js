@@ -5,7 +5,7 @@ FP.CONFIG = {
   saveKey: 'save.v1',      // 存檔鍵名
   saveVersion: 4,          // 存檔格式版本（v3：單位結構、名冊）
   party: { rosterMax: 8, deployMax: 1 },   // 名冊上限、同時派出幾個隊友
-  ch3: false,              // 第 3 章開放（M9-8 才打開）；測試用 localStorage fp-ch3=1
+  ch3: true,               // 第 3 章開放（M9-8）；false＝關閉，只能用 localStorage fp-ch3=1 測試
   ch2: true,               // 第 2 章開放（M8-8）；false＝關閉，只能用 localStorage fp-ch2=1 測試
   // 測試用功能：正式上架前全部改成 false
   debug: {
@@ -27,7 +27,8 @@ FP.IMG = {
          '菈菈': 'merc_lala', '綺菈': 'npc_kira', '葛雷': 'merc_grey', '梅': 'merc_mei', '亞茲': 'merc_yaz', '渴死者': 'boss_thirster', '瓦洛斯': 'boss_regent', '溺死的船長': 'boss_captain', '安瑟拉': 'boss_anselia',
          '蘿珊': 'npc_rosa', '賽斯': 'npc_seth', '薇歐': 'npc_vio' },
   // 區域名稱（含）→ 背景；由上往下比
-  bg: [['七泉驛', 'bg_oasis'], ['流沙道', 'bg_sands'], ['乾井', 'bg_mine'], ['枯運河', 'bg_canal'], ['鹽礦', 'bg_mine'], ['王陵', 'bg_tombs'], ['聖所', 'bg_sanct'], ['商都', 'bg_city'],
+  bg: [['灰鷗號', 'bg_ship'], ['雨碼頭', 'bg_dock'], ['沉船', 'bg_wreck'], ['霧雨港', 'bg_port'], ['救護院', 'bg_hosp'], ['疫村', 'bg_plague'], ['腐林聖所', 'bg_grove'], ['腐林', 'bg_forest'],
+       ['七泉驛', 'bg_oasis'], ['流沙道', 'bg_sands'], ['乾井', 'bg_mine'], ['枯運河', 'bg_canal'], ['鹽礦', 'bg_mine'], ['王陵', 'bg_tombs'], ['聖所', 'bg_sanct'], ['商都', 'bg_city'],
        ['灰燼哨站', 'bg_camp'], ['荒原', 'bg_wild'], ['墓窖', 'bg_crypt'], ['黑沼', 'bg_swamp'], ['鹿角村', 'bg_village'],
        ['水道', 'bg_sewer'], ['修道院', 'bg_abbey'], ['霜燭', 'bg_abbey']]
 };

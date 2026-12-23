@@ -498,6 +498,10 @@
     S.p.deep = Math.max(S.p.deep || 1, lv.area.mlvl);
     S.p.inTown = lv.area.type === 'camp';
     wardenify(lv);
+    if (lv.dw && lv.dw.length) {   // 倒下後再回來：樹牆收回去重來，不然人會被關在牆外
+      for (const i of lv.dw) lv.map[i] = T.FLOOR; lv.dw = [];
+      for (const m of lv.mons) if (m.type === 'anselia' && m.hp > 0 && m.arena) { m.arena = { x: m.x, y: m.y, r: D.ANSELIA.arena }; m.closed = 0; m.cd.close = S.turn + D.ANSELIA.closeEvery; }
+    }
     if (lv.tidal && lv.tidal.length && !lv.tide) lv.tide = { high: false, next: S.turn + D.TIDE.low };
     cultCalm(lv);
     ch3Shape(lv);
@@ -577,7 +581,7 @@
     if (m.res && o.c && m.res[o.c]) n *= 1 - m.res[o.c] / 100;   // 鹽晶魔像：抗冰、怕火
     if (m.type === 'regent' && S.lv.mons.some(x => x.guardOf === m.uid && x.hp > 0)) { n *= 1 - D.REGENT.guardRed; o.extra = (o.extra || '') + ' 僕從擋下一半'; }
     if (m.type === 'anselia') {
-      if (S.lv.mons.some(x => x.guardOf === m.uid && x.hp > 0)) { n *= 1 - D.ANSELIA.nunRed; o.extra = (o.extra || '') + ' 聖詩擋下三成'; }
+      if (S.lv.mons.some(x => x.guardOf === m.uid && x.hp > 0)) { n *= 1 - D.ANSELIA.nunRed; o.extra = (o.extra || '') + ` 聖詩擋下${'零一二三四五六七八九'[Math.round(D.ANSELIA.nunRed * 10)]}成`; }
       if (m.closed) n *= 1 + m.closed * D.ANSELIA.closeBonus / 100;
     }
     if (m.faction === 'watch') provokeWatch(m);
@@ -828,7 +832,7 @@
     const tt = m.status.taunt && hs.find(u => u.uid === m.status.taunt.by);
     if (tt) { p = tt; best0 = cheb(m.x, m.y, tt.x, tt.y); }
     const c = best0;
-    if (m.under) { m.hp = Math.min(m.maxhp, m.hp + Math.max(1, Math.round(m.maxhp * D.TIDE.diveHeal))); return; }   // 潛在水底：回血、不行動
+    if (m.under) { m.hp = Math.min(m.maxhp, m.hp + Math.max(1, Math.round(m.maxhp * (m.boss ? D.TIDE.bossDiveHeal : D.TIDE.diveHeal)))); return; }   // 潛在水底：回血、不行動
     if (m.hidden) {   // 運河爬蟲：埋在沙裡，靠近才鑽出來
       if (c > 2) return;
       m.hidden = false; log(`${m.name} 從沙底下鑽了出來！`, 'warn'); fx({ k: 'float', x: m.x, y: m.y, t: '！', c: 'fire' });
@@ -1007,7 +1011,7 @@
       const spots = DIR8.map(([dx, dy]) => [m.x + dx, m.y + dy]).filter(([x, y]) => passable(lv, x, y) && !unitAt(x, y));
       for (let k = 0; k < A.nuns && spots.length; k++) {
         const [x, y] = spots.splice(R().int(0, spots.length - 1), 1)[0];
-        const o = makeMonster('choirNun', m.mlvl, x, y, R()); o.summoned = true; o.awake = true; o.guardOf = m.uid; o.healer = false; o.xp = Math.round(o.xp * 0.5); lv.mons.push(o);
+        const o = makeMonster('choirNun', m.mlvl, x, y, R()); o.summoned = true; o.awake = true; o.guardOf = m.uid; o.healer = false; o.xp = Math.round(o.xp * 0.5); o.dmin = Math.max(1, Math.round(o.dmin * A.nunDmg)); o.dmax = Math.max(1, Math.round(o.dmax * A.nunDmg)); lv.mons.push(o);
       }
       m.cd.choir = t + A.choirEvery;
     }
@@ -1027,8 +1031,16 @@
       }
       m.arena.r = R0 - 1; m.closed++;
       // 被樹長到的人往裡面推
-      const inner = (u, rr) => { for (let k = 1; k <= 3; k++) for (const [dx, dy] of DIR8) { const x = u.x + dx * k, y = u.y + dy * k; if (Math.max(Math.abs(x - m.arena.x), Math.abs(y - m.arena.y)) <= rr && passable(lv, x, y) && !unitAt(x, y)) { u.x = x; u.y = y; return; } } };
-      for (const u of [S.p].concat(S.allies, lv.mons)) if (alive(u) && cells.some(([x, y]) => x === u.x && y === u.y)) inner(u, m.arena.r);
+      // 主角和同伴就算站在圈外也一起推進來（不然會被關在樹牆外面，打不到她）；怪物只推站在樹牆上的
+      const reach = FP.bfs(lv.map, lv.w, lv.h, m.x, m.y);   // 只推到走得到她的格子（圈裡可能有被舊牆隔開的死角）
+      const inner = (u, rr) => { let best = null, bd = 1e9;
+        for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) { const x = m.arena.x + dx, y = m.arena.y + dy;
+          if (!passable(lv, x, y) || unitAt(x, y) || reach[x + y * lv.w] < 0) continue; const d = Math.max(Math.abs(x - u.x), Math.abs(y - u.y)); if (d < bd) { bd = d; best = [x, y]; } }
+        if (best) { u.x = best[0]; u.y = best[1]; } };
+      const outside = u => Math.max(Math.abs(u.x - m.arena.x), Math.abs(u.y - m.arena.y)) > m.arena.r;
+      for (const u of [S.p].concat(S.allies)) if (alive(u) && (outside(u) || reach[u.x + u.y * lv.w] < 0)) inner(u, m.arena.r);
+      for (const u of lv.mons) if (alive(u) && cells.some(([x, y]) => x === u.x && y === u.y)) inner(u, m.arena.r);
+      updateFov();
       fx({ k: 'area', cells, c: 'poison' });
       log(A.close.replace('{b}', m.closed * A.closeBonus), 'warn');
       return true;

@@ -33,7 +33,7 @@ with sync_playwright() as p:
     # ---------- 溺死的船長 ----------
     E(go + "go('wreck2');FP.E._setTide(false);")
     r = E(arena + "lv.tidal=lv.tidal.filter(i=>lv.map[i]===T.TIDE);B.cd.summon=0;tick(1);return lv.mons.filter(o=>o.guardOf===B.uid).length")
-    check('退潮：船長叫出 2 具溺屍', r == 2)
+    check('退潮：船長叫出 1 具溺屍', r == 1)
     r = E("const lv=S.lv,B=lv.mons.find(m=>m.type==='captain');lv.mons=lv.mons.filter(o=>!o.guardOf);for(let k=0;k<6;k++){const i=lv.tidal[k];lv.map[i]=T.TIDE}B.hp=Math.round(B.maxhp*0.5);FP.E._setTide(true);const u=B.under;const h=B.hp;FP.E._monAct(B,FP.E._dist());const h2=B.hp;FP.E._damageMon(B,999,{quiet:true});return [u,h2>h,B.hp===h2,lv.map[B.x+B.y*lv.w]===T.SEA]")
     check('漲潮：船長潛進海水、回血、打不到', r == [True, True, True, True])
     r = E("const lv=S.lv,B=lv.mons.find(m=>m.type==='captain');FP.E._setTide(false);return [B.under,lv.map[B.x+B.y*lv.w]===T.TIDE]")
@@ -43,7 +43,7 @@ with sync_playwright() as p:
     # ---------- 安瑟拉 ----------
     E(go + "go('grove3');")
     r = E(arena + "tick(1);const nuns=lv.mons.filter(o=>o.guardOf===B.uid);B.hp=1e5;B.maxhp=1e5*1.2;FP.E._damageMon(B,100,{quiet:true});return [B.phase,nuns.length,1e5-B.hp,nuns.every(o=>!o.healer)]")
-    check('第一階段：4 名唱詩修女，修女在時傷害 -30%', r == [1, 4, 70, True])
+    check('第一階段：3 名唱詩修女（傷害較低），修女在時傷害 -20%', r == [1, 3, 80, True])
     r = E("const lv=S.lv,B=lv.mons.find(m=>m.type==='anselia');B.maxhp=1000;B.hp=800;B.cd.choir=0;S.turnPending=true;E.finishTurn();return B.hp>800")
     check('修女一起唱詩治療她', r is True)
     r = E("const lv=S.lv,B=lv.mons.find(m=>m.type==='anselia');lv.mons=lv.mons.filter(o=>!o.guardOf);B.hp=1e5;B.maxhp=1.2e5;FP.E._damageMon(B,100,{quiet:true});return 1e5-B.hp")
@@ -56,6 +56,10 @@ with sync_playwright() as p:
     check('第二階段：藤蔓遠程攻擊', r is True)
     r = E("const lv=S.lv,B=lv.mons.find(m=>m.type==='anselia');B.hp=250;B.cd.root=1e9;S.turnPending=true;E.finishTurn();let sp=null;for(let dy=-7;dy<=7&&!sp;dy++)for(let dx=-7;dx<=7&&!sp;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==7)continue;const x=B.x+dx,y=B.y+dy;if(x>0&&y>0&&x<lv.w&&y<lv.h&&!FP.solid(lv.map[x+y*lv.w])&&!lv.mons.some(m=>m.hp>0&&m.x===x&&m.y===y))sp=[x,y]}S.p.x=sp[0];S.p.y=sp[1];S.turnPending=true;E.finishTurn();S.p.hp=99999;const a=[B.phase,B.closed,(lv.dw||[]).length>0];const inside=Math.max(Math.abs(S.p.x-B.x),Math.abs(S.p.y-B.y));return a.concat([inside<=6])")
     check('第三階段：外圈長成樹牆、站在外面的人被推進來', r == [3, 1, True, True])
+    r = E("const lv=S.lv,B=lv.mons.find(m=>m.type==='anselia');B.cd.close=0;let sp=null;for(let rr=12;rr>=8&&!sp;rr--)for(let dy=-rr;dy<=rr&&!sp;dy++)for(let dx=-rr;dx<=rr&&!sp;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==rr)continue;const x=B.arena.x+dx,y=B.arena.y+dy;if(x>0&&y>0&&x<lv.w&&y<lv.h&&!FP.solid(lv.map[x+y*lv.w])&&!lv.mons.some(m=>m.hp>0&&m.x===x&&m.y===y))sp=[x,y]}S.p.x=sp[0];S.p.y=sp[1];S.p.hp=99999;S.turnPending=true;E.finishTurn();const d=FP.bfs(lv.map,lv.w,lv.h,B.x,B.y);return [Math.max(Math.abs(S.p.x-B.arena.x),Math.abs(S.p.y-B.arena.y))<=B.arena.r, d[S.p.x+S.p.y*lv.w]>=0]")
+    check('站在樹牆圈外很遠的人也會被推進來，走得到她', r == [True, True])
+    r = E("const lv=S.lv,B=lv.mons.find(m=>m.type==='anselia');const n=(lv.dw||[]).length;E.useWaypoint('camp3');S.wps.includes('grove3')||S.wps.push('grove3');E.useWaypoint('grove3');const L=S.lv;const B2=L.mons.find(m=>m.type==='anselia');const d=FP.bfs(L.map,L.w,L.h,B2.x,B2.y);return [n>0,(L.dw||[]).length,B2.closed,d[S.p.x+S.p.y*L.w]>=0]")
+    check('倒下後回來：樹牆收回去重來，走得到她', r == [True, 0, 0, True])
     r = E("const lv=S.lv,B=lv.mons.find(m=>m.type==='anselia');for(let k=0;k<30;k++){B.cd.root=1e9;S.turnPending=true;E.finishTurn();S.p.hp=99999;S.p.status={}}const ok=[];for(let y=-3;y<=3;y++)for(let x=-3;x<=3;x++)ok.push(lv.map[B.x+x+(B.y+y)*lv.w]!==T.WALL||lv.dw.indexOf(B.x+x+(B.y+y)*lv.w)<0);return [B.closed,B.arena.r,ok.every(Boolean)]")
     check('最多縮到中間 7×7', r == [4, 3, True])
     r = E("const lv=S.lv,B=lv.mons.find(m=>m.type==='anselia');const h=B.hp=1e5;B.maxhp=1.2e5;FP.E._damageMon(B,100,{quiet:true});return h-B.hp")
