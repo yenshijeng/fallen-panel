@@ -306,6 +306,20 @@ button.small { font-size: 11px; padding: 2px 6px; }
 .mi-floor { background: #8c8890; } .mi-wall { background: #4c4a56; }
 .to-floor { background: #8a7454; } .to-wall { background: #4a3a28; }
 .pa-floor { background: #6a5a6e; } .pa-wall { background: #2e2434; }
+/* 第 3 章地形（沒載入材質時的底色） */
+.dk-floor { background: #5e5040; } .dk-wall { background: #2f3330; }
+.wr-floor { background: #4e4436; } .wr-wall { background: #2a241c; }
+.po-floor { background: #5a5c5e; } .po-wall { background: #34363a; }
+.ho-floor { background: #b8b2a6; } .ho-wall { background: #7a7062; }
+.fv-floor { background: #5e5038; } .fv-wall { background: #3a2e1e; }
+.bo-floor { background: #3e4a32; } .bo-wall { background: #1e2618; }
+.gr-floor { background: #5a5e52; } .gr-wall { background: #2c3226; }
+/* 潮間帶：退潮的濕地面；快漲潮時變暗閃一下；漲潮時是海水 */
+.cell.tide { box-shadow: inset 0 0 10px rgba(20,50,60,.75); filter: saturate(.8) brightness(.85); }
+.cell.tidewarn { animation: tidewarn 1.2s ease-in-out infinite; }
+@keyframes tidewarn { 50% { filter: saturate(.6) brightness(.55); box-shadow: inset 0 0 14px rgba(40,110,140,.9); } }
+.cell.water.sea { background-color: #22404a; box-shadow: inset 0 0 10px rgba(0,0,0,.55); animation: seaswell 3s ease-in-out infinite; }
+@keyframes seaswell { 50% { filter: brightness(1.15); } }
 /* 流沙：一圈圈往中間陷的漩渦 */
 .cell.quick { background-image: radial-gradient(circle, rgba(52,34,14,.7) 0 14%, rgba(120,88,46,.45) 15% 30%, rgba(70,48,22,.45) 31% 46%, rgba(0,0,0,0) 70%), radial-gradient(circle, #7a5c34 40%, #5e4626 100%) !important; background-size: 100% 100% !important; background-position: center !important; box-shadow: inset 0 0 6px rgba(30,18,6,.7); animation: quickspin 3.5s linear infinite; }
 @keyframes quickspin { 50% { filter: brightness(1.12); } }

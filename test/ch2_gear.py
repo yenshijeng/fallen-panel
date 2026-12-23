@@ -27,7 +27,7 @@ with sync_playwright() as p:
     r = E("let a=0,b=0;for(let i=0;i<600;i++){const it=E._randomGear(12,'rare');if('lootPct' in it.mods)a++;if('bountyRed' in it.mods)b++}let c=0;for(let i=0;i<600;i++){const it=E._randomGear(5,'rare');if('lootPct' in it.mods||'bountyRed' in it.mods)c++}let d=0;for(let i=0;i<600;i++){const it=E._randomGear(12,'magic');if('lootPct' in it.mods||'bountyRed' in it.mods)d++}return [a>0,b>0,c,d]")
     check('新詞綴只出在第 2 章的黃裝以上', r == [True, True, 0, 0])
     # 暗金
-    r = E("return D.UNIQUES.filter(u=>D.BASES[u.base].tier===2||u.boss||['u_saintbone','u_queenseal'].includes(u.id)).length")
+    r = E("return D.UNIQUES.filter(u=>D.BASES[u.base].tier===2||['thirster','regent'].includes(u.boss)||['u_saintbone','u_queenseal'].includes(u.id)).length")
     check('第 2 章暗金 14 件（含首領必掉 2 件）', r == 14)
     r = E("let n=0;for(let i=0;i<500;i++){const it=E._randomGear(14,'unique');if(D.UNIQUES.find(u=>u.id===it.uniq).boss)n++}return n")
     check('首領暗金不會隨機掉落', r == 0)
@@ -43,7 +43,7 @@ with sync_playwright() as p:
     r = E("const L=Object.keys(D.MERCS);return [L.includes('yaz'),L.includes('lala'),E.mercHirePrice('yaz')===Math.round(E.mercHirePrice('tiee')*1.3)]")
     check('亞茲、菈菈；價格貴三成', r == [True, True, True])
     r = E("E.useWaypoint('camp');const a=E.canHire('lala');E.useWaypoint('camp2');return [a,E.canHire('lala')]")
-    check('只在七泉驛雇得到', r == ['只在七泉驛雇得到', ''])
+    check('只在七泉驛、灰鷗號雇得到', r == ['只在七泉驛、灰鷗號雇得到', ''])
     r = E("S.roster=[];S.allies=[];E.hire('yaz');const a=S.roster.find(x=>x.mid==='yaz');a.lvl=5;S.wps.push('sands');E.useWaypoint('sands');const m=FP.E._makeMonster('golem',8,a.x+1,a.y);m.hp=m.maxhp=1e6;S.lv.mons=[m];m.awake=true;let hits=0;const d0=FP.E._damageMon;return [S.allies.length,a.mid]")
     check('雇用亞茲並帶出戰', r == [1, 'yaz'])
     r = E("const a=S.allies[0];const m=S.lv.mons[0];m.x=a.x+1;m.y=a.y;const h0=m.hp;let logs0=S.log.length;FP.E._allyMelee(a,m);return h0-m.hp>=a.dmin*2")

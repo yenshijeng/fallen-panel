@@ -33,6 +33,10 @@
     const base2 = ids1.length + 1;
     ids2.forEach((id, i) => { if (seen(id) && base2 + i + 1 >= deep) { deep = base2 + i + 1; deepName = D.AREAS[id].name; } });
     if (S.flags.dead_regent) { deep = base2 + ids2.length + 1; deepName = '第 2 章通關'; }
+    // 第 3 章接著從 25 開始（M9-1）
+    const ids3 = Object.keys(D.AREAS).filter(id => D.AREAS[id].type !== 'camp' && D.AREAS[id].ch === 3), base3 = base2 + ids2.length + 1;
+    ids3.forEach((id, i) => { if (seen(id) && base3 + i + 1 >= deep) { deep = base3 + i + 1; deepName = D.AREAS[id].name; } });
+    if (S.flags.dead_anselia) { deep = base3 + ids3.length + 1; deepName = '第 3 章通關'; }
     const c = D.CLASSES[p.cls];
     return { name: p.pname || c.defName, lv: p.lvl | 0, deep, deepName, job: c.name };
   };

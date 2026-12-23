@@ -3,8 +3,8 @@
   const FP = window.FP;
   const D = FP.DATA = {};
 
-  D.TILE = { WALL: 0, FLOOR: 1, DOWN: 2, UP: 3, TENT: 4, FIRE: 5, PORTAL: 6, WP: 7, BOX: 8, NEXT: 9, WATER: 10, QUICK: 11 };   // QUICK：流沙（走得進去，下一回合動不了）
-  D.SOLID = [0, 4, 5, 8, 10];   // 走不過去的圖塊（水看得穿、走不過）
+  D.TILE = { WALL: 0, FLOOR: 1, DOWN: 2, UP: 3, TENT: 4, FIRE: 5, PORTAL: 6, WP: 7, BOX: 8, NEXT: 9, WATER: 10, QUICK: 11, TIDE: 12, SEA: 13 };   // QUICK：流沙（走得進去，下一回合動不了）；TIDE：潮間帶（退潮時是地面）；SEA：漲潮時淹掉的潮間帶
+  D.SOLID = [0, 4, 5, 8, 10, 13];   // 走不過去的圖塊（水看得穿、走不過）
 
   // 區域：第 1 章
   // 連接：up＝往回（入口 ▲）；next＝往下一個野外（最遠處 »）；down＝主線往下（最遠處 ▼）；side＝支線地城（中段 ▼）
@@ -73,15 +73,60 @@
     sanct2:  { id: 'sanct2',  name: '沉沙聖所 第2層', type: 'dungeon', ch: 2, style: 'palace', w: 40, h: 30, mlvl: 13, dens: 1.8,
                monsters: ['sandFiend', 'mummyPriest', 'addict'], up: 'sanct1', down: 'sanct3', wp: true },
     sanct3:  { id: 'sanct3',  name: '沉沙聖所 第3層', see: '聖所最深處，第二封印的裂縫在地上發光，攝政瓦洛斯站在裂縫邊', type: 'dungeon', ch: 2, style: 'palace', w: 40, h: 30, mlvl: 14, dens: 1.6,
-               monsters: ['sandFiend', 'golem', 'mummyPriest'], up: 'sanct2', gen: { quick: 0.03 }, boss: 'regent' }
+               monsters: ['sandFiend', 'golem', 'mummyPriest'], up: 'sanct2', gen: { quick: 0.03 }, boss: 'regent' },
+    // ---------- 第 3 章：雨港與腐林（M9）----------
+    // M9-1 骨架：地形與怪物先借第 2 章的，M9-3 換成新的；首領 M9-4 才放
+    camp3:   { id: 'camp3',   name: '灰鷗號',       type: 'camp',    ch: 3, fixCamp: 'ship', w: 24, h: 18, mlvl: 0,
+               monsters: [], down: 'dock', wp: true },
+    dock:    { id: 'dock',    name: '雨碼頭', see: '半泡在海水裡的碼頭，排隊領聖水的人龍，每個人的手背上都有細細的根',
+               type: 'field',   ch: 3, style: 'dock',  w: 44, h: 32, mlvl: 15, safe: 10,
+               monsters: ['dockWorker', 'dockWorker', 'drowned', 'crab'], up: 'camp3', side: 'wreck1', next: 'harbor', wp: true, gen: { wall: 0.4, tide: 0.16 } },
+    wreck1:  { id: 'wreck1',  name: '沉船墓場 第1層', see: '退潮後露出來的一整片沉船，船身上長滿藤壺，最大的那艘船艙裡堆著空的聖水瓶',
+               type: 'dungeon', ch: 3, style: 'wreck', w: 36, h: 28, mlvl: 16,
+               monsters: ['drowned', 'eel', 'crab'], up: 'dock', down: 'wreck2', wp: true, gen: { tide: 0.12 } },
+    wreck2:  { id: 'wreck2',  name: '沉船墓場 第2層', type: 'dungeon', ch: 3, style: 'wreck', w: 36, h: 28, mlvl: 17,
+               monsters: ['drowned', 'drowned', 'eel'], up: 'wreck1', gen: { tide: 0.12 }, boss: 'captain' },
+    harbor:  { id: 'harbor',  name: '霧雨港・下港區', see: '終年下雨的下港區，慈光會的白袍信徒在街口發聖水，牆上貼著灰疫的告示與救護院的感謝狀',
+               type: 'field',   ch: 3, style: 'port',  w: 46, h: 34, mlvl: 17, dens: 1.3, safe: 10,
+               monsters: ['cultist', 'cultist', 'ratSwarm', 'dockWorker'], up: 'dock', side: 'hosp1', next: 'forest', wp: true, gen: { wall: 0.36 } },
+    hosp1:   { id: 'hosp1',   name: '慈光救護院 第1層', see: '白牆與燭光的救護院，病床上的人安詳地睡著，被單底下有東西在慢慢長',
+               type: 'dungeon', ch: 3, style: 'hosp',  w: 40, h: 30, mlvl: 18, dens: 1.6,
+               monsters: ['sproutPatient', 'sproutPatient', 'choirNun', 'hospKnight'], up: 'harbor', down: 'hosp2', wp: true },
+    hosp2:   { id: 'hosp2',   name: '慈光救護院 第2層', meet: 'seth_saved', type: 'dungeon', ch: 3, style: 'hosp',  w: 40, h: 30, mlvl: 18, dens: 1.6,
+               monsters: ['sproutPatient', 'choirNun', 'hospKnight', 'hospKnight'], up: 'hosp1', elite: 0.25 },
+    forest:  { id: 'forest',  name: '腐林外圍', meet: 'vio_met', see: '長在沼澤上的老森林，樹幹上浮著人臉的輪廓，霧裡有人在唱救護院的聖詩',
+               type: 'field',   ch: 3, style: 'bog',   w: 46, h: 34, mlvl: 19, dens: 1.3, safe: 10,
+               monsters: ['faceTree', 'sporeShroom', 'ratSwarm', 'rootBeliever'], up: 'harbor', side: 'plague', next: 'grove1', wp: true, gen: { wall: 0.42 } },
+    plague:  { id: 'plague',  name: '封鎖的疫村', see: '被木柵封起來的漁村，柵門上釘著慈光會的告示：此村已蒙恩典，閒人勿入',
+               type: 'field',   ch: 3, style: 'fishv', w: 42, h: 30, mlvl: 19, safe: 10,
+               monsters: ['ratSwarm', 'sproutPatient', 'sproutPatient', 'cultist'], up: 'forest', gen: { wall: 0.38 } },
+    grove1:  { id: 'grove1',  name: '腐林聖所 第1層', see: '森林底下的聖所，樹根穿過石牆，根上掛著喝過聖水的人留下的念珠',
+               type: 'dungeon', ch: 3, style: 'grove', w: 40, h: 30, mlvl: 20, dens: 1.8,
+               monsters: ['rootBeliever', 'choirNun', 'sporeShroom'], up: 'forest', down: 'grove2', wp: true },
+    grove2:  { id: 'grove2',  name: '腐林聖所 第2層', type: 'dungeon', ch: 3, style: 'grove', w: 40, h: 30, mlvl: 20, dens: 1.8,
+               monsters: ['rootBeliever', 'faceTree', 'hospKnight'], up: 'grove1', down: 'grove3', wp: true },
+    grove3:  { id: 'grove3',  name: '腐林聖所 第3層', see: '聖所最深處，第三封印的裂縫被樹根層層纏住，慈光院長安瑟拉跪在裂縫邊禱告',
+               type: 'dungeon', ch: 3, style: 'grove', w: 40, h: 30, mlvl: 21, dens: 1.6,
+               monsters: ['rootBeliever', 'choirNun', 'faceTree'], up: 'grove2', boss: 'anselia' }
   };
-  D.CHAPTERS = { 1: { name: '霜燭修道院', camp: 'camp' }, 2: { name: '沉沙商都', camp: 'camp2' } };
+  D.CHAPTERS = { 1: { name: '霜燭修道院', camp: 'camp' }, 2: { name: '沉沙商都', camp: 'camp2' }, 3: { name: '雨港與腐林', camp: 'camp3' } };
   // 第 2 章開局的懸賞：看第 1 章抉擇三
   D.BOUNTY0 = { ch1_warden: 40, c3_devour: 10, c3_seal: 0 };
   D.SOUTH = {
     lines: ['你跟著一支南下的商隊離開了灰燼荒原。駱駝的鈴聲走了九天，灰燼慢慢變成了沙。',
             '第十天傍晚，七座泉眼圍成的驛站出現在沙丘後面。遠方，沉沙商都的金頂在夕陽裡發亮——城門是關著的。'],
     see: '灰燼慢慢變成沙的九天路程、駝鈴、七泉驛的泉水與帳篷，以及遠方城門緊閉的沉沙商都'
+  };
+  // 出海（M9-1）：第 2 章抉擇三之後，從傳送點搭灰鷗號去霧雨港
+  D.SAIL = {
+    lines: ['灰鷗號在夜裡離開了沙海邊的小港。船長蘿珊說，往北七天，雨就不會停了。',
+            '第八天清晨，霧雨港出現在灰色的海面上。港口的鐵鍊拉起來了——只有掛著慈光會白帆的船能進出。灰鷗號在港外下錨。'],
+    see: { c6_seal: '綺菈的事有了結果之後，騎士團殘部收到霧雨港的求救信；一路北上的海、越來越密的雨，以及港外下錨的灰鷗號',
+           c6_devour: '第二個聲音在夜裡反覆說著「霧雨港」；無面者找來一艘不問來歷的走私船，一路北上的海、越來越密的雨',
+           ch2_warden: '主角成了第二個墮落的聖者；霧雨港貼出了驅逐令，畫像上寫著「瘟疫的化身」；港外下錨的走私船，以及霧裡傳來的、只有主角聽得懂的樹的聲音' },
+    kiraGold: 1500,                 // 綺菈活著：她用王室的錢替你付了船資，多的給你
+    kiraRing: 'u_kira_ring',        // 綺菈不在了：艾絲黛把她的戒指交給你
+    kiraLog: { alive: '💰 綺菈的信裡夾著一張金頂宮的匯票：「船資我付了。剩下的，拿去用。」', gone: '💍 艾絲黛把一枚金戒指放進你手裡：「她要我交給你。她說，你會知道為什麼。」' }
   };
 
   // 怪物（數值是 1 級基準，會依區域等級放大）
@@ -122,6 +167,27 @@
     golem:      { name: '鹽晶魔像', ch: '🗿', hp: [46, 56], dmg: [6, 10], xp: 30, slow: true, res: { cold: 50, fire: -30 } },
     mummyPriest:{ name: '木乃伊祭司', ch: '🪬', hp: [16, 20], dmg: [2, 5], xp: 26, ranged: true, undead: true, curse: true },
     sandFiend:  { name: '流沙魔',   ch: '👹', hp: [24, 30], dmg: [5, 8], xp: 26, behind: true, fallen: true },
+    // ---------- 第 3 章（M9-3）----------
+    // cult：慈光會的人（M9-7 照抉擇與「根」決定敵對或中立）；plague：命中可能讓你染疫（M9-5）
+    // dive：漲潮時潛進水裡（打不到、回血），退潮浮上來；entangle：命中後你下一回合不能移動；spore：死掉時留下 3 回合的毒霧；sprout：倒下時可能長出藤蔓
+    dockWorker:   { name: '碼頭苦力',   ch: '🪝', hp: [20, 26], dmg: [4, 7],  xp: 18, cult: true },
+    drowned:      { name: '溺屍',       ch: '🫧', hp: [24, 30], dmg: [4, 7],  xp: 20, slow: true, undead: true, plague: true, dive: true },
+    crab:         { name: '巨蟹',       ch: '🦀', hp: [44, 54], dmg: [6, 10], xp: 30, slow: true, dive: true, res: { cold: 30 } },
+    eel:          { name: '海鰻',       ch: '🐍', hp: [16, 22], dmg: [5, 8],  xp: 22, fast: true, dive: true },
+    cultist:      { name: '慈光會信徒', ch: '🕯️', hp: [20, 26], dmg: [4, 7],  xp: 20, cult: true },
+    ratSwarm:     { name: '灰鼠群',     ch: '🐀', hp: [10, 14], dmg: [2, 5],  xp: 14, fast: true, plague: true },
+    sproutPatient:{ name: '長枝芽的病人', ch: '🌱', hp: [24, 30], dmg: [3, 6], xp: 20, slow: true, plague: true, sprout: true },
+    choirNun:     { name: '唱詩修女',   ch: '🎶', hp: [16, 20], dmg: [2, 5],  xp: 26, ranged: true, healer: true, cult: true, healVerb: '唱起聖詩' },
+    hospKnight:   { name: '救護騎士',   ch: '🛡️', hp: [34, 42], dmg: [6, 10], xp: 30, cult: true },
+    faceTree:     { name: '樹人臉',     ch: '🌳', hp: [36, 44], dmg: [4, 7],  xp: 26, still: true, ranged: true, entangle: true },
+    sporeShroom:  { name: '毒菇',       ch: '🍄', hp: [18, 24], dmg: [2, 4],  xp: 18, still: true, poison: true, spore: true },
+    rootBeliever: { name: '根之信徒',   ch: '🌿', hp: [26, 32], dmg: [5, 8],  xp: 26, cult: true, entangle: true, sprout: true },
+    vine:         { name: '藤蔓',       ch: '🪢', hp: [10, 14], dmg: [3, 5],  xp: 6,  still: true, entangle: true },
+    // ---------- 第 3 章首領（M9-4）----------
+    captain: { name: '溺死的船長', reveal: { all: '他的航海日誌寫著：第一批聖水不是從救護院來的，是從森林裡運出港口的' }, ch: '⚓', hp: [140, 150], dmg: [6, 10], xp: 450, boss: true, undead: true, dive: true, plague: true,
+              deathLog: ['船長的身體散成一灘帶著海藻的黑水，提燈裡的綠火晃了一下，熄了。', '📜 他懷裡泡爛的航海日誌還看得出幾行字：「第一批貨，從森林的河口裝上船。貨單寫的是——聖水。」'] },
+    anselia: { name: '慈光院長・安瑟拉', reveal: { all: '她到最後都在微笑：她說喝下聖水的人不會再痛了，森林會替他們記得一切' }, ch: '☀️', hp: [230, 240], dmg: [6, 9], xp: 1400, boss: true, cult: true, phases: true,
+              deathLog: ['安瑟拉的根一條條斷開，她跪倒在樹根之間，臉上還帶著那個平靜的微笑。', '「你聽……森林在唱歌。你也會聽見的。」', '樹根往後退，裂縫深處，第三道封印的核心浮了上來，被根纏得密密麻麻，正在發光。'] },
     servant:    { name: '買下的僕從', ch: '🗡️', hp: [20, 24], dmg: [4, 7], xp: 10, fallen: true },
     bountyHunter: { name: '賞金獵人', ch: '🎯', hp: [22, 26], dmg: [5, 8], xp: 30, fast: true },
     // ---------- 第 2 章首領（M8-4）----------
@@ -138,6 +204,19 @@
     lines: ['', '「各位，今晚最後一件拍品——」瓦洛斯敲下拍賣槌，「先把這位不請自來的客人處理掉。」',
       '瓦洛斯仰頭灌下一整瓶純黑琥珀。他的身體開始崩成流沙，每一步都在地上留下陷坑。',
       '瓦洛斯的手按進封印的裂縫裡——整座聖所颳起沙暴，裂縫開始往外噴沙！'] };
+  // 溺死的船長：漲潮時潛到海水裡（打不到、回血）；退潮浮上來，每 summonEvery 回合叫出溺屍
+  D.CAPTAIN = { summonEvery: 6, summonN: 2, summonMax: 4,
+    lines: { dive: '船長沉進了漲上來的海水裡。水面下有一盞綠色的燈在移動。', rise: '海水退了。船長從水裡站起來，提燈的綠火亮得刺眼。',
+             summon: '船長舉起提燈：「全員，歸艙！」{n} 具溺屍從水裡爬了出來。', start: '「又一個來搶貨的……這批貨，誰都別想動。」' } };
+  // 慈光院長安瑟拉三階段：院長（唱詩修女）→ 喝下最純的聖水（長根不動、藤蔓遠攻、預告纏根）→ 跟森林連在一起（房間外圈一圈圈長成樹）
+  D.ANSELIA = { phase2: 0.65, phase3: 0.30, nuns: 4, nunRed: 0.3, choirEvery: 4, choirPct: 0.03,
+    rootEvery: 3, closeEvery: 5, arena: 7, minR: 3, closeBonus: 8,
+    lines: ['', '安瑟拉張開雙臂：「孩子們，為我們的客人唱一首吧。」四名唱詩修女圍到她身邊，開始唱聖詩。',
+      '安瑟拉喝下一整瓶發光的聖水。她的腳長進了地裡，粗大的根從裙襬底下鑽出來——她不會再移動了。',
+      '安瑟拉把手按在樹根上：「森林，帶我們回家。」整座聖所的樹開始往中間長，四周的空間一圈一圈地被吃掉。'],
+    choir: '唱詩修女一起唱起聖詩，安瑟拉的傷口在光裡合了起來（+{h}）。',
+    root: '你腳邊的地面裂開，有根要鑽出來了——快離開那一圈！',
+    close: '樹根從外圈長進來，最外面一圈的地面變成了樹牆。（她越來越躲不開了：受到的傷害 +{b}%）' };
   // 院長三階段
   D.ABBESS = {
     summonEvery: 6, summonMax: 4, summonType: 'monk',
@@ -289,10 +368,26 @@
     plate:       { name: '板甲',   slot: 'armor',  lvl: 12, def: [18, 25], ch: '🥋', tier: 2 },
     bracers:     { name: '護臂',   slot: 'gloves', lvl: 8,  def: [2, 4],   ch: '🧤', tier: 2 },
     sandboots:   { name: '沙行靴', slot: 'boots',  lvl: 8,  def: [2, 4],   ch: '🥾', tier: 2 },
-    carvbelt:    { name: '商隊腰帶', slot: 'belt', lvl: 8,  def: [2, 4],   ch: '🎗️', tier: 2 }
+    carvbelt:    { name: '商隊腰帶', slot: 'belt', lvl: 8,  def: [2, 4],   ch: '🎗️', tier: 2 },
+    // 第三階（第 3 章，物品等級 15～21；數值約第二階的 1.6 倍）
+    longblade:   { name: '長刃',   slot: 'weapon', lvl: 15, dmg: [8, 19],  ch: '🗡️', tier: 3 },
+    rainstaff:   { name: '雨木杖', slot: 'weapon', lvl: 15, dmg: [3, 13],  ch: '🪄', tier: 3 },
+    harpoon:     { name: '魚叉',   slot: 'weapon', lvl: 16, dmg: [10, 22], ch: '🔱', tier: 3 },
+    tideblade:   { name: '潮紋大劍', slot: 'weapon', lvl: 18, dmg: [10, 27], ch: '🗡️', tier: 3 },
+    anchorhammer:{ name: '錨錘',   slot: 'weapon', lvl: 19, dmg: [14, 32], ch: '⚓', tier: 3 },
+    whalebow:    { name: '鯨骨弓', slot: 'weapon', lvl: 17, dmg: [6, 24],  ch: '🏹', tier: 3, bow: true, range: 7, needDex: 65 },
+    coralshield: { name: '珊瑚盾', slot: 'shield', lvl: 15, def: [13, 18], ch: '🛡️', tier: 3 },
+    tidehelm:    { name: '潮盔',   slot: 'helm',   lvl: 15, def: [6, 10],  ch: '⛑️', tier: 3 },
+    tidemail:    { name: '潮紋鎧', slot: 'armor',  lvl: 16, def: [18, 24], ch: '🥋', tier: 3 },
+    rainrobe:    { name: '雨紋袍', slot: 'armor',  lvl: 15, def: [6, 11],  ch: '👘', tier: 3 },
+    reefplate:   { name: '礁石板甲', slot: 'armor', lvl: 19, def: [29, 40], ch: '🥋', tier: 3 },
+    sharkgrip:   { name: '鯊皮手套', slot: 'gloves', lvl: 15, def: [3, 6], ch: '🧤', tier: 3 },
+    reefboots:   { name: '涉潮靴', slot: 'boots',  lvl: 15, def: [3, 6],   ch: '🥾', tier: 3 },
+    netbelt:     { name: '漁網腰帶', slot: 'belt', lvl: 15, def: [3, 6],   ch: '🎗️', tier: 3 }
   };
   // 物品等級到這裡以上，掉落時有 tier2Chance 的機率只從第二階底材裡挑
   D.TIER2 = { minIlvl: 8, chance: 0.75 };
+  D.TIER3 = { minIlvl: 15, chance: 0.75 };   // 第 3 章：物品等級 15 起，75% 掉第三階
 
   // 詞綴：slots＝可以出現的部位；v＝數值範圍（會隨物品等級略為提高）
   const WEAPONISH = ['weapon', 'ring', 'amulet'];
@@ -321,7 +416,9 @@
     { name: '稜鏡', key: 'resAll', v: [5, 12],  slots: ['shield', 'ring', 'amulet', 'armor'], fmt: '全抗 +{v}%' },
     { name: '幸運', key: 'mfPct',  v: [5, 20],  slots: ['ring', 'amulet', 'helm', 'boots', 'gloves'], fmt: '魔法物品尋獲 +{v}%' },
     // 第 2 章（只出在黃裝以上、物品等級 8 起）
-    { name: '琥珀', key: 'lootPct', v: [10, 25], slots: ['helm', 'gloves', 'ring', 'amulet', 'belt'], rare: true, minIlvl: 8, fmt: '掉寶率 +{v}%' }
+    { name: '琥珀', key: 'lootPct', v: [10, 25], slots: ['helm', 'gloves', 'ring', 'amulet', 'belt'], rare: true, minIlvl: 8, fmt: '掉寶率 +{v}%' },
+    // 第 3 章（只出在黃裝以上、物品等級 15 起）
+    { name: '退潮', key: 'ebb', v: [15, 30], slots: ['boots', 'belt', 'gloves', 'armor'], rare: true, minIlvl: 15, fmt: '漲潮時傷害 +{v}%、嗆水少受 {v}%' }
   ];
   D.SUFFIXES = [
     { name: '之力', key: 'str', v: [1, 5], slots: null, fmt: '+{v} 力量', scale: true },
@@ -342,7 +439,8 @@
     { name: '之冰霜', key: 'tree_frost', v: [1, 1], slots: CASTER, rare: true, fmt: '冰霜系技能 +{v}' },
     { name: '之弓術', key: 'tree_bow',   v: [1, 1], slots: CASTER, rare: true, fmt: '弓術系技能 +{v}' },
     { name: '之灰羽', key: 'tree_feather', v: [1, 1], slots: CASTER, rare: true, fmt: '灰羽系技能 +{v}' },
-    { name: '之無名', key: 'bountyRed', v: [10, 25], slots: ['helm', 'armor', 'amulet', 'boots'], rare: true, minIlvl: 8, fmt: '懸賞增加 −{v}%' }
+    { name: '之無名', key: 'bountyRed', v: [10, 25], slots: ['helm', 'armor', 'amulet', 'boots'], rare: true, minIlvl: 8, fmt: '懸賞增加 −{v}%' },
+    { name: '之抗疫', key: 'plagueRes', v: [20, 40], slots: ['helm', 'armor', 'amulet', 'ring', 'belt'], rare: true, minIlvl: 15, fmt: '染疫機率 −{v}%' }
   ];
 
   // 稀有度
@@ -395,10 +493,32 @@
     { id: 'u_goldguard', name: '金頂衛隊板甲', base: 'plate', mods: { defPct: 60, thorns: 10, dmgRed: 3, resL: 25 }, lore: '衛隊長倒下前說：「我守的是金頂，不是攝政。」' },
     // 首領必掉（不會隨機出現）
     { id: 'u_lastamber', name: '最後一瓶黑琥珀', base: 'amulet', boss: 'thirster', mods: { ls: 6, crit: 8, hp: 20, amberPct: 50 }, lore: '渴死者到死都沒捨得喝的那一瓶。瓶裡的東西還在動。' },
-    { id: 'u_gavel', name: '拍賣官的槌', base: 'morningstar', boss: 'regent', mods: { edPct: 90, goldPct: 80, crit: 10, bountyRed: 20 }, lore: '「成交。」他敲下這一槌的時候，從來不問賣的是什麼。' }
+    { id: 'u_gavel', name: '拍賣官的槌', base: 'morningstar', boss: 'regent', mods: { edPct: 90, goldPct: 80, crit: 10, bountyRed: 20 }, lore: '「成交。」他敲下這一槌的時候，從來不問賣的是什麼。' },
+    // ---------- 第 3 章暗金（M9-6）----------
+    // 騎士
+    { id: 'u_tideoath', name: '潮誓', base: 'tideblade', mods: { edPct: 80, str: 12, tree_oath: 1, resC: 25 }, lore: '霧雨港騎士團分部最後一把沒交出去的劍。劍主喝了聖水，劍卻一直沒長出根。' },
+    { id: 'u_anchorshield', name: '錨之盾', base: 'coralshield', mods: { defPct: 90, dmgRed: 5, tree_sword: 1, hp: 40 }, lore: '珊瑚長在一面舊錨上。浪打了三十年，它一步都沒退。' },
+    // 法師
+    { id: 'u_saintstaff', name: '雨之聖者的手杖', base: 'rainstaff', mods: { tree_frost: 1, tree_fire: 1, mp: 40, mpRegen: 4, cold: 6 }, lore: '杖頭的水晶裡封著一滴雨。三百年了，它還沒落地。' },
+    { id: 'u_choirrobe', name: '唱詩班長袍', base: 'rainrobe', mods: { ene: 15, resAll: 18, mp: 40, manaKill: 4 }, lore: '袖口繡著聖詩的第一句。最後一句被人用線縫死了。' },
+    // 獵人
+    { id: 'u_whalesong', name: '鯨歌', base: 'whalebow', mods: { edPct: 70, dex: 12, crit: 14, tree_bow: 1 }, lore: '拉滿弦的時候，會聽見很遠的海裡有東西在唱歌。' },
+    { id: 'u_wader', name: '涉潮者之靴', base: 'reefboots', mods: { dex: 10, dodge: 18, ebb: 30, sight: 1 }, lore: '老漁夫說，穿著它的人知道潮水什麼時候來——因為鞋子會先濕。' },
+    // 通用
+    { id: 'u_beakmask', name: '鳥嘴面具', base: 'tidehelm', mods: { plagueRes: 50, resP: 40, hp: 30, defPct: 40 }, lore: '鳥嘴裡塞滿了草藥。戴久了，聞什麼都是苦的。' },
+    { id: 'u_greyrope', name: '灰鷗號的纜繩', base: 'netbelt', mods: { str: 8, vit: 8, potPct: 60, ebb: 25 }, lore: '蘿珊說這條纜繩拖回過三個人。第四個，她沒說。' },
+    { id: 'u_rootring', name: '細根戒', base: 'ring', mods: { hpRegen: 6, resAll: 10, plagueRes: 30, vit: 5 }, lore: '戒圈是一圈白色的細根。戴上去之後，它會慢慢收緊。' },
+    { id: 'u_sharktooth', name: '鯊齒護手', base: 'sharkgrip', mods: { ar: 110, crit: 12, lifeKill: 5 }, lore: '指節上縫著一排鯊魚牙。打出去的時候，牙會咬下一點東西回來。' },
+    { id: 'u_reefbody', name: '礁石之軀', base: 'reefplate', mods: { defPct: 70, thorns: 14, dmgRed: 4, resC: 30 }, lore: '這副甲是從海底撈上來的。礁石長進了鐵裡，也長進了原本的主人身上。' },
+    { id: 'u_hymnal', name: '斷頁聖詩', base: 'amulet', mods: { mfPct: 45, lootPct: 25, plagueRes: 25, ene: 6 }, lore: '從救護院的聖詩集撕下來的一頁。背面寫著：「不要喝。」' },
+    // 首領必掉（不會隨機出現）
+    { id: 'u_greenlamp', name: '船長的綠燈', base: 'amulet', boss: 'captain', mods: { ls: 7, crit: 10, hp: 30, ebb: 40, plagueRes: 30 }, lore: '燈裡的綠火是從沉船上帶出來的。它照得見水底下的東西，也照得見人心裡想藏的貨。' },
+    { id: 'u_firstroot', name: '第一條根', base: 'ring', boss: 'anselia', mods: { hp: 45, hpRegen: 10, resAll: 20, plagueRes: 100 }, lore: '安瑟拉指尖上長出來的第一條根，乾了以後硬得像骨頭。戴著它，灰疫一步都靠不近——森林不讓它靠近。' },
+    // 不會隨機掉落（fixed）：第 2 章「以女王的血封印」綺菈不在時，出海前由艾絲黛交給你
+    { id: 'u_kira_ring', name: '綺菈的金戒', base: 'ring', fixed: true, mods: { hp: 30, resAll: 12, mpRegen: 2, lootPct: 15 }, lore: '戒圈內側刻著歷代商王的續誓詞。最後一行是新刻的，字跡還很淺：「這一次，是我自己選的。」' },
   ];
   // 暗金獨有的詞綴文字
-  D.MOD_FMT = { undeadPct: '對亡靈 +{v}% 傷害', dodge: '{v}% 閃避近戰攻擊', lootPct: '掉寶率 +{v}%', bountyRed: '懸賞增加 −{v}%', amberPct: '黑琥珀效果 +{v}%' };
+  D.MOD_FMT = { undeadPct: '對亡靈 +{v}% 傷害', dodge: '{v}% 閃避近戰攻擊', lootPct: '掉寶率 +{v}%', bountyRed: '懸賞增加 −{v}%', amberPct: '黑琥珀效果 +{v}%', plagueRes: '染疫機率 −{v}%', ebb: '漲潮時傷害 +{v}%、嗆水少受 {v}%' };
 
   // 可堆疊物品（素材、卷軸）
   D.MATS = {
@@ -440,7 +560,14 @@
              skills: [[1, 'twinSlash'], [4, 'evade']], ch2: true, priceMul: 1.3 },
     lala:  { name: '星術師・菈菈', ch: '🌟', role: '星術師', desc: '被王宮趕出來的宮廷占星師，知道陵墓的秘密。嘴上說是在看星象，其實很怕一個人。',
              hp: 38, dmg: [3, 6], def: 8, range: 5, grow: { hp: 5, dmg: 0.7, def: 2 },
-             skills: [[1, 'starfall'], [4, 'sandVeil']], ch2: true, priceMul: 1.3 }
+             skills: [[1, 'starfall'], [4, 'sandVeil']], ch2: true, priceMul: 1.3 },
+    // 第 3 章：只在灰鷗號雇得到，價格 ×1.5
+    grey:  { name: '魚叉手・葛雷', ch: '🔱', role: '魚叉手', desc: '灰鷗號的老船員，左手少了兩根手指，話比手指更少。只說過一句：「船上的人，我護著。」',
+             hp: 75, dmg: [4, 8], def: 22, range: 1, grow: { hp: 11, dmg: 0.8, def: 4 },
+             skills: [[1, 'harpoon'], [4, 'standFast']], ch3: true, priceMul: 1.5 },
+    mei:   { name: '草藥女・梅', ch: '🌿', role: '草藥師', desc: '從慈光會逃出來的草藥師，會用毒，也會治病。她從不讓人碰她左手的手背。',
+             hp: 40, dmg: [3, 6], def: 9, range: 4, grow: { hp: 6, dmg: 0.75, def: 2 },
+             skills: [[1, 'poisonCloud'], [4, 'herbal']], ch3: true, priceMul: 1.5 }
   };
   D.MERC_SKILL = {
     volley:     { name: '連射', desc: '每 4 回合一次射出兩箭', cd: 4 },
@@ -452,7 +579,11 @@
     twinSlash:  { name: '連斬', desc: '近戰一回合砍兩下' },
     evade:      { name: '閃避', desc: '25% 機率閃過打向他的攻擊' },
     starfall:   { name: '星落', desc: '每 5 回合在目標周圍 3×3 落下星光，範圍內每個敵人都受傷', cd: 5 },
-    sandVeil:   { name: '沙之帷幕', desc: '她出戰時，敵人打中你的機率 −10%' }
+    sandVeil:   { name: '沙之帷幕', desc: '她出戰時，敵人打中你的機率 −10%' },
+    harpoon:    { name: '魚叉拉', desc: '把 4 格內的遠程敵人拉到身邊，冷卻 5 回合', cd: 5 },
+    standFast:  { name: '堅守', desc: '這回合沒有移動時，受到的傷害 −30%' },
+    poisonCloud:{ name: '毒霧', desc: '每 5 回合在目標周圍 3×3 丟一團毒霧，3 回合內每回合傷害裡面的敵人', cd: 5 },
+    herbal:     { name: '草藥', desc: '每 8 回合治好你 1 層疫病、回一點血', cd: 8 }
   };
   D.MERC_PRICE = { hire: 40, revive: 30 };   // ×傭兵等級
   D.MERC_SLOTS = ['weapon', 'armor', 'helm'];
@@ -469,7 +600,8 @@
   // 城鎮（M3 暫用選單；M4 改成營地地圖＋NPC）
   D.TOWN = {
     stock: [ { kind: 'pot', id: 'hp', price: 25 }, { kind: 'pot', id: 'mp', price: 25 },
-             { kind: 'mat', id: 'scroll_id', price: 30 }, { kind: 'mat', id: 'scroll_tp', price: 40 } ],
+             { kind: 'mat', id: 'scroll_id', price: 30 }, { kind: 'mat', id: 'scroll_tp', price: 40 },
+             { kind: 'pot', id: 'herb', price: 60, camp: 'ship' } ],   // 草藥只有灰鷗號的蘿珊賣
     gearCount: [6, 8], magicChance: 0.25,
     identifyPrice: 20,      // 每件
     purifyPrice: 20,        // 每點腐化
@@ -580,32 +712,96 @@
         title: '諾瓦　沙地醫師',
         lines: ['坐下，讓我看看。……黑琥珀的味道我聞得出來，你喝過嗎？', '傷口好處理，心裡那個東西比較難。',
                 '我也喝過，所以我知道那有多難戒。'] },
-      { id: 'marin', name: '麥琳・朵恩', ch: '📖', x: 15, y: 6, svc: ['identify'],
+      { id: 'marin', name: '麥琳・朵恩', ch: '📖', x: 15, y: 6, svc: ['identify'], cond: { notFlag: 'ch3_start' },
         title: '麥琳・朵恩　流亡學者',
         lines: ['第二座封印在王宮底下。我賭上我的眼鏡。', '拿來，我看看。這裡的東西連沙子都帶著深淵的味道。'] },
-      { id: 'kald', name: '卡爾德・灰鬃', ch: '🪓', x: 19, y: 7, svc: ['merc'],
+      { id: 'kald', name: '卡爾德・灰鬃', ch: '🪓', x: 19, y: 7, svc: ['merc'], cond: { notFlag: 'ch3_start' },
         title: '卡爾德・灰鬃　傭兵隊長',
         lines: ['商路上的生意好做。要人手，說一聲。', '這裡的人喝那種黑色的糖水喝到發瘋。你別碰。'] },
       // 看第 1 章的結果跟來的人
-      { id: 'iris', name: '伊蘿絲修女', ch: '🕯️', x: 8, y: 11, svc: ['purify'], heal: true, cond: { notFlag: ['c2_rescue', 'ch1_warden'] },
+      { id: 'iris', name: '伊蘿絲修女', ch: '🕯️', x: 8, y: 11, svc: ['purify'], heal: true, cond: { notFlag: ['c2_rescue', 'ch1_warden', 'ch3_start'] },
         title: '伊蘿絲修女　跟著商隊南下的修女',
         lines: ['這裡的人喝下去的東西，和修道院底下的是同一種黑。……我想找到能治好它的方法。', '願燭光護佑你。沙漠裡的傷口好得慢，別逞強。',
                 '你身上的黑氣又濃了。諾瓦說他有辦法，我……我也想試試。', '我的禱詞碰不到你了。可是我還在這裡。'] },
-      { id: 'leia', name: '蕾雅娜', ch: '🛡️', x: 15, y: 4, svc: ['quest'], cond: { anyFlag: ['c3_seal', 'leia_stays'] },
+      { id: 'leia', name: '蕾雅娜', ch: '🛡️', x: 15, y: 4, svc: ['quest'], cond: { anyFlag: ['c3_seal', 'leia_stays'], notFlag: 'ch3_start' },
         title: '蕾雅娜・霍斯特　白燭騎士團殘部的聯絡人',
         lines: ['騎士團的殘部在城裡。他們要我替你帶句話：拍賣會那天，別擋他們的路。', '城裡的懸賞單上有你的畫像。我替你撕了兩張，剩下的你自己想辦法。',
                 '封印一座、兩座……我們撐得了幾座？', '我跟你來，不是為了騎士團。……你知道的。'] },
-      { id: 'mola', name: '墨菈', ch: '🕯️', x: 18, y: 11, svc: ['merc'], cond: { flag: 'ch1_warden' },
+      { id: 'mola', name: '墨菈', ch: '🕯️', x: 18, y: 11, svc: ['merc'], cond: { flag: 'ch1_warden', notFlag: 'ch3_start' },
         title: '墨菈　暗祭司',
         lines: ['下城區的人在牆上畫你的樣子。他們叫你「第一個墮落的聖者」。', '這裡的黑琥珀，是從封印裡抽出來的。你聞得出來吧？'] },
-      { id: 'faceless', name: '無面者', ch: '🎭', x: 20, y: 12, svc: ['faceless'], cond: { corr: 3, orFlag: ['c3_devour', 'ch1_warden'] },
+      { id: 'faceless', name: '無面者', ch: '🎭', x: 20, y: 12, svc: ['faceless'], cond: { corr: 3, orFlag: ['c3_devour', 'ch1_warden'], notFlag: 'ch3_start' },
         title: '無面者　黑市商人',
         lines: ['……', '……', '……', '商都的黑市比荒原熱鬧。結晶，我收。', '同類。這裡的貨，你會喜歡。', '主人。拍賣會的邀請函，我替你留了一張。'] }
     ]
   };
+  // 第 3 章營地：走私船灰鷗號（M9-1 暫代版；新 NPC、私人地點、手繪圖在 M9-2）
+  // 第 3 章營地：走私船灰鷗號（M9-2）。甲板上兩個艙口通往船艙，左邊是船長室的門
+  D.CAMPS.ship = {
+    name: '灰鷗號',
+    intro: '停在霧雨港外的走私船。雨打在甲板上，燈籠在桅杆下搖，船艙裡飄著焦油、鹹魚和草藥的味道。',
+    look: { T: '🚪', F: '🔥' },
+    map: [
+      '########################',
+      '########################',
+      '########################',
+      '########################',
+      '#######.#.B....####..###',
+      '######T........##.#....#',
+      '######T#....W.........##',
+      '########TT..FF..TT##.O##',
+      '########TT..FF..TT##...#',
+      '#######................#',
+      '########........##.....#',
+      '##########......####.###',
+      '############..##########',
+      '############..##########',
+      '############>.##########',
+      '########################',
+      '########################',
+      '########################'
+    ],
+    start: [12, 10], box: 'stash', tentPlaces: ['mycabin', 'theirroom'], tentName: '船艙', tentIcon: '🚪',
+    npcs: [
+      { id: 'rosa', name: '蘿珊', ch: '⚓', x: 14, y: 5, svc: ['shop', 'stash', 'quest'],
+        title: '蘿珊　灰鷗號船長',
+        lines: ['港口封了，只有掛慈光會白帆的船進得去。想上岸，就坐小船從碼頭那頭摸上去。', '船上什麼都有，價錢比岸上公道——岸上現在只賣一種東西。',
+                '你身上那股味道，跟港裡喝聖水的人有點像。……別在我的船上長出東西來。', '我這條腿是海拿走的。你身上被拿走的，是什麼？'] },
+      { id: 'seth', name: '賽斯', ch: '🩺', x: 11, y: 5, svc: ['purify'], heal: true, cond: { flag: 'seth_saved' },
+        title: '賽斯　瘟疫醫生',
+        lines: ['坐下，把袖子捲起來。讓我看看你的手背。', '他們說我是全港唯一的瘋子，因為我不讓病人喝那個。你知道誰才是瘋的。',
+                '你喝過了。別騙我，我看得出來。', '我治得了病，治不了想要那種平靜的人。'] },
+      { id: 'vio', name: '薇歐', ch: '🌿', x: 17, y: 6, svc: ['talk'], cond: { flag: 'vio_met', notFlag: 'vio_forest' },
+        title: '薇歐　守林人',
+        lines: ['船在晃。……原來海是這種感覺。', '我的左手已經聽不見我的話了。它在聽森林的。',
+                '你身上有根的味道。跟我一樣。', '別怕。長成樹的時候，不痛的。'] },
+      { id: 'marin', name: '麥琳・朵恩', ch: '📖', x: 8, y: 10, svc: ['identify'],
+        title: '麥琳・朵恩　流亡學者',
+        lines: ['第三封印在森林底下。森林會自己長回來，所以封印也一直在補……這設計聰明得讓人發冷。', '拿來，我看看。雨港的東西都帶著濕氣和一點……綠色的味道。'] },
+      { id: 'kald', name: '卡爾德・灰鬃', ch: '🪓', x: 20, y: 9, svc: ['merc'],
+        title: '卡爾德・灰鬃　傭兵隊長',
+        lines: ['船上地方小，人手我照樣找得到。亞茲跟菈菈我也捎了信。', '港裡的人喝那種白水喝到不生病，可是他們看人的眼神……我不喜歡。'] },
+      // 看前兩章的結果跟來的人
+      { id: 'iris', name: '伊蘿絲修女', ch: '🕯️', x: 10, y: 9, svc: ['purify'], heal: true, cond: { notFlag: ['c2_rescue', 'ch1_warden'] },
+        title: '伊蘿絲修女　跟上船的修女',
+        lines: ['慈光會唱的聖詩，跟我從小唱的是同一首。……可是他們做的事，不是。', '願燭光護佑你。雨港的傷口會發霉，記得常換藥。',
+                '你身上的黑氣又濃了。我還在這裡。', '我的禱詞碰不到你了。可是我還在這裡。'] },
+      { id: 'leia', name: '蕾雅娜', ch: '🛡️', x: 15, y: 9, svc: ['quest'], cond: { anyFlag: ['c3_seal', 'leia_stays'] },
+        title: '蕾雅娜・霍斯特　白燭騎士團殘部的聯絡人',
+        lines: ['騎士團收到的求救信，是從救護院裡偷送出來的。寫信的人說，那裡的病人「睡得太安詳了」。', '第三座了。……你還撐得住嗎？',
+                '雨港的騎士團分部早就散了。他們都喝了聖水，現在在救護院裡「休養」。', '我跟你上船，不是因為騎士團。'] },
+      { id: 'mola', name: '墨菈', ch: '🕯️', x: 20, y: 5, svc: ['merc'], cond: { flag: 'ch1_warden' },
+        title: '墨菈　暗祭司',
+        lines: ['港口叫你「瘟疫的化身」。森林叫你別的名字。', '你聽見了嗎？樹在唱歌。'] },
+      { id: 'faceless', name: '無面者', ch: '🎭', x: 21, y: 10, svc: ['faceless'], cond: { corr: 3, orFlag: ['c3_devour', 'ch1_warden', 'c6_devour'] },
+        title: '無面者　黑市商人',
+        lines: ['……', '……', '……', '雨港的黑市在水底下。結晶，我照收。', '同類。這片海上的貨，我都弄得到。', '主人。船是我找的，你喜歡嗎？'] }
+    ]
+  };
+
   // 私下相處（M7-4）：可以邀請到私人地點的人，與每座營地的私人地點
   D.PRIVATE = {
-    who: { leia: 1, iris: 1, marin: 1, kald: 1, faceless: 1, xilo: 1, mola: 1, esther: 1, nova: 1, lala: 1, kira: 1 },
+    who: { leia: 1, iris: 1, marin: 1, kald: 1, faceless: 1, xilo: 1, mola: 1, esther: 1, nova: 1, lala: 1, kira: 1, rosa: 1, seth: 1, vio: 1, mei: 1 },
     places: {
       ash: [
         { id: 'mytent', name: '你的帳篷', see: '主角自己的帳篷，篝火的光透過帆布，外面的人聲聽得到、但看不見裡面' },
@@ -616,6 +812,12 @@
         { id: 'myroom', name: '你在驛站的帳篷', see: '商隊撥給主角的帳篷，地上鋪著厚地毯，夜裡的沙漠很冷，駝鈴聲從外面傳進來' },
         { id: 'theirroom', name: '對方的帳篷', see: '對方自己的帳篷，擺著對方的私人物品，帳簾放下後外面看不見' },
         { id: 'bath', name: '綠洲的浴池', see: '泉眼旁被棕櫚樹圍住的浴池，夜裡沒有人，水是溫的，月光照在水面上' }
+      ],
+      ship: [
+        { id: 'mycabin', name: '你的船艙', see: '灰鷗號上撥給主角的小船艙，吊床、油燈、一扇圓窗，雨打在窗上，船身跟著浪輕輕搖' },
+        { id: 'theirroom', name: '對方的船艙', see: '對方在船上的船艙，擺著對方的私人物品，艙門關上後只聽得到雨聲和浪聲' },
+        { id: 'captain', name: '船長室', see: '船尾的船長室，海圖攤在桌上，酒櫃上了鎖，窗外是霧裡的港口燈火' },
+        { id: 'deck', name: '夜裡的甲板', see: '深夜的甲板，船員都睡了，只有桅杆上的燈籠和遠方港口的燈，雨小了，霧很重' }
       ],
       abbey: [
         { id: 'cell', name: '空出來的僧房', see: '修道院裡一間空僧房，只有窄床、燭台和一扇能上鎖的門' },
@@ -720,6 +922,32 @@
     { flag: 'dead_thirster', text: '（支線）流沙道的乾井：井底那個喊渴的人。' },
     { flag: 'c5_done', text: '（支線）下城區的鹽礦：礦工的債。' }
   ];
+  // 潮汐（M9-3）：退潮 low 回合、漲潮 high 回合；漲潮前 warn 回合先提示；被推上岸扣 choke 最大生命；退潮時沖上岸的箱子 chests 個
+  D.TIDE = { low: 20, high: 20, warn: 3, choke: 0.05, chests: [1, 2], diveHeal: 0.03 };
+  // 第 3 章怪物特性的數值（M9-3）
+  D.CH3_TRAITS = { sprout: 0.3, sporeTurns: 3, entangle: 0.35 };
+  // 第 3 章：第一次進區域就遇見的人（M9-2 暫代；M9-7 改成劇情事件）
+  D.MEET = {
+    seth_saved: { who: '賽斯', log: '🩺 你在救護院最深處的禁閉室找到了戴鳥嘴面具的醫生賽斯。他跟你回到了灰鷗號。',
+      see: '救護院最深處的禁閉室：戴鳥嘴面具的瘟疫醫生賽斯被鎖在裡面，身邊沒有一瓶聖水；他是全港唯一不肯喝、也不肯讓病人喝的人。主角帶他離開，他上了灰鷗號' },
+    vio_met: { who: '薇歐', log: '🌿 霧裡有個半邊身體已經是樹的女人看著你。守林人薇歐說，她可以到船上找你。',
+      see: '森林邊緣，半邊身體已經長成樹的守林人薇歐從霧裡走出來；她是雨之聖者的後代，知道森林的真相，卻離不開森林。她答應會到灰鷗號上找主角' }
+  };
+  // 第 3 章主線（M9-2；旗標在 M9-7 接上劇情事件）
+  D.QUEST.ch3 = [
+    { flag: 'visit_dock', text: '划小船上雨碼頭，看看港口發生了什麼。' },
+    { flag: 'visit_harbor', text: '穿過碼頭，進入霧雨港的下港區。' },
+    { flag: 'c7_done', text: '慈光會的遊行擋在街上：決定你要怎麼做。' },
+    { flag: 'seth_saved', text: '替蘿珊找回被慈光會扣下的瘟疫醫生賽斯（慈光救護院深處）。' },
+    { flag: 'vio_met', text: '前往港口後面的腐林，找到知道森林真相的守林人。' },
+    { flag: 'visit_grove1', text: '找到森林底下的聖所。' },
+    { flag: 'dead_anselia', text: '在聖所最深處擊敗慈光院長安瑟拉。' },
+    { flag: 'c9_done', text: '決定第三封印的下場。' }
+  ];
+  D.QUEST.side3 = [
+    { flag: 'dead_captain', text: '（支線）雨碼頭外的沉船墓場：第一批運聖水的船。' },
+    { flag: 'c8_done', text: '（支線）腐林外圍的疫村：被木柵封起來的人。' }
+  ];
   D.RARITY_VALUE = { normal: 1, magic: 2.5, rare: 5, unique: 12, corrupt: 8 };
 
   // 屬性（分支版本可以改這張表）
@@ -753,8 +981,19 @@
     mp: { name: '小型法力藥水', ch: '💧', mana: 20 },
     // 第 2 章（M8-5）：不會出現在商店雜貨，只能撿、買黑市、劇情拿
     amber: { name: '黑琥珀', ch: '🟤', amber: true },
-    cure:  { name: '麥琳的解藥', ch: '🩹', cure: 3 }
+    cure:  { name: '麥琳的解藥', ch: '🩹', cure: 3 },
+    // 第 3 章（M9-5）
+    herb:  { name: '草藥', ch: '🌿', herb: 1 },
+    holy:  { name: '聖水', ch: '✨', holy: true }
   };
+  // 疫病（第 3 章）：最多 max 層，每層最大生命 −hpPct%、回血 −regenPct%；染疫怪物命中 chance 機率 +1 層，不會自己好
+  // 聖水：疫病全治、holyTurns 回合內不會染疫且回血 +holyRegen%；代價：腐化 +holyCorr、「根」+1
+  // 賽斯剪根：每趟出船回來一次，根 −1，當下最大生命 −trimHpPct%、持續 trimTurns 回合
+  D.PLAGUE = { max: 3, hpPct: 5, regenPct: 30, chance: 0.2, holyTurns: 30, holyRegen: 50, holyCorr: 1, trimHpPct: 5, trimTurns: 30,
+    holyDrop: 0.08, holyPrice: 300, holyStock: 2, rootMax: 3 };
+  // 「根」只分階段、不給數字：AI 照這段文字演
+  D.ROOT_STAGES = ['', '手背上長出了細細的根', '手臂上冒出了枝芽', '半邊身體已經是樹'];
+  D.ROOT_LOG = ['', '🌱 你低頭看手背：皮膚底下有細細的、白色的東西在動。是根。', '🌿 你的手臂上冒出了幾根細枝，枝頭還有一片嫩葉。不痛，一點也不痛。', '🌳 你半邊身體的皮膚變成了樹皮。慈光會的信徒看你的眼神變了——像在看自己人。'];
   // 黑琥珀：喝下 turns 回合內傷害 +dmg%、每 actEvery 回合多動一次、掉寶率 +loot%、腐化 +corr；
   // 之後乾渴 thirst 回合：傷害 −thirstDmg%、不能再喝。腐化到 deepStage（墮落）以上：傷害改成 +deepDmg%，乾渴期間每回合扣 deepDrain 點生命
   D.AMBER = { turns: 30, dmg: 30, actEvery: 3, loot: 50, corr: 2, thirst: 10, thirstDmg: 10, deepStage: 4, deepDmg: 40, deepDrain: 1,

@@ -5,6 +5,7 @@ FP.CONFIG = {
   saveKey: 'save.v1',      // 存檔鍵名
   saveVersion: 4,          // 存檔格式版本（v3：單位結構、名冊）
   party: { rosterMax: 8, deployMax: 1 },   // 名冊上限、同時派出幾個隊友
+  ch3: false,              // 第 3 章開放（M9-8 才打開）；測試用 localStorage fp-ch3=1
   ch2: true,               // 第 2 章開放（M8-8）；false＝關閉，只能用 localStorage fp-ch2=1 測試
   // 測試用功能：正式上架前全部改成 false
   debug: {
@@ -17,12 +18,14 @@ FP.IMG = {
   base: 'img/',
   ext: '.webp',
   npc: { leia: 'npc_leia', hed: 'npc_hed', iris: 'npc_iris', marin: 'npc_marin', kald: 'npc_kald', aura: 'npc_aura',
-         sister: 'npc_sister', faceless: 'npc_faceless', mola: 'merc_mola', esther: 'npc_esther', nova: 'npc_nova', kira: 'npc_kira' },
+         sister: 'npc_sister', faceless: 'npc_faceless', mola: 'merc_mola', esther: 'npc_esther', nova: 'npc_nova', kira: 'npc_kira',
+         rosa: 'npc_rosa', seth: 'npc_seth', vio: 'npc_vio' },
   // 劇情頁【名字】→ 頭像
   who: { '蕾雅娜': 'npc_leia', '赫德': 'npc_hed', '伊蘿絲': 'npc_iris', '麥琳': 'npc_marin', '卡爾德': 'npc_kald',
          '奧菈': 'npc_aura', '莉瑟': 'npc_sister', '無面者': 'npc_faceless', '希蘿': 'merc_xilo', '鐵顎': 'merc_tiee',
          '墨菈': 'merc_mola', '守墓人': 'boss_keeper', '瑟芙蘭': 'boss_abbess', '艾絲黛': 'npc_esther', '諾瓦': 'npc_nova',
-         '菈菈': 'merc_lala', '綺菈': 'npc_kira', '亞茲': 'merc_yaz', '渴死者': 'boss_thirster', '瓦洛斯': 'boss_regent' },
+         '菈菈': 'merc_lala', '綺菈': 'npc_kira', '亞茲': 'merc_yaz', '渴死者': 'boss_thirster', '瓦洛斯': 'boss_regent', '溺死的船長': 'boss_captain', '安瑟拉': 'boss_anselia',
+         '蘿珊': 'npc_rosa', '賽斯': 'npc_seth', '薇歐': 'npc_vio' },
   // 區域名稱（含）→ 背景；由上往下比
   bg: [['七泉驛', 'bg_oasis'], ['流沙道', 'bg_sands'], ['乾井', 'bg_mine'], ['枯運河', 'bg_canal'], ['鹽礦', 'bg_mine'], ['王陵', 'bg_tombs'], ['聖所', 'bg_sanct'], ['商都', 'bg_city'],
        ['灰燼哨站', 'bg_camp'], ['荒原', 'bg_wild'], ['墓窖', 'bg_crypt'], ['黑沼', 'bg_swamp'], ['鹿角村', 'bg_village'],
@@ -32,11 +35,13 @@ FP.IMG = {
 FP.IMG.tex = { 'f-floor': 'tx_wild_f', 'f-wall': 'tx_wild_w', 'sw-floor': 'tx_swamp_f', 'sw-wall': 'tx_swamp_w', 'r-floor': 'tx_ruin_f', 'r-wall': 'tx_ruin_w',
   'd-floor': 'tx_crypt_f', 'd-wall': 'tx_crypt_w', 's-floor': 'tx_sewer_f', 's-wall': 'tx_sewer_w', 'y-floor': 'tx_yard_f', 'y-wall': 'tx_yard_w',
   'a-floor': 'tx_abbey_f', 'a-wall': 'tx_abbey_w', 'c-floor': 'tx_camp_f', 'c-ash': 'tx_camp_f', 'c-wall': 'tx_camp_w', 'water': 'tx_swamp_water', 'water-s': 'tx_sewer_water',
-  'sa-floor': 'tx_sand_f', 'sa-wall': 'tx_sand_w', 'we-floor': 'tx_well_f', 'we-wall': 'tx_well_w', 'ca-floor': 'tx_canal_f', 'ca-wall': 'tx_canal_w', 'ci-floor': 'tx_city_f', 'ci-wall': 'tx_city_w', 'mi-floor': 'tx_mine_f', 'mi-wall': 'tx_mine_w', 'to-floor': 'tx_tomb_f', 'to-wall': 'tx_tomb_w', 'pa-floor': 'tx_palace_f', 'pa-wall': 'tx_palace_w' };
-FP.IMG.camp = { ash: 'camp_ash', abbey: 'camp_abbey', oasis: 'camp_oasis' };
-FP.IMG.mon = { keeper: 'boss_keeper', abbess: 'boss_abbess', thirster: 'boss_thirster', regent: 'boss_regent' };
+  'sa-floor': 'tx_sand_f', 'sa-wall': 'tx_sand_w', 'we-floor': 'tx_well_f', 'we-wall': 'tx_well_w', 'ca-floor': 'tx_canal_f', 'ca-wall': 'tx_canal_w', 'ci-floor': 'tx_city_f', 'ci-wall': 'tx_city_w', 'mi-floor': 'tx_mine_f', 'mi-wall': 'tx_mine_w', 'to-floor': 'tx_tomb_f', 'to-wall': 'tx_tomb_w', 'pa-floor': 'tx_palace_f', 'pa-wall': 'tx_palace_w',
+  'dk-floor': 'tx_dock_f', 'dk-wall': 'tx_dock_w', 'wr-floor': 'tx_wreck_f', 'wr-wall': 'tx_wreck_w', 'po-floor': 'tx_port_f', 'po-wall': 'tx_port_w', 'ho-floor': 'tx_hosp_f', 'ho-wall': 'tx_hosp_w',
+  'fv-floor': 'tx_fishv_f', 'fv-wall': 'tx_fishv_w', 'bo-floor': 'tx_bog_f', 'bo-wall': 'tx_bog_w', 'gr-floor': 'tx_grove_f', 'gr-wall': 'tx_grove_w', 'sea': 'tx_sea_water' };
+FP.IMG.camp = { ash: 'camp_ash', abbey: 'camp_abbey', oasis: 'camp_oasis', ship: 'camp_ship' };
+FP.IMG.mon = { keeper: 'boss_keeper', abbess: 'boss_abbess', thirster: 'boss_thirster', regent: 'boss_regent', captain: 'boss_captain', anselia: 'boss_anselia' };
 // 地圖上的全身立繪（M7-6）：檔名跟頭像一樣，放在 img/full/；列在這裡的才用立繪，其他照舊用圓形頭像
-FP.IMG.full = new Set(['boss_abbess','boss_keeper','boss_thirster','boss_regent','hero_hunter_f_0','hero_hunter_f_1','hero_hunter_f_2','hero_hunter_m_0','hero_hunter_m_1','hero_hunter_m_2','hero_knight_f_0','hero_knight_f_1','hero_knight_f_2','hero_knight_m_0','hero_knight_m_1','hero_knight_m_2','hero_mage_f_0','hero_mage_f_1','hero_mage_f_2','hero_mage_m_0','hero_mage_m_1','hero_mage_m_2','merc_mola','merc_tiee','merc_xilo','merc_yaz','merc_lala','mon_archer','mon_bellPriest','mon_charred','mon_halfFallen','mon_imp','mon_leech','mon_monk','mon_nunGhost','mon_skel','mon_tentacle','mon_toad','mon_zombie','npc_aura','npc_faceless','npc_hed','npc_iris','npc_kald','npc_leia','npc_marin','npc_sister','npc_esther','npc_nova','npc_kira','mon_sandRaider','mon_scorpion','mon_camelBeast','mon_mummy','mon_crawler','mon_bloater','mon_addict','mon_guard','mon_golem','mon_mummyPriest','mon_sandFiend','mon_servant','mon_bountyHunter']);
+FP.IMG.full = new Set(['boss_abbess','boss_keeper','boss_thirster','boss_regent','boss_captain','boss_anselia','hero_hunter_f_0','hero_hunter_f_1','hero_hunter_f_2','hero_hunter_m_0','hero_hunter_m_1','hero_hunter_m_2','hero_knight_f_0','hero_knight_f_1','hero_knight_f_2','hero_knight_m_0','hero_knight_m_1','hero_knight_m_2','hero_mage_f_0','hero_mage_f_1','hero_mage_f_2','hero_mage_m_0','hero_mage_m_1','hero_mage_m_2','merc_mola','merc_tiee','merc_xilo','merc_yaz','merc_lala','mon_archer','mon_bellPriest','mon_charred','mon_halfFallen','mon_imp','mon_leech','mon_monk','mon_nunGhost','mon_skel','mon_tentacle','mon_toad','mon_zombie','npc_aura','npc_faceless','npc_hed','npc_iris','npc_kald','npc_leia','npc_marin','npc_sister','npc_esther','npc_nova','npc_kira','npc_rosa','npc_seth','npc_vio','mon_sandRaider','mon_scorpion','mon_camelBeast','mon_mummy','mon_crawler','mon_bloater','mon_addict','mon_guard','mon_golem','mon_mummyPriest','mon_sandFiend','mon_servant','mon_bountyHunter','mon_dockWorker','mon_drowned','mon_crab','mon_eel','mon_cultist','mon_ratSwarm','mon_sproutPatient','mon_choirNun','mon_hospKnight','mon_faceTree','mon_sporeShroom','mon_rootBeliever','mon_vine']);
 FP.fullPic = file => {
   if (!file || !FP.IMG.full.size) return '';
   const b = String(file).split('/').pop();

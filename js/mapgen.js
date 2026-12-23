@@ -165,6 +165,24 @@
         for (const [dx, dy] of DIR8) { const j = c + dx + dy * w; if (j >= 0 && j < w * h && ok(j) && rng() < 0.45) m[j] = T.QUICK; }
       }
     }
+    // 潮間帶（M9-3）：低處一大片一大片，離入口遠一點；退潮是地面，漲潮會被淹掉
+    if (G.tide) {
+      const ev = lv.eventPos ? lv.eventPos.x + lv.eventPos.y * w : -1;
+      const ok = i => m[i] === T.FLOOR && dist[i] > 6 && i !== ev;
+      const cand = []; for (let i = 0; i < w * h; i++) if (ok(i)) cand.push(i);
+      const want = Math.round(cand.length * G.tide); let got = 0; lv.tidal = [];
+      // 首領房：先在房間邊上放一片，讓溺死的船長漲潮時有地方潛
+      const br = lv.bossRoom, brCells = br ? cand.filter(i => { const x = i % w, y = (i / w) | 0; return x >= br.x - 1 && x <= br.x + br.w && y >= br.y - 1 && y <= br.y + br.h && Math.max(Math.abs(x - br.cx), Math.abs(y - br.cy)) >= 2; }) : [];
+      for (let k = 0; k < 40 && got < want && cand.length; k++) {
+        const q = [k === 0 && brCells.length ? rng.pick(brCells) : rng.pick(cand)], size = 8 + ((rng() * 14) | 0);
+        let n = 0;
+        while (q.length && n < size && got < want) {
+          const c = q.shift(); if (!ok(c)) continue;
+          m[c] = T.TIDE; lv.tidal.push(c); n++; got++;
+          for (const [dx, dy] of DIR8) { const j = c + dx + dy * w; if (j >= 0 && j < w * h && ok(j) && rng() < 0.7) q.push(j); }
+        }
+      }
+    }
     // 牆的外觀變化（純裝飾）
     lv.variant = new Uint8Array(w * h);
     for (let i = 0; i < w * h; i++) lv.variant[i] = (rng() * 4) | 0;

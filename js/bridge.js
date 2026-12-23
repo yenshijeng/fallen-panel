@@ -24,10 +24,15 @@
       case 'boss': return `【劇情】${b.name}倒下了（${b.area}）。` + (b.see ? `這一幕要寫出：${b.see}。` : '');
       case 'death': return `【劇情】在${b.area}倒下${b.by ? '（' + b.by + '）' : ''}，醒來時回到了營地。`;
       case 'corr': return `【劇情】腐化加深：${b.from}→${b.to}。`;
+      case 'plague': return b.n >= 3 ? '【劇情】主角的灰疫重到第三層：高燒、咳血、走路發抖。身邊的人看得出來主角撐不了多久了。' : '【劇情】主角第一次染上霧雨港的灰疫：開始發燒、咳嗽。港裡的人都知道，喝一口聖水就會好。';
+      case 'root': return `【劇情】主角喝下聖水之後，身上的「根」長到新的階段：${b.stage}。不痛，反而很平靜。` + (b.n >= 3 ? '慈光會的信徒從此把主角當成自己人；賽斯看到會非常生氣，梅會難過。' : '賽斯如果看到會生氣，梅會難過。');
+      case 'trim': return `【劇情】賽斯在灰鷗號的船艙裡，用燒紅的小刀替主角剪掉一截根。很痛。剪完之後：${b.stage}。`;
       case 'bounty': return `【劇情】主角在沉沙商都的懸賞從「${b.from}」變成「${b.to}」。城裡的人會照新的懸賞對待主角。`;
       case 'kira': return `【劇情】以女王的血封印第二封印時，綺菈自己做了決定：${b.see} 請照這個結果演出，讓這是她自己的選擇，主角不能替她決定。`;
       case 'chend': return `【章末】第 ${b.ch} 章結束。`;
       case 'south': return `【劇情】第 1 章結束後，主角跟著商隊南下，抵達沉沙商都城外的商隊驛站「七泉驛」，第 2 章開始。這一幕要寫出：${b.see}。結尾停在主角剛抵達驛站、可以開始行動的地方。`;
+      case 'meet': return `【劇情】遇見${b.who}。這一幕要寫出：${b.see}。`;
+      case 'sail': return `【劇情】第 2 章結束後，主角搭上走私船「灰鷗號」，北上來到終年下雨的霧雨港外，第 3 章開始。港口的鐵鍊拉起來了，只有慈光會的船能進出，灰鷗號在港外下錨。` + (b.kira === 'alive' ? '綺菈活著：她用王室的錢替主角付了船資，附上一封信。' : b.kira === 'gone' ? '綺菈不在了：出發前，艾絲黛把綺菈留下的戒指交給主角。' : '') + `這一幕要寫出：${b.see}。船長蘿珊第一次出場。結尾停在主角剛上船、可以開始行動的地方。`;
       case 'arrive': return '【劇情】主角剛走進灰燼哨站，伊蘿絲修女迎上來，拉著主角到篝火邊替手臂的傷口包紮。請演出這一場：照主角的名字、性別、職業與外貌寫出主角的樣子；伊蘿絲邊包紮邊說話，篝火旁的人也注意到了新來的人。結尾停在伊蘿絲問主角一個問題（例如這七天去了哪裡），讓主角回應，不替主角回答。';
       default: return '';
     }
@@ -40,9 +45,14 @@
       case 'death': return '倒下';
       case 'corr': return '腐化：' + b.to;
       case 'bounty': return '懸賞：' + b.to;
+      case 'plague': return '染上灰疫';
+      case 'root': return '根：' + b.stage;
+      case 'trim': return '賽斯剪根';
       case 'kira': return b.fate === 'alive' ? '綺菈留在了金頂宮' : '綺菈封住了封印';
       case 'chend': return '章末';
       case 'south': return '南下沉沙商都';
+      case 'sail': return '搭灰鷗號出海';
+      case 'meet': return '遇見' + b.who;
       case 'arrive': return '伊蘿絲替你包紮';
       default: return '';
     }

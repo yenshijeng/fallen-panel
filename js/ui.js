@@ -339,7 +339,7 @@
           for (const [dx, dy] of DIR8) { const k = (cx + dx) + (cy + dy) * lv.w; if (!done.has(k) && E.isTent(cx + dx, cy + dy)) { done.add(k); q.push(k); } } }
         const d = document.createElement('div'); d.className = 'tentfx';
         d.style.left = ((x0 + x1 + 1) / 2) * CS + 'px'; d.style.top = (y1 + 0.5) * CS + 'px';
-        d.innerHTML = '<b class="wp-lb">⛺ 帳篷</b>'; fx.appendChild(d);
+        d.innerHTML = `<b class="wp-lb">${tentLabel()}</b>`; fx.appendChild(d);
       }
     }
     sprites.clear();
@@ -361,7 +361,15 @@
     city:   ['ci-floor', 'ci-wall', ['', '', '🏺', '']],
     mine:   ['mi-floor', 'mi-wall', ['', '💎', '', '']],
     tomb:   ['to-floor', 'to-wall', ['', '⚱️', '', '']],
-    palace: ['pa-floor', 'pa-wall', ['', '', '', '']]
+    palace: ['pa-floor', 'pa-wall', ['', '', '', '']],
+    // 第 3 章
+    dock:   ['dk-floor', 'dk-wall', ['', '⚓', '', '']],
+    wreck:  ['wr-floor', 'wr-wall', ['', '', '🪵', '']],
+    port:   ['po-floor', 'po-wall', ['', '', '', '🏮']],
+    hosp:   ['ho-floor', 'ho-wall', ['', '🕯️', '', '']],
+    fishv:  ['fv-floor', 'fv-wall', ['', '', '🪵', '']],
+    bog:    ['bo-floor', 'bo-wall', ['🌳', '', '🌳', '']],
+    grove:  ['gr-floor', 'gr-wall', ['', '🌿', '', '']]
   };
   function tileLook(lv, i) {
     const t = lv.map[i], type = lv.area.type, field = type === 'field', v = lv.variant[i];
@@ -387,6 +395,8 @@
     if (t === T.NEXT) return [base + ' stair', '»'];
     if (t === T.WP) return [base + ' wp' + (E.state().wps.includes(lv.id) ? '' : ' off'), ''];
     if (t === T.QUICK) return [base + ' quick', ''];
+    if (t === T.TIDE) { const ti = E.tideInfo(); return [base + ' tide' + (ti && ti.warn ? ' tidewarn' : ''), '']; }
+    if (t === T.SEA) return ['water sea', ''];
     return [base, ''];
   }
   const pos = (x, y) => `translate(${x * CS}px, ${y * CS}px)`;
@@ -538,7 +548,7 @@
     if (p.status.slow) pcls += ' slowed';
     if (p.buffs.avatar) pcls += ' avatar';
     const pel = placeSprite('p', p.x, p.y, p.buffs.avatar ? '😈' : D.CLASSES[p.cls].ch, pcls, blink, p.buffs.avatar ? '' : heroFile(p));
-    const pb = (p.status.slow ? '🐌' : '') + (p.status.burn ? '🔥' : '') + (p.status.poison ? '🤢' : '') + (p.status.hexed ? '🪬' : '') + (p.status.stuck ? '⏳' : '');
+    const pb = (p.status.slow ? '🐌' : '') + (p.status.burn ? '🔥' : '') + (p.status.poison ? '🤢' : '') + (p.status.hexed ? '🪬' : '') + (p.status.stuck ? '⏳' : '') + (p.plague ? '🦠' : '');
     if (pel.lastChild.textContent !== pb) pel.lastChild.textContent = pb;
     for (const a of S.allies) {
       alive.add(a.uid);
@@ -552,7 +562,7 @@
     }
     for (const m of lv.mons) {
       alive.add(m.uid);
-      if (!lv.vis[m.x + m.y * lv.w] || m.hidden) {   // 埋在沙裡的也看不到
+      if (!lv.vis[m.x + m.y * lv.w] || m.hidden || m.under) {   // 埋在沙裡、潛在水底的也看不到
         const el = sprites.get(m.uid);
         if (el) { el.dataset.hidden = '1'; el.className = 'spr gone'; }
         continue;
@@ -665,8 +675,8 @@
       const i = x + y * lv.w;
       if (!lv.seen[i]) continue;
       const t = lv.map[i];
-      miniCtx.fillStyle = FP.solid(t) ? (t === T.WALL ? '#4a4038' : '#5a5040') : t === T.FLOOR ? (lv.vis[i] ? '#a89878' : '#6b6050')
-        : t === T.WP ? '#7fd4ff' : t === T.PORTAL ? '#b07fff' : t === T.WATER ? '#2f5f78' : '#ffd34d';
+      miniCtx.fillStyle = FP.solid(t) && t !== T.SEA ? (t === T.WALL ? '#4a4038' : '#5a5040') : t === T.FLOOR ? (lv.vis[i] ? '#a89878' : '#6b6050')
+        : t === T.WP ? '#7fd4ff' : t === T.PORTAL ? '#b07fff' : t === T.WATER || t === T.SEA ? '#2f5f78' : t === T.TIDE ? '#4a6a70' : '#ffd34d';
       miniCtx.fillRect(x * k, y * k, k, k);
     }
     for (const m of lv.mons) if (lv.vis[m.x + m.y * lv.w]) { miniCtx.fillStyle = '#e04040'; miniCtx.fillRect(m.x * k, m.y * k, k, k); }
@@ -692,9 +702,13 @@
     if (p.status.burn) ps.push(`🔥 燃燒 ${p.status.burn.t}`);
     if (p.status.poison) ps.push(`🤢 中毒 ${p.status.poison.t}`);
     if (p.status.hexed) ps.push(`🪬 詛咒 ${p.status.hexed}（受傷 +20%）`);
-    if (p.status.stuck) ps.push('⏳ 陷在流沙裡');
+    if (p.status.stuck) ps.push(p.status.stuck === 'vine' ? '🌿 被根纏住' : '⏳ 陷在流沙裡');
     if (S.lv && S.lv.storm) ps.push('🌪 沙暴（視野 -3）');
+    { const ti = E.tideInfo(); if (ti) ps.push(ti.high ? `🌊 漲潮（${ti.left} 回合後退）` : ti.warn ? `🌊 快漲潮了（${ti.left}）` : `🌊 退潮（${ti.left} 回合後漲）`); }
     if (p.buffs.amber) ps.push(`🟤 黑琥珀 ${p.buffs.amber.t}`);
+    if (p.plague) ps.push(`🦠 疫病 ${p.plague} 層（最大生命 −${p.plague * D.PLAGUE.hpPct}%、回血變慢）`);
+    if (p.buffs.holy) ps.push(`✨ 聖水 ${p.buffs.holy.t}（不會染疫、回血 +${D.PLAGUE.holyRegen}%）`);
+    if (p.buffs.trim) ps.push(`✂️ 剛剪過根 ${p.buffs.trim.t}（最大生命 −${D.PLAGUE.trimHpPct}%）`);
     if (p.buffs.thirst) ps.push(`🥵 乾渴 ${p.buffs.thirst.t}`);
     const cl = E.carryLeft(); if (cl !== null) ps.push(`🧍 背著村民：${cl} 回合內回營`);
     if (p.buffs.frost) ps.push(`🧊 霜甲 ${p.buffs.frost.t}`);
@@ -715,7 +729,7 @@
     const ci = E.CG.stage(p.corr);
     $('corr').textContent = `${D.CORRUPTION.icons[ci]} ${D.CORRUPTION.stages[ci]}`;
     $('corr').className = 'corr c' + ci + (E.CG.near(p.corr) ? ' near' : '');
-    { const bt = $('bountyTag'), on = !!S.flags.ch2_start, bs = E.bountyStage(); bt.classList.toggle('hidden', !on); if (on) { bt.textContent = '🎯 ' + bs.name; bt.className = 'bounty b' + D.BOUNTY.stages.indexOf(bs); bt.title = `懸賞 ${E.bounty()}／100`; } }
+    { const bt = $('bountyTag'), on = !!S.flags.ch2_start && E.chapter() === 2, bs = E.bountyStage(); bt.classList.toggle('hidden', !on); if (on) { bt.textContent = '🎯 ' + bs.name; bt.className = 'bounty b' + D.BOUNTY.stages.indexOf(bs); bt.title = `懸賞 ${E.bounty()}／100`; } }
     $('seed').textContent = `種子 ${S.seed}` + (store ? `｜存檔：${store.mode === 'idb' ? 'IndexedDB' : store.mode === 'local' ? '本機' : '僅記憶體'}` : '');
     const tg = S.target && S.target.hp > 0 && S.lv.mons.includes(S.target) ? S.target : null;
     $('tbar').classList.toggle('invis', !tg);
@@ -805,8 +819,10 @@
     if (it.kind === 'mat') return `<div class="iname mat">${FP.ico(FP.itemKey(it), it.ch)} ${esc(it.name)} ×${it.n}</div><div class="ilines">${esc(E.itemLines(it)[0])}</div>`;
     if (it.kind === 'pot') {
       const A = D.AMBER, sub = it.type === 'amber' ? `<div class="ilines cwarn">${A.turns} 回合內傷害 +${A.dmg}%、每 ${A.actEvery} 回合多動一次、掉寶率 +${A.loot}%。腐化 +${A.corr}；退了之後乾渴 ${A.thirst} 回合（傷害 −${A.thirstDmg}%、不能再喝）</div>`
-        : it.type === 'cure' ? `<div class="ilines">腐化 −${D.POTIONS.cure.cure}（不會低於已經刻進骨頭的那部分）</div>` : '';
-      return `<div class="iname pot${it.type === 'amber' ? ' corrupt' : ''}">${FP.ico(FP.itemKey(it), it.ch)} ${esc(it.name)}</div>` + sub;
+        : it.type === 'cure' ? `<div class="ilines">腐化 −${D.POTIONS.cure.cure}（不會低於已經刻進骨頭的那部分）</div>`
+        : it.type === 'herb' ? '<div class="ilines">治好 1 層疫病</div>'
+        : it.type === 'holy' ? `<div class="ilines cwarn">疫病全治，${D.PLAGUE.holyTurns} 回合內不會染疫、回血 +${D.PLAGUE.holyRegen}%。腐化 +${D.PLAGUE.holyCorr}，身上的「根」會再長一點</div>` : '';
+      return `<div class="iname pot${it.type === 'amber' || it.type === 'holy' ? ' corrupt' : ''}">${FP.ico(FP.itemKey(it), it.ch)} ${esc(it.name)}</div>` + sub;
     }
     const rn = D.RARITY[it.rarity].name;
     let lines = E.itemLines(it).map(esc).join('<br>');
@@ -830,6 +846,7 @@
       (st.crit ? `　致命一擊 ${st.crit}%` : '') + (st.mfPct ? `　魔法尋獲 +${st.mfPct}%` : '') + '</div>' +
       `<div class="st-corr corr c${ci}">${D.CORRUPTION.icons[ci]} 腐化：<b>${D.CORRUPTION.stages[ci]}</b>` +
       (ci ? `　傷害 +${cf.dmg}%` + (cf.ls ? `、生命竊取 +${cf.ls}%` : '') + (cf.pot ? `、藥水 −${cf.pot}%` : '') + (cf.oath ? `、誓約系 −${cf.oath}%` : '') + (cf.fallenPeace ? '、低階墮落者不主動攻擊' : '') : '') + '</div>' +
+      (p.root || p.plague ? `<div class="st-line">${p.root ? `🌱 根：<b>${esc(E.rootStage())}</b>` : ''}${p.root && p.plague ? '　' : ''}${p.plague ? `🦠 疫病 <b>${p.plague}</b> 層` : ''}</div>` : '') +
       (S.flags.ch2_start ? `<div class="st-line">🎯 沉沙商都的懸賞：<b>${E.bounty()}</b>／100（${E.bountyStage().name}）` + (E.bountyStage().shop > 1 ? `　七泉驛價格 ×${E.bountyStage().shop}` : '') + '</div>' : '') +
       `<div class="hint">洗點、淨化請用回城卷軸到城鎮。</div>`;
     $('stats').querySelectorAll('[data-attr]').forEach(b => b.onclick = () => { E.allocAttr(b.dataset.attr); renderBag(); render(); });
@@ -1192,9 +1209,12 @@
     $('btnPrivate').classList.toggle('hidden', !(FP.Bridge.on && talkNpc && E.canPrivate(talkNpc.id)));
     $('townModal').classList.remove('hidden'); renderTown();
   }
+  // 帳篷的叫法：灰鷗號上是甲板的艙口（船艙）
+  const tentName = () => (D.CAMPS[E.campId()] || {}).tentName || '帳篷';
+  const tentLabel = () => ((D.CAMPS[E.campId()] || {}).tentIcon || '⛺') + ' ' + tentName();
   function openTent() {
     talkNpc = null;
-    openTalk(['tent'], '⛺ 帳篷', '');
+    openTalk(['tent'], tentLabel(), '');
   }
   function closeTown() { $('townModal').classList.add('hidden'); render(); }
   function btn(label, fn, cls, disabled) {
@@ -1213,25 +1233,34 @@
     const h = t => { const d = document.createElement('h3'); d.textContent = t; box.appendChild(d); };
     if (townTab === 'wp') {
       h('傳送點');
-      const wps = E.waypoints(), two = wps.some(w => w.ch === 2) || E.canGoSouth();
-      for (const ch of [1, 2]) {
+      const wps = E.waypoints(), two = wps.some(w => w.ch > 1) || E.canGoSouth() || E.canSail();
+      for (const ch of [1, 2, 3]) {
         const L = wps.filter(w => w.ch === ch);
-        if (two) { if (!L.length && !(ch === 2 && E.canGoSouth())) continue; box.insertAdjacentHTML('beforeend', `<div class="wp-ch">第 ${ch} 章　${esc(D.CHAPTERS[ch].name)}</div>`); }
+        if (two) { if (!L.length && !(ch === 2 && E.canGoSouth()) && !(ch === 3 && E.canSail())) continue; box.insertAdjacentHTML('beforeend', `<div class="wp-ch">第 ${ch} 章　${esc(D.CHAPTERS[ch].name)}</div>`); }
         for (const w of L)
           box.appendChild(row(`<div class="iname normal">✴ ${esc(w.name)}</div>` + (w.sealed ? '<div class="isub cwarn">🎯 重金懸賞：城衛封住了這座傳送點，要從枯運河走進城</div>' : ''),
             w.here ? btn('你在這裡', () => {}, 'ghost', true) : w.sealed ? btn('被封鎖', () => {}, 'ghost', true) : btn('傳送', () => { E.useWaypoint(w.id); closeTown(); })));
         if (ch === 2 && E.canGoSouth())
           box.appendChild(row(`<div class="iname unique">🐪 跟商隊南下</div><div class="isub">前往沉沙商都城外的七泉驛，開始第 2 章。之後隨時可以從傳送點回來。</div>`,
             btn('出發', () => { closeTown(); act(() => E.goSouth()); })));
+        if (ch === 3 && E.canSail())
+          box.appendChild(row(`<div class="iname unique">🚢 搭灰鷗號出海</div><div class="isub">北上前往霧雨港，以港外的走私船為營地，開始第 3 章。之後隨時可以從傳送點回來。</div>`,
+            btn('出發', () => { closeTown(); act(() => E.sail()); })));
       }
       box.insertAdjacentHTML('beforeend', '<p class="hint">每個區域入口附近都有一座傳送點，第一次走上去就會啟動。</p>');
     } else if (townTab === 'quest') {
       const qlist = (L, side) => { let cur = true; for (const st of L) { const done = st.flag && S.flags[st.flag]; const cls = done ? 'q-done' : side ? 'q-todo' : cur ? 'q-cur' : 'q-todo';
         box.insertAdjacentHTML('beforeend', `<div class="qstep ${cls}">${done ? '✔' : !side && cur ? '▶' : '・'} ${esc(st.text)}</div>`); if (!done) cur = false; } };
+      if (S.flags.ch3_start) {
+        h('第 3 章　雨港與腐林');
+        qlist(D.QUEST.ch3);
+        h('支線');
+        qlist(D.QUEST.side3, true);
+      }
       if (S.flags.ch2_start) {
-        h('第 2 章　沉沙商都');
+        h(S.flags.ch3_start ? '第 2 章　沉沙商都（已完成）' : '第 2 章　沉沙商都');
         qlist(D.QUEST.ch2);
-        if (S.flags.c6_done) box.insertAdjacentHTML('beforeend', '<div class="qstep q-cur">【第 2 章　完】第 3 章將在之後的版本開放。</div>');
+        if (S.flags.c6_done && !S.flags.ch3_start) box.insertAdjacentHTML('beforeend', `<div class="qstep q-cur">${E.ch3Open() ? '【第 2 章　完】在傳送點選「搭灰鷗號出海」，開始第 3 章。' : '【第 2 章　完】第 3 章將在之後的版本開放。'}</div>`);
         if (E.knightJobOpen()) {
           h('🛡️ 替騎士團辦事');
           box.insertAdjacentHTML('beforeend', `<p class="hint">蕾雅娜手上總有騎士團殘部的差事。辦一件，騎士團就會替你在城裡說話（懸賞 −${D.KNIGHT_JOB.bounty}）。每次從野外回來可以接一件。</p>`);
@@ -1263,16 +1292,16 @@
       }
     } else if (townTab === 'private') {
       h(`🌙 邀請${talkNpc.name}私下相處`);
-      box.insertAdjacentHTML('beforeend', `<p class="hint">選一個只有你們兩個人的地方。對方會照自己的個性和你們目前的關係回應，可能答應、猶豫，也可能拒絕。${E.tentCamp() ? '（也可以直接點地圖上的帳篷邀人。）' : ''}</p>`);
+      box.insertAdjacentHTML('beforeend', `<p class="hint">選一個只有你們兩個人的地方。對方會照自己的個性和你們目前的關係回應，可能答應、猶豫，也可能拒絕。${E.tentCamp() ? `（也可以直接點地圖上的${tentName()}邀人。）` : ''}</p>`);
       for (const pl of E.privatePlaces())
         box.appendChild(row(`<div class="iname normal">${esc(pl.name)}</div><div class="isub">${esc(pl.see)}</div>`,
           btn('邀請', () => { const n = Object.assign({}, talkNpc, { priv: pl }); closeTown(); openStory(n); })));
       box.appendChild(btn('返回', () => { townTab = talkSvc[0]; }, 'ghost'));
     } else if (townTab === 'tent') {
       const pl = E.privatePlaces(), tp = D.CAMPS[E.campId()].tentPlaces, mine = pl.find(o => o.id === tp[0]), theirs = pl.find(o => o.id === tp[1]);
-      h('🌙 邀誰到帳篷裡？');
+      h(`🌙 邀誰到${tentName()}裡？`);
       if (!FP.Bridge.on) { box.insertAdjacentHTML('beforeend', '<p class="hint">私下相處要在 LunaTalk 的聊天裡玩才能用（AI 會演出這一段）。</p>'); return; }
-      box.insertAdjacentHTML('beforeend', '<p class="hint">帳篷裡只有你們兩個人。對方會照自己的個性和你們目前的關係回應，可能答應、猶豫，也可能拒絕。</p>');
+      box.insertAdjacentHTML('beforeend', `<p class="hint">${tentName()}裡只有你們兩個人。對方會照自己的個性和你們目前的關係回應，可能答應、猶豫，也可能拒絕。</p>`);
       const L = E.inviteList();
       if (!L.length) box.insertAdjacentHTML('beforeend', '<p class="hint">營地裡現在沒有可以邀請的人。</p>');
       for (const n of L) {
@@ -1293,10 +1322,15 @@
         box.appendChild(row(`<div class="iname corrupt">🖤 墮落系技能</div><div class="ilines">用 ${need} 顆腐化結晶交換，解鎖第三棵技能樹（你有 ${n} 顆）</div>`,
           btn(`交換（${need} 顆）`, () => E.unlockFallenTree(), '', n < need)));
       }
-      if (E.amberStock() || (S.flags.ch2_start && S.lv.campId === 'oasis')) {
+      if (E.amberStock() || (S.flags.ch2_start && (S.lv.campId === 'oasis' || S.lv.campId === 'ship'))) {
         h('黑琥珀');
         box.appendChild(row(`<div class="iname corrupt">🟤 黑琥珀 ×${E.amberStock()}</div><div class="ilines">${E.amberPrice()} 金幣。喝下 ${D.AMBER.turns} 回合內傷害 +${D.AMBER.dmg}%、每 ${D.AMBER.actEvery} 回合多動一次、掉寶率 +${D.AMBER.loot}%；腐化 +${D.AMBER.corr}，退了之後乾渴 ${D.AMBER.thirst} 回合</div>`,
           btn('買', () => E.buyAmber(), '', !E.amberStock() || S.gold < E.amberPrice())));
+      }
+      if (E.holyStock() || (S.flags.c6_devour && S.lv.campId === 'ship')) {
+        h('聖水');
+        box.appendChild(row(`<div class="iname corrupt">✨ 聖水 ×${E.holyStock()}</div><div class="ilines">${D.PLAGUE.holyPrice} 金幣。疫病全治、${D.PLAGUE.holyTurns} 回合內不會染疫；腐化 +${D.PLAGUE.holyCorr}，身上的根會再長一點</div>`,
+          btn('買', () => E.buyHoly(), '', !E.holyStock() || S.gold < D.PLAGUE.holyPrice)));
       }
       h('暗紅裝（每次回營刷新）');
       (p.black || []).forEach((it, i) => box.appendChild(row(itemCard(it) + `<div class="ilines price">${it.price} 金幣</div>`, btn('買', () => E.buyBlack(i), '', S.gold < it.price))));
@@ -1310,6 +1344,7 @@
     } else if (townTab === 'shop') {
       h('雜貨' + (E.shopMul() > 1 ? (S.lv.campId === 'oasis' && E.bountyStage().shop > 1 ? `（懸賞在身，艾絲黛的價錢 ×${E.bountyStage().shop}）` : '（赫德漲價了）') : ''));
       D.TOWN.stock.forEach((s0, i) => {
+        if (s0.camp && s0.camp !== S.lv.campId) return;   // 草藥只在灰鷗號
         const nm = s0.kind === 'pot' ? D.POTIONS[s0.id] : D.MATS[s0.id], pr = E.stockPrice(i);
         box.appendChild(row(`<div class="iname ${s0.kind === 'pot' ? 'pot' : 'mat'}">${FP.ico(s0.kind === 'pot' ? 'it_pot_' + s0.id : 'it_' + s0.id, nm.ch)} ${esc(nm.name)}</div><div class="ilines">${pr} 金幣</div>`,
           btn('買', () => E.buyStock(i), '', S.gold < pr)));
@@ -1332,18 +1367,27 @@
       box.insertAdjacentHTML('beforeend', `<p class="hint">一次鑑定背包裡全部未鑑定的物品，每件 ${D.TOWN.identifyPrice} 金幣。</p>`);
       box.appendChild(btn(n ? `鑑定 ${n} 件（${cost} 金幣）` : '沒有未鑑定的物品', () => E.identifyAll(), 'big', !n || S.gold < cost));
     } else if (townTab === 'purify') {
-      const ci = E.CG.stage(p.corr), cost = E.purifyCost();
+      const ci = E.CG.stage(p.corr), cost = E.purifyCost(), pn = (talkNpc && talkNpc.name) || '伊蘿絲';
       h('淨化');
       box.insertAdjacentHTML('beforeend', `<p class="corr c${ci}">${D.CORRUPTION.icons[ci]} 目前腐化：<b>${D.CORRUPTION.stages[ci]}</b></p>` +
-        `<p class="hint">伊蘿絲能洗去你身上的黑氣，但曾經到達過的深處，會留下洗不掉的痕跡。到了「侵蝕」費用加倍，「墮落」之後她做不到了。</p>`);
-      if (E.purifyRefused()) box.insertAdjacentHTML('beforeend', '<div class="emptyslot cwarn">伊蘿絲搖頭。她的禱詞已經碰不到你了。</div>');
+        `<p class="hint">${esc(pn)}能洗去你身上的黑氣，但曾經到達過的深處，會留下洗不掉的痕跡。到了「侵蝕」費用加倍，「墮落」之後${esc(pn)}做不到了。</p>`);
+      if (E.purifyRefused()) box.insertAdjacentHTML('beforeend', `<div class="emptyslot cwarn">${esc(pn)}搖頭。${pn.startsWith('伊蘿絲') ? '她的禱詞已經碰不到你了。' : '你身上的黑氣已經深到洗不掉了。'}</div>`);
       else box.appendChild(btn(cost ? `淨化（${cost} 金幣）` : '已經無法再淨化', () => E.purify(), 'big', !cost || S.gold < cost));
+      if (talkNpc && talkNpc.id === 'seth') {   // 賽斯：治疫病、剪根
+        h('疫病');
+        box.insertAdjacentHTML('beforeend', `<p class="hint">${p.plague ? `你身上有 ${p.plague} 層疫病。賽斯免費替你治好。` : '你身上沒有疫病。'}</p>`);
+        box.appendChild(btn('治好疫病（免費）', () => E.sethCure(), 'big', !p.plague));
+        h('剪根');
+        box.insertAdjacentHTML('beforeend', `<p class="hint">${p.root ? `你身上：${esc(E.rootStage())}。` : '你身上沒有根。'}賽斯每次只剪一點，剪完 ${D.PLAGUE.trimTurns} 回合內最大生命 −${D.PLAGUE.trimHpPct}%。每出去一趟回來，才能再剪一次。</p>`);
+        box.appendChild(btn(p.root && !E.canTrim() ? '這趟剪過了' : '剪掉一截根', () => E.sethTrim(), 'big', !E.canTrim()));
+      }
     } else if (townTab === 'merc') {
       h('雇用');
-      box.insertAdjacentHTML('beforeend', `<p class="hint">雇用價格＝你的等級 × ${D.MERC_PRICE.hire}（傭兵與你同級；沙漠來的傭兵貴三成）。一次帶一位，雇過的都留在名冊。</p>`);
+      box.insertAdjacentHTML('beforeend', `<p class="hint">雇用價格＝你的等級 × ${D.MERC_PRICE.hire}（傭兵與你同級；沙漠來的貴三成，灰鷗號上的貴五成）。一次帶一位，雇過的都留在名冊。</p>`);
       for (const id in D.MERCS) {
         const md = D.MERCS[id], why = E.canHire(id);
         if (md.ch2 && !S.flags.ch2_start) continue;
+        if (md.ch3 && !S.flags.ch3_start) continue;
         const sk = md.skills.map(([lv, k]) => `${D.MERC_SKILL[k].name}（Lv${lv}）：${D.MERC_SKILL[k].desc}`).join('<br>');
         box.appendChild(row(`<div class="iname normal">${md.ch} ${md.name}　<small>${md.role}</small></div><div class="ilines">${esc(md.desc)}<br>${sk}</div>` +
           (why && why !== '金幣不夠' ? `<div class="sc-why">${esc(why)}</div>` : ''),
