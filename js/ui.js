@@ -3,6 +3,12 @@
   const FP = window.FP, D = FP.DATA, T = D.TILE, E = FP.E;
   const $ = id => document.getElementById(id);
   const P_MS = 130, M_MS = 170;
+  // 斜角視角（試作）：地板旋轉 45 度再壓扁成菱形；營地維持原本的俯視手繪圖
+  let ISO = false; try { ISO = localStorage.getItem('fp-iso') === '1'; } catch (e) { }
+  let IL = false, OX = 0, blocks = [];
+  let IK = 1;
+  const R2 = Math.SQRT2, WALL_H = 0.8;
+  const pj = (gx, gy) => [OX + (gx - gy) * IK / R2, (gx + gy) * IK / (2 * R2)];   // 格子座標（像素）→ 畫面座標
   let VIEW = 11, HALF = 5, CS = 40, WIDE = false;
   let tiles = [], tileCache = [], curLevel = null;
   const sprites = new Map();
@@ -120,6 +126,9 @@
       E.debugLevels(5); render();
     };
     $('btnRank').onclick = openRank;
+    const isoLabel = () => { $('btnIso').textContent = ISO ? '▦ 切回俯視' : '◇ 斜角視角（試作）'; };
+    isoLabel();
+    $('btnIso').onclick = () => { ISO = !ISO; try { localStorage.setItem('fp-iso', ISO ? '1' : '0'); } catch (e) { } isoLabel(); curLevel = null; if (E.state()) render(); };
     $('btnNotice').onclick = openNotice;
     $('btnNoticeClose').onclick = closeNotice;
     FP.Notice.onChange = () => { $('noticeDot').classList.toggle('hidden', !FP.Notice.unread()); if (!$('noticeModal').classList.contains('hidden')) renderNotice(); };
@@ -202,6 +211,10 @@
   // ---------- 點擊地圖 ----------
   function tileFromEvent(ev) {
     const r = $('world').getBoundingClientRect();
+    if (IL) {
+      const X = (ev.clientX - r.left - OX) / IK, Y = (ev.clientY - r.top) / IK;
+      return { x: Math.floor((X / R2 + R2 * Y) / CS), y: Math.floor((R2 * Y - X / R2) / CS) };
+    }
     return { x: Math.floor((ev.clientX - r.left) / CS), y: Math.floor((ev.clientY - r.top) / CS) };
   }
   // 第一次玩：提示點地圖移動（點過一次就不再出現，記在這台瀏覽器）
@@ -279,9 +292,16 @@
   const CAMP_FX = { ash: { wp: [0.19, 0.38], portal: [0.38, -0.42] }, abbey: { wp: [-0.21, 0.38], portal: [0.07, 0.31] }, oasis: { wp: [0.45, 0] } };
   function buildLevel(lv) {
     curLevel = lv;
-    const world = $('world'), layer = $('tiles');
-    world.style.width = lv.w * CS + 'px';
-    world.style.height = lv.h * CS + 'px';
+    const world = $('world'), layer = $('tiles'), plane = $('plane');
+    IL = ISO && lv.area.type !== 'camp';
+    IK = WIDE ? 1.3 : 1.05;   // 菱形格子放大一點，人物才不會顯得太小
+    document.body.classList.toggle('iso', IL);
+    OX = IL ? lv.h * CS * IK / R2 : 0;
+    const isoW = (lv.w + lv.h) * CS * IK / R2;
+    world.style.width = (IL ? isoW : lv.w * CS) + 'px';
+    world.style.height = (IL ? isoW / 2 : lv.h * CS) + 'px';
+    plane.style.width = lv.w * CS + 'px'; plane.style.height = lv.h * CS + 'px';
+    plane.style.transform = IL ? `translate(${OX}px, 0) scale(${IK}) scale(1, .5) rotate(45deg)` : '';
     layer.style.gridTemplateColumns = `repeat(${lv.w}, ${CS}px)`;
     const art0 = lv.area.type === 'camp' && FP.IMG.base ? FP.img(FP.IMG.camp[lv.campId]) : '';
     const art = art0 && artOk[art0] === true ? art0 : '';
@@ -306,6 +326,31 @@
       tiles.push(d); tileCache.push({ cls: 'cell void', txt: '' });
     }
     $('ents').innerHTML = '';
+    blocks = [];
+    if (IL) {
+      // 牆：只立起旁邊有路的那幾格，畫成有頂面和兩個側面的方塊
+      const st = STYLE[lv.area.style] || (lv.area.type === 'field' ? STYLE.wild : STYLE.crypt);
+      const tf = FP.IMG.base && FP.IMG.tex[st[1]];
+      const wtx = tf ? `url("${new URL(FP.IMG.base + 'tex/' + tf + '.webp', document.baseURI).href}")` : 'none';
+      const Wd = CS * IK * R2, Hd = Wd / 2, Hw = CS * WALL_H;
+      for (let i = 0; i < lv.w * lv.h; i++) {
+        if (lv.map[i] !== T.WALL) continue;
+        const x = i % lv.w, y = (i / lv.w) | 0;
+        let edge = false;
+        for (const [dx, dy] of DIR8) { const nx = x + dx, ny = y + dy; if (nx >= 0 && ny >= 0 && nx < lv.w && ny < lv.h && lv.map[nx + ny * lv.w] !== T.WALL) { edge = true; break; } }
+        if (!edge) continue;
+        const d = document.createElement('div'); d.className = 'wblk hidden';
+        d.style.width = Wd + 'px'; d.style.height = Hd + Hw + 'px';
+        d.style.transform = `translate(${pj(x * CS, (y + 1) * CS)[0]}px, ${pj(x * CS, y * CS)[1] - Hw}px)`;
+        d.style.zIndex = 10 + (x + y) * 2;
+        d.style.setProperty('--wtx', wtx);
+        const h2 = Hd / 2;
+        d.innerHTML = `<i class="wl" style="clip-path:polygon(0 ${h2}px,50% ${Hd}px,50% ${Hd + Hw}px,0 ${h2 + Hw}px)"></i>` +
+          `<i class="wr" style="clip-path:polygon(50% ${Hd}px,100% ${h2}px,100% ${h2 + Hw}px,50% ${Hd + Hw}px)"></i>` +
+          `<i class="wt" style="clip-path:polygon(50% 0,100% ${h2}px,50% ${Hd}px,0 ${h2}px)"></i>`;
+        $('ents').appendChild(d); blocks.push({ i, x, y, d, cls: '' });
+      }
+    }
     // 傳送點特效：法陣、光柱、光點（地圖上每個傳送點一組）
     const fx = $('fx'); fx.innerHTML = ''; wpFx = [];
     const off = (art && CAMP_FX[lv.campId]) || {}, ow = off.wp || [0, 0], op = off.portal || [0, 0];
@@ -399,7 +444,8 @@
     if (t === T.SEA) return ['water sea', ''];
     return [base, ''];
   }
-  const pos = (x, y) => `translate(${x * CS}px, ${y * CS}px)`;
+  const posG = (x, y) => `translate(${x * CS}px, ${y * CS}px)`;   // 貼在地板上的東西
+  const pos = (x, y) => { if (!IL) return posG(x, y); const [X, Y] = pj((x + 0.5) * CS, (y + 0.5) * CS); return `translate(${X - CS / 2}px, ${Y - CS * 0.9}px)`; };   // 站著的東西
 
   function placeSprite(id, x, y, ch, cls, instant, pic) {
     let el = sprites.get(id);
@@ -421,12 +467,13 @@
     el.className = 'spr ' + cls + (u && !el.dataset.bad ? ' pic' : '') + (fu && !el.dataset.bad ? ' full' : '');
     if (fu) {
       // 全身立繪：下面一排擋住上面一排、往左走就翻面、每走一步晃一下
-      el.style.zIndex = 10 + y + (cls.startsWith('player') ? 0.5 : 0);
+      el.style.zIndex = IL ? 10 + (x + y) * 2 + 1 : 10 + y;
       const px = el.dataset.x != null ? +el.dataset.x : x, py = el.dataset.y != null ? +el.dataset.y : y;
-      if (x < px) el.style.setProperty('--fx', -1); else if (x > px) el.style.setProperty('--fx', 1);
+      const sx = IL ? (x - px) - (y - py) : x - px;   // 畫面上往左還是往右
+      if (sx < 0) el.style.setProperty('--fx', -1); else if (sx > 0) el.style.setProperty('--fx', 1);
       if (!instant && (x !== px || y !== py)) { el.classList.remove('step'); void el.offsetWidth; el.classList.add('step'); clearTimeout(el._st); el._st = setTimeout(() => el.classList.remove('step'), 400); }
       el.dataset.x = x; el.dataset.y = y;
-    } else el.style.zIndex = '';
+    } else el.style.zIndex = IL ? 10 + (x + y) * 2 + 1 : '';
     if (u && el.dataset.pu !== u) {
       el.dataset.pu = u; delete el.dataset.bad;
       el.firstChild.style.backgroundImage = `url("${u}")`;
@@ -485,7 +532,17 @@
       }
       const c = tileCache[i];
       if (c.cls !== cls) { tiles[i].className = cls; c.cls = cls; }
-      if (c.txt !== txt) { tiles[i].textContent = txt; c.txt = txt; }
+      if (c.txt !== txt) {
+        if (IL) { tiles[i].textContent = ''; if (txt && !cls.includes('-wall')) tiles[i].dataset.t = txt; else delete tiles[i].dataset.t; }
+        else { tiles[i].textContent = txt; delete tiles[i].dataset.t; }
+        c.txt = txt;
+      }
+    }
+    // 斜角視角的牆：看過才出現；擋在主角前面、離得近的牆變半透明（跟暗黑一樣）
+    for (const b of blocks) {
+      const cls = 'wblk' + (lv.seen[b.i] ? '' : ' hidden') + (lv.vis[b.i] ? '' : ' fog') +
+        (b.x + b.y > p.x + p.y && Math.max(Math.abs(b.x - p.x), Math.abs(b.y - p.y)) <= 3 ? ' see' : '');
+      if (b.cls !== cls) { b.d.className = cls; b.cls = cls; }
     }
 
     // 傳送點：看過才顯示；營地一律啟動，其他地方要先踩過才亮
@@ -510,31 +567,32 @@
     // 地面效果（火牆、隕火警示）
     const g = $('ground'); g.innerHTML = '';
     for (const gd of lv.ground) if (lv.seen[gd.x + gd.y * lv.w]) {
-      const d = document.createElement('div'); d.className = 'gfx firewall'; d.style.transform = pos(gd.x, gd.y);
+      const d = document.createElement('div'); d.className = 'gfx firewall'; d.style.transform = posG(gd.x, gd.y);
       d.innerHTML = '<span>🔥</span>'; g.appendChild(d);
     }
     for (const c of lv.corpses || []) {
       if (!lv.vis[c.x + c.y * lv.w]) continue;
-      const d = document.createElement('div'); d.className = 'gfx corpse'; d.style.transform = pos(c.x, c.y); d.textContent = '🦴'; g.appendChild(d);
+      const d = document.createElement('div'); d.className = 'gfx corpse'; d.style.transform = posG(c.x, c.y); d.textContent = '🦴'; g.appendChild(d);
     }
     for (const h of lv.hazard || []) {
-      const d = document.createElement('div'); d.className = 'gfx crack'; d.style.transform = pos(h.x, h.y); g.appendChild(d);
+      const d = document.createElement('div'); d.className = 'gfx crack'; d.style.transform = posG(h.x, h.y); g.appendChild(d);
     }
     for (const mp of lv.mpend || []) for (const [x, y] of mp.cells) {
-      const d = document.createElement('div'); d.className = 'gfx warn ' + (mp.c === 'cold' ? 'cold' : 'sand'); d.style.transform = pos(x, y); g.appendChild(d);
+      const d = document.createElement('div'); d.className = 'gfx warn ' + (mp.c === 'cold' ? 'cold' : 'sand'); d.style.transform = posG(x, y); g.appendChild(d);
     }
     for (const tp of lv.traps || []) {
-      const d = document.createElement('div'); d.className = 'gfx trap'; d.style.transform = pos(tp.x, tp.y); d.textContent = '🪤'; g.appendChild(d);
+      const d = document.createElement('div'); d.className = 'gfx trap'; d.style.transform = posG(tp.x, tp.y); d.textContent = '🪤'; g.appendChild(d);
     }
     for (const r of lv.rain || []) for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
-      const d = document.createElement('div'); d.className = 'gfx warn rain'; d.style.transform = pos(r.x + dx, r.y + dy); g.appendChild(d);
+      const d = document.createElement('div'); d.className = 'gfx warn rain'; d.style.transform = posG(r.x + dx, r.y + dy); g.appendChild(d);
     }
     for (const pd of lv.pend) for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
-      const d = document.createElement('div'); d.className = 'gfx warn'; d.style.transform = pos(pd.x + dx, pd.y + dy); g.appendChild(d);
+      const d = document.createElement('div'); d.className = 'gfx warn'; d.style.transform = posG(pd.x + dx, pd.y + dy); g.appendChild(d);
     }
 
     const world = $('world');
-    world.style.transform = `translate(${(HALF - p.x) * CS}px, ${(HALF - p.y) * CS}px)`;
+    if (IL) { const [X, Y] = pj((p.x + 0.5) * CS, (p.y + 0.5) * CS); world.style.transform = `translate(${VIEW * CS / 2 - X}px, ${VIEW * CS / 2 - Y + CS * 0.35}px)`; }
+    else world.style.transform = `translate(${(HALF - p.x) * CS}px, ${(HALF - p.y) * CS}px)`;
     if (world.classList.contains('noanim')) { void world.offsetWidth; world.classList.remove('noanim'); }
 
     const blink = S.fx.some(f => f.k === 'blink');
@@ -602,9 +660,11 @@
   function later(ms, fn) { if (ms > 0) setTimeout(fn, ms); else fn(); }
   function addEnt(cls, x, y, html, life) {
     const d = document.createElement('div');
-    d.className = cls; d.style.transform = pos(x, y);
+    const flat = IL && /^(area|trail)\b/.test(cls);   // 範圍、殘影貼在地板上
+    d.className = cls; d.style.transform = flat ? posG(x, y) : pos(x, y);
     if (html != null) d.innerHTML = html;
-    $('ents').appendChild(d);
+    if (IL && !flat) d.style.zIndex = 10 + (x + y) * 2 + 1;
+    (flat ? $('ground') : $('ents')).appendChild(d);
     setTimeout(() => d.remove(), life);
     return d;
   }
@@ -619,8 +679,9 @@
         later(dl, () => {
           const el = sprites.get(f.who); if (!el) return;
           const b = el.firstChild;
-          b.style.setProperty('--lx', f.dx * CS * 0.35 + 'px');
-          b.style.setProperty('--ly', f.dy * CS * 0.35 + 'px');
+          const lx = IL ? (f.dx - f.dy) * IK / R2 : f.dx, ly = IL ? (f.dx + f.dy) * IK / (2 * R2) : f.dy;
+          b.style.setProperty('--lx', lx * CS * 0.35 + 'px');
+          b.style.setProperty('--ly', ly * CS * 0.35 + 'px');
           b.classList.remove('lunge'); void b.offsetWidth; b.classList.add('lunge');
         });
       } else if (f.k === 'float') {

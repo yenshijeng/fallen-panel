@@ -652,3 +652,20 @@ body.wide #skills .skill .ico .icn { width: 32px; height: 32px; }
 #top .bounty.b1 { background: #4a3a1e; color: #f0c860; }
 #top .bounty.b2 { background: #5a2a1a; color: #ff9a5a; }
 #top .bounty.b3 { background: #6a1414; color: #ffd0c0; box-shadow: 0 0 6px rgba(255,60,40,.5); }
+
+/* ---------- 斜角視角（試作）：地板壓成菱形，人物和牆站起來 ---------- */
+#plane { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+body.iso #plane .cell { font-size: 0; }
+body.iso #plane .cell[data-t]::before { content: attr(data-t); position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: calc(var(--cs) * 0.62); transform: rotate(-45deg) scale(1, 2); pointer-events: none; }
+body.iso #plane .cell.fog[data-t]::before { opacity: .55; }
+body.iso #plane .cell.gicn::after { transform: rotate(-45deg) scale(1, 2) translateY(-18%); }
+body.iso #plane .wp-lb, body.iso #plane .wp-beam, body.iso #plane .pg-door { display: none; }
+.wblk { position: absolute; left: 0; top: 0; pointer-events: none; transition: opacity .25s; }
+.wblk i { position: absolute; inset: 0; background-color: #2b2420; background-image: var(--wtx); background-size: calc(var(--cs) * 2) calc(var(--cs) * 2); }
+.wblk .wt { filter: brightness(1.05); }
+.wblk .wl { filter: brightness(.55); }
+.wblk .wr { filter: brightness(.38); }
+.wblk.fog { filter: brightness(.4) saturate(.5); }
+.wblk.hidden { display: none; }
+.wblk.see { opacity: .35; }
