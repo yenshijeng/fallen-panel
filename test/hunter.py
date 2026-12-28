@@ -34,7 +34,7 @@ with sync_playwright() as p:
       S.lv.mons.push(m); E.wait(); E.finishTurn(); }""")
     pg.click('#btnNotice'); pg.click('#btnNoticeClose'); pg.wait_for_timeout(500)
     # 點那隻怪
-    box = pg.evaluate("()=>{const r=document.getElementById('world').getBoundingClientRect();const cs=r.width/FP.E.state().lv.w;return [r.left+(window._t[0]+.5)*cs, r.top+(window._t[1]+.5)*cs]}")
+    box = pg.evaluate("()=>FP.screenOf(window._t[0],window._t[1])")
     hp0 = pg.evaluate("()=>FP.E.state().lv.mons[0].hp"); px0 = pg.evaluate("()=>[FP.E.state().p.x,FP.E.state().p.y]")
     pg.mouse.click(box[0], box[1]); pg.wait_for_timeout(900)
     hp1 = pg.evaluate("()=>FP.E.state().lv.mons[0].hp"); px1 = pg.evaluate("()=>[FP.E.state().p.x,FP.E.state().p.y]")

@@ -23,7 +23,7 @@ with sync_playwright() as p:
     check('地圖上有兩個「帳篷」標示', fr.locator('.tentfx').count() == 2)
     check('零星的雜物格不算帳篷', not f.evaluate("()=>FP.E.isTent(4,8)") and f.evaluate("()=>FP.E.isTent(6,2)") and f.evaluate("()=>FP.E.isTent(17,3)"))
     def tap(x, y):
-        f.evaluate(f"()=>{{const r=document.getElementById('world').getBoundingClientRect(),cs=r.width/FP.E.state().lv.w;document.getElementById('view').dispatchEvent(new MouseEvent('click',{{bubbles:true,clientX:r.left+({x}+.5)*cs,clientY:r.top+({y}+.5)*cs}}))}}")
+        f.evaluate(f"()=>{{const q=FP.screenOf({x},{y});document.getElementById('view').dispatchEvent(new MouseEvent('click',{{bubbles:true,clientX:q[0],clientY:q[1]}}))}}")
     f.evaluate("()=>{const S=FP.E.state();S.p.x=7;S.p.y=5;FP.E.wait();FP.E.finishTurn()}"); pg.wait_for_timeout(500)
     tap(6, 3); pg.wait_for_timeout(500)
     body = fr.locator('#townBody').inner_text() if fr.locator('#townModal:not(.hidden)').count() else ''
