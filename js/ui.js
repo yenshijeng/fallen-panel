@@ -31,6 +31,8 @@
     document.body.classList.add('tx');
   }
   function sprFile(kind, o) {
+    if (kind === 'mon' && o.type === 'mirror') return heroFile(E.state().p);   // 倒影：用主角現在的樣子（顏色反過來）
+    if (kind === 'mon' && o.echo) return FP.IMG.merc[o.echo] || '';            // 傭兵的倒影
     if (kind === 'mon') return FP.IMG.mon[o.type] || 'mon/mon_' + o.type;
     if (kind === 'ally') return o.mid ? FP.IMG.merc[o.mid] : o.type ? (FP.IMG.mon[o.type] || 'mon/mon_' + o.type) : '';
     if (kind === 'npc') return FP.IMG.npc[o.id] || '';
@@ -156,9 +158,9 @@
     const key = E.state().lv.id + ':' + sh.x + ',' + sh.y;
     if (shrineShownAt === key) return;
     shrineShownAt = key; stopWalk();
-    const t = D.SHRINE.types.find(x => x.id === sh.type);
+    const t = sh.type === 'candle' ? D.CANDLE : D.SHRINE.types.find(x => x.id === sh.type);
     $('shrineText').innerHTML = `<div class="sh-name">「${esc(t.name)}」</div><div>${esc(t.desc)}</div>` +
-      `<div class="cwarn">⛧ 代價：腐化加深（約 ${D.SHRINE.corruption} 點）</div><div class="hint">祭壇只能使用一次。</div>`;
+      (sh.type === 'candle' ? '<div class="hint">🕯 不用付出代價。祭壇只能使用一次。</div>' : `<div class="cwarn">⛧ 代價：腐化加深（約 ${D.SHRINE.corruption} 點）</div><div class="hint">祭壇只能使用一次。</div>`);
     $('shrineModal').classList.remove('hidden');
   }
   let eventShownAt = '';
@@ -170,10 +172,10 @@
     eventShownAt = key; stopWalk();
     const def = E.eventDef(ev.id);
     $('eventTitle').textContent = `${def.icon} ${def.title}`;
-    $('eventText').innerHTML = def.text.split('\n').map(t => `<p>${esc(t)}</p>`).join('');
+    $('eventText').innerHTML = E.eventText(ev.id).split('\n').map(t => `<p>${esc(t)}</p>`).join('');
     const box = $('eventOpts'); box.innerHTML = '';
     for (const { i, o } of E.eventOptions(ev.id)) {
-      const b = document.createElement('button'); b.className = 'ev-opt' + (o.need ? ' dark' : '');
+      const b = document.createElement('button'); b.className = 'ev-opt' + (o.need ? (o.need.maxStage != null ? ' light' : ' dark') : '');
       b.innerHTML = `<b>${esc(o.t)}</b>` + (o.d ? `<small>${esc(o.d)}</small>` : '');
       b.onclick = () => {
         $('eventModal').classList.add('hidden'); E.chooseEvent(i); render();
@@ -515,7 +517,7 @@
     if (t === T.WP) return [base + ' wp' + (E.state().wps.includes(lv.id) ? '' : ' off'), ''];
     if (t === T.QUICK) return [base + ' quick', ''];
     if (t === T.TIDE) { const ti = E.tideInfo(); return [base + ' tide' + (ti && ti.warn ? ' tidewarn' : ''), '']; }
-    if (t === T.SEA) return ['water sea', ''];
+    if (t === T.SEA) return lv.area.style === 'abyss' ? ['water abyssvoid', ''] : ['water sea', ''];   // 倒影翻進深淵的地板
     return [base, ''];
   }
   // 某一格中心在螢幕上的位置（測試和之後的功能用）
@@ -631,7 +633,8 @@
           else txt = f.kind === 'gold' ? '💰' : f.item.ch;
           if (f.kind === 'gear') cls += ' it-' + f.item.rarity;
         }
-        if (lv.shrine && lv.shrine.x + lv.shrine.y * lv.w === i) { const si = FP.IMG.base && FP.IMG.icons.has('it_shrine'); txt = si ? '' : '⛧'; cls += ' shrine' + (lv.shrine.used ? ' used' : '') + (si ? ' gicn ic-it_shrine' : ''); }
+        if (lv.shrine && lv.shrine.x + lv.shrine.y * lv.w === i && lv.shrine.type === 'candle') { txt = lv.shrine.used ? '🪔' : '🕯️'; cls += ' shrine candle' + (lv.shrine.used ? ' used' : ''); }
+        else if (lv.shrine && lv.shrine.x + lv.shrine.y * lv.w === i) { const si = FP.IMG.base && FP.IMG.icons.has('it_shrine'); txt = si ? '' : '⛧'; cls += ' shrine' + (lv.shrine.used ? ' used' : '') + (si ? ' gicn ic-it_shrine' : ''); }
         if (S.portal && S.portal.id === lv.id && S.portal.x + S.portal.y * lv.w === i) { txt = ''; cls += ' portal'; }
         if (lv.event && !lv.event.used && lv.event.x + lv.event.y * lv.w === i) { txt = D.EVENTS[lv.event.id].icon; cls += ' event' + (D.EVENTS[lv.event.id].choice ? ' choice' : ''); }
         if (inRange && inRange.has(i)) cls += ' inrange';
@@ -735,6 +738,7 @@
       let cls = 'mon' + (m.boss ? ' boss' : '') + (m.elite ? ' elite' : m.minion ? ' minion' : '') + (S.target === m ? ' targeted' : '');
       if (m.faction === 'neutral') cls += ' kneel';
       if (m.faction === 'watch') cls += ' watch';
+      if (m.type === 'mirror' || m.echo) cls += ' mirrored';
       if (m.status.rot) cls += ' rotting';
       if (m.status.freeze) cls += ' frozen';
       else if (m.status.slow) cls += ' slowed';
@@ -909,6 +913,7 @@
     if (p.status.poison) ps.push(`🤢 中毒 ${p.status.poison.t}`);
     if (p.status.hexed) ps.push(`🪬 詛咒 ${p.status.hexed}（受傷 +20%）`);
     if (p.status.stuck) ps.push(p.status.stuck === 'vine' ? '🌿 被根纏住' : '⏳ 陷在流沙裡');
+    { const sv = E.sanity(); if (sv != null) ps.push(`<span class="san s${E.sanStage()}">🕯 理智 ${sv}${p.status.panic ? `（恐慌 ${p.status.panic}）` : ''}</span>`); }
     if (S.lv && S.lv.storm) ps.push('🌪 沙暴（視野 -3）');
     { const fl = E.cityFactionLabel(); if (fl) ps.push(`⚖ 墮落者：${fl}`); }
     { const ti = E.tideInfo(); if (ti) ps.push(ti.high ? `🌊 漲潮（${ti.left} 回合後退）` : ti.warn ? `🌊 快漲潮了（${ti.left}）` : `🌊 退潮（${ti.left} 回合後漲）`); }
@@ -921,7 +926,7 @@
     if (p.buffs.frost) ps.push(`🧊 霜甲 ${p.buffs.frost.t}`);
     if (p.buffs.aegis) ps.push(`🔰 誓約之盾 ${p.buffs.aegis.t}`);
     if (p.buffs.shrine) ps.push(`⛧ ${D.SHRINE.types.find(t => t.id === p.buffs.shrine.type).name} ${p.buffs.shrine.t}`);
-    $('pstat').textContent = ps.join('　');
+    $('pstat').innerHTML = ps.join('　');
     const a0 = S.allies[0], downOne = S.roster.find(r => r.down);
     if (a0) {
       $('mercbar').classList.remove('hidden');
@@ -1466,6 +1471,7 @@
         qlist(D.QUEST.ch4);
         h('支線');
         qlist(D.QUEST.side4, true);
+        if (S.flags.c12_done) box.insertAdjacentHTML('beforeend', '<div class="qstep q-cur">【第 4 章　完】第 5 章將在之後的版本開放。</div>');
       }
       if (S.flags.ch3_start) {
         h(S.flags.ch4_start ? '第 3 章　雨港與腐林（已完成）' : '第 3 章　雨港與腐林');
@@ -1561,7 +1567,7 @@
     } else if (townTab === 'shop') {
       h('雜貨' + (E.shopMul() > 1 ? (S.lv.campId === 'oasis' && E.bountyStage().shop > 1 ? `（懸賞在身，艾絲黛的價錢 ×${E.bountyStage().shop}）` : '（赫德漲價了）') : ''));
       D.TOWN.stock.forEach((s0, i) => {
-        if (s0.camp && s0.camp !== S.lv.campId) return;   // 草藥只在灰鷗號
+        if (s0.camp && ![].concat(s0.camp).includes(S.lv.campId)) return;   // 草藥只在灰鷗號
         const nm = s0.kind === 'pot' ? D.POTIONS[s0.id] : D.MATS[s0.id], pr = E.stockPrice(i);
         box.appendChild(row(`<div class="iname ${s0.kind === 'pot' ? 'pot' : 'mat'}">${FP.ico(s0.kind === 'pot' ? 'it_pot_' + s0.id : 'it_' + s0.id, nm.ch)} ${esc(nm.name)}</div><div class="ilines">${pr} 金幣</div>`,
           btn('買', () => E.buyStock(i), '', S.gold < pr)));
@@ -1600,11 +1606,12 @@
       }
     } else if (townTab === 'merc') {
       h('雇用');
-      box.insertAdjacentHTML('beforeend', `<p class="hint">雇用價格＝你的等級 × ${D.MERC_PRICE.hire}（傭兵與你同級；沙漠來的貴三成，灰鷗號上的貴五成）。一次帶一位，雇過的都留在名冊。</p>`);
+      box.insertAdjacentHTML('beforeend', `<p class="hint">雇用價格＝你的等級 × ${D.MERC_PRICE.hire}（傭兵與你同級；沙漠來的貴三成，灰鷗號上的貴五成，倒懸之城來的貴一倍）。一次帶一位，雇過的都留在名冊。</p>`);
       for (const id in D.MERCS) {
         const md = D.MERCS[id], why = E.canHire(id);
         if (md.ch2 && !S.flags.ch2_start) continue;
         if (md.ch3 && !S.flags.ch3_start) continue;
+        if (md.ch4 && !S.flags.ch4_start) continue;
         const sk = md.skills.map(([lv, k]) => `${D.MERC_SKILL[k].name}（Lv${lv}）：${D.MERC_SKILL[k].desc}`).join('<br>');
         box.appendChild(row(`<div class="iname normal">${md.ch} ${md.name}　<small>${md.role}</small></div><div class="ilines">${esc(md.desc)}<br>${sk}</div>` +
           (why && why !== '金幣不夠' ? `<div class="sc-why">${esc(why)}</div>` : ''),

@@ -70,7 +70,7 @@ with sync_playwright() as p:
     rk = E("const i=FP.Rank.info();S.flags.dead_mirror=1;const k=FP.Rank.info();S.flags.dead_mirror=0;return [i.deepName,i.deep,k.deepName,k.deep]")
     print('  排行：', rk)
     check('排行最深進度往第 4 章數', rk[0] == '深淵之心 第2層' and rk[2] == '第 4 章通關' and rk[3] > rk[1] > 36)
-    check('委託頁有第 4 章', E("return D.QUEST.ch4.length") == 8)
+    check('委託頁有第 4 章', E("return D.QUEST.ch4.length") == 9)
     check('回得去第 3 章', E("E.useWaypoint('camp3');return S.lv.id") == 'camp3')
     sh = E("return E.npcs().map(n=>n.id).sort().join(',')")
     print('  灰鷗號：', sh)

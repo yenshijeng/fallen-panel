@@ -107,7 +107,8 @@
     let ids = Object.keys(D.BASES).filter(k => D.BASES[k].lvl <= ilvl && (rarity !== 'normal' || !D.BASES[k].magicOnly));
     // 第 2 章：大部分掉第二階底材（戒指、護符沒有分階，照舊）
     // 第 3 章：物品等級 15 起大部分掉第三階
-    if (ilvl >= D.TIER3.minIlvl && R()() < D.TIER3.chance) { const t3 = ids.filter(k => D.BASES[k].tier === 3); if (t3.length) ids = t3; }
+    if (ilvl >= D.TIER4.minIlvl && R()() < D.TIER4.chance) { const t4 = ids.filter(k => D.BASES[k].tier === 4); if (t4.length) ids = t4; }
+    else if (ilvl >= D.TIER3.minIlvl && R()() < D.TIER3.chance) { const t3 = ids.filter(k => D.BASES[k].tier === 3); if (t3.length) ids = t3; }
     else if (ilvl >= D.TIER2.minIlvl && R()() < D.TIER2.chance) { const t2 = ids.filter(k => D.BASES[k].tier === 2); if (t2.length) ids = t2; }
     return makeItem(R().pick(ids), ilvl, rarity);
   }
@@ -149,9 +150,9 @@
     const st = { edPct: 0, defPct: 0, fire: 0, cold: 0, light: 0, poison: 0, ar: 0, hp: 0, mp: 0, ls: 0, def: 0, dmin: 1, dmax: 3,
       physPct: 0, arAttr: 0, defAttr: 0, hpAttr: 0, mpAttr: 0, spellPct: 0,
       fallenPct: 0, undeadPct: 0, thorns: 0, dmgRed: 0, crit: 0, dodge: 0, resF: 0, resC: 0, resL: 0, resP: 0, resAll: 0,
-      mfPct: 0, goldPct: 0, hpRegen: 0, mpRegen: 0, lifeKill: 0, manaKill: 0, sight: 0, potPct: 0, plagueRes: 0, ebb: 0,
+      mfPct: 0, goldPct: 0, hpRegen: 0, mpRegen: 0, lifeKill: 0, manaKill: 0, sight: 0, potPct: 0, plagueRes: 0, ebb: 0, calmPct: 0, steadyPct: 0,
       tree_sword: 0, tree_oath: 0, tree_fire: 0, tree_frost: 0, tree_bow: 0, tree_feather: 0 };
-    for (const a of D.ATTRS) st[a.key] = c.base[a.key] + (p.alloc[a.key] || 0);
+    for (const a of D.ATTRS) st[a.key] = c.base[a.key] + (p.alloc[a.key] || 0) + (S.flags.c12_accept ? D.C12.attrAll : 0);   // 接納倒影：所有屬性 +3
     for (const slot of D.SLOTS) {
       const it = p.equip[slot]; if (!it || it.unid) continue;
       if (it.dmg) { st.dmin = it.dmg[0]; st.dmax = it.dmg[1]; }
@@ -190,8 +191,9 @@
     st.potPct -= cf.pot;
     const avDmg = (av ? av.dmg : 0) + (p.buffs.amber ? Math.round((CG.stage(p.corr) >= D.AMBER.deepStage ? D.AMBER.deepDmg : D.AMBER.dmg) * (1 + (st.amberPct || 0) / 100)) : p.buffs.thirst ? -D.AMBER.thirstDmg : 0);
     const ebbDmg = st.ebb && S.lv && S.lv.tide && S.lv.tide.high ? st.ebb : 0;   // 「退潮」詞綴：漲潮時傷害 +%
-    st.mult = 1 + (st.physPct + st.edPct + st.auraPct + cf.dmg + shrineDmg + avDmg + ebbDmg) / 100;
-    st.spell = (1 + st.spellPct / 100) * (1 + (cf.dmg + shrineDmg + avDmg) / 100);
+    const steadyDmg = st.steadyPct && p.san != null && S.flags.ch4_start && p.san < D.SANITY.warn ? st.steadyPct : 0;   // 「定心」：理智 50 以下時傷害 +%
+    st.mult = 1 + (st.physPct + st.edPct + st.auraPct + cf.dmg + shrineDmg + avDmg + ebbDmg + steadyDmg) / 100;
+    st.spell = (1 + st.spellPct / 100) * (1 + (cf.dmg + shrineDmg + avDmg + steadyDmg) / 100);
     st.firePct = slx('pyre') ? D.SKILLS.pyre.v(slx('pyre')).pct : 0;
     for (const k of ['resF', 'resC', 'resL', 'resP']) st[k] = Math.min(75, st[k] + st.resAll);
     p.hp = Math.min(p.hp, st.maxhp); p.mp = Math.min(p.mp, st.maxmp);
@@ -272,9 +274,9 @@
       }
     }
     // 黑暗祭壇
-    if (rng() < D.SHRINE.chance) {
+    if (a.ch === 4 || rng() < D.SHRINE.chance) {   // 第 4 章每區都有一座燭台祭壇
       const far = floors.filter(i => lv.dist[i] > 12);
-      if (far.length) { const c = rng.pick(far); lv.shrine = { x: c % lv.w, y: (c / lv.w) | 0, type: rng.pick(D.SHRINE.types).id, used: false }; }
+      if (far.length) { const c = rng.pick(far); lv.shrine = { x: c % lv.w, y: (c / lv.w) | 0, type: a.ch === 4 ? 'candle' : rng.pick(D.SHRINE.types).id, used: false }; }
     }
     if (a.boss && lv.bossRoom) {
       const r = lv.bossRoom;
@@ -460,7 +462,7 @@
   E.endTalk = () => { S.talk = null; };
   // 私下相處：這個人能不能邀請、這座營地有哪些私人地點
   E.canPrivate = id => !!(D.PRIVATE.who[id]) && E.inCamp();
-  E.privatePlaces = () => (E.inCamp() && D.PRIVATE.places[E.campId()]) || [];
+  E.privatePlaces = () => ((E.inCamp() && D.PRIVATE.places[E.campId()]) || []).filter(pl => !pl.need || S.flags[pl.need]);
   // 點帳篷（M7-4b）：灰燼哨站的帳篷可以直接邀人；列出營地裡現在能邀的人（NPC＋帶在身邊的傭兵）
   // 只算畫成大帳篷的那幾塊（連在一起 4 格以上），零星的 T 是雜物
   function tentSize(lv, x, y) {
@@ -483,6 +485,7 @@
     p.hp = S.st.maxhp; p.mp = S.st.maxmp; p.status = {};
     for (const a of S.roster) if (!a.down && a.hp < a.maxhp) { a.hp = a.maxhp; healed = true; }
     if (healed) log(`${n.name}替你處理了傷口。生命與法力全滿。`, 'heal');
+    if (sanOn() && p.san < E.sanMax() && (n.id === 'iris' || n.id === 'seth')) { p.san = E.sanMax(); log(D.SANITY.log.heal.replace('{name}', n.name), 'heal'); }
   }
   function monAt(lv, x, y) { return lv.mons.find(m => m.x === x && m.y === y && m.hp > 0); }
   E.monAt = (x, y) => monAt(S.lv, x, y);
@@ -514,6 +517,7 @@
     cultCalm(lv);
     cityFaction(lv);
     ch3Shape(lv);
+    if (!S.p.inTown && S.flags.c10_lie && lv.area.id === 'outer' && R()() < D.C10_LIE.chance) exposedPack(lv);
     if (S.p.inTown) { lv.seen.fill(1); refreshShop(); refreshBlack(); checkCarry(); if (lv.campId === 'oasis') { giveCure(); mineIncome(); } }
     if (!S.p.inTown && chOf(lv) === 3) S.flags.trim_armed = true;
     if (!S.p.inTown && chOf(lv) === 2) { S.flags.cure_armed = true; S.flags.mine_armed = true; S.flags.job_armed = true; rollHunters(lv); }
@@ -580,6 +584,7 @@
   // ---------- 傷害 ----------
   function damageMon(m, n, o) {
     o = o || {};
+    if (m.phantom) { popPhantom(m); return false; }
     if (m.faction === 'neutral') return false;   // 跪著的墮落者不受傷
     if (m.under) { if (!o.quiet) log(`${m.name} 潛在水底下，打不到。`, 'floor'); return false; }
     if (m.status.rot) n *= 1.2;
@@ -593,6 +598,7 @@
       if (S.lv.mons.some(x => x.guardOf === m.uid && x.hp > 0)) { n *= 1 - D.ANSELIA.nunRed; o.extra = (o.extra || '') + ` 聖詩擋下${'零一二三四五六七八九'[Math.round(D.ANSELIA.nunRed * 10)]}成`; }
       if (m.closed) n *= 1 + m.closed * D.ANSELIA.closeBonus / 100;
     }
+    if (m.type === 'mirror' && echoesOf(m).length) { n *= 1 - D.MIRROR.echoRed; o.extra = (o.extra || '') + ' 倒影們擋下三成'; }
     if (m.faction === 'watch') provokeWatch(m);
     if (m.hidden) { m.hidden = false; }
     n = Math.max(1, Math.round(n));
@@ -600,6 +606,7 @@
     fx({ k: 'float', x: m.x, y: m.y, t: String(n), c: o.c || 'out', big: !!o.big, delay: o.delay || 0 });
     if (!o.quiet) log(`${o.verb || '你擊中'} ${m.name}，造成 ${n} 點傷害${o.extra ? '（' + o.extra.trim() + '）' : ''}。`, 'hit');
     if (m.hp <= 0) { killMon(m, o.delay || 0); return true; }
+    if (m.type === 'ago') agoOaths(m);
     if (m.enrage && !m.raged && m.hp < m.maxhp * 0.5) {   // 琥珀成癮者：血少時咬碎一顆黑琥珀
       m.raged = true; m.fast = true; m.dmin = Math.round(m.dmin * 1.3); m.dmax = Math.round(m.dmax * 1.3);
       fx({ k: 'float', x: m.x, y: m.y, t: '狂暴！', c: 'fire', delay: (o.delay || 0) + 60 });
@@ -634,6 +641,7 @@
     opt = opt || {};
     const d0 = opt.delay || 0;
     if (!opt.noLunge) fx({ k: 'lunge', who: 'p', dx: sgn(m.x - S.p.x), dy: sgn(m.y - S.p.y), delay: d0 });
+    if (m.phantom) { popPhantom(m); return false; }   // 幻影：一碰就散（這一下白費了）
     if (m.faction === 'watch' && m.cityf) { m.provoked = true; provokeWatch(m); }   // 對中立的墮落者動手：沒打中也算
     const def = 5 + m.mlvl * 6;
     const chance = hitChance(S.st.arTotal + (opt.arBonus || 0), def, S.p.lvl, m.mlvl);
@@ -730,7 +738,7 @@
       lv.event = { id: 'c6', x: m.x, y: m.y, used: false };
       log('走到核心那裡（🖤），決定第二封印的下場。', 'sys');
     }
-    if ((m.type === 'captain' || m.type === 'anselia') && !D.UNIQUES.some(u => u.boss === m.type)) {   // 首領暗金（M9-6 換成專屬的）
+    if ((m.type === 'captain' || m.type === 'anselia' || m.type === 'ago' || m.type === 'mirror') && !D.UNIQUES.some(u => u.boss === m.type)) {   // 首領暗金（M9-6 換成專屬的）
       const it = randomGear(m.mlvl, 'unique'); placeItem(m.x, m.y, { kind: 'gear', item: it }); log(`${m.name}身上掉出了一件暗金。`, 'rare');
     }
     if (m.type === 'captain') { lv.mons.filter(o => o.summoned).forEach(o => { o.hp = 0; fx({ k: 'die', uid: o.uid, delay: 200 }); }); lv.mons = lv.mons.filter(o => !o.summoned); }
@@ -740,6 +748,13 @@
       if (lv.dw && lv.dw.length) { for (const i of lv.dw) lv.map[i] = T.FLOOR; lv.dw = []; log('長進來的樹牆一圈圈枯萎、倒下，聖所又空了出來。', 'sys'); }
       if (D.EVENTS.c9) { lv.event = { id: 'c9', x: m.x, y: m.y, used: false }; log('走到核心那裡（🖤），決定第三封印的下場。', 'sys'); }
       else log('（第三封印的抉擇會在之後的版本開放。）', 'sys');
+    }
+    if (m.type === 'mirror') {
+      lv.mons.filter(o => o.summoned).forEach(o => { o.hp = 0; fx({ k: 'die', uid: o.uid, delay: 200 }); });
+      lv.mons = lv.mons.filter(o => !o.summoned);
+      if (m.flip) { for (const i of m.flip.a.concat(m.flip.b)) if (lv.map[i] === T.SEA) lv.map[i] = T.FLOOR; m.flip = null; log('翻進深淵的地板一塊塊浮回原位，房間安靜了下來。', 'sys'); }
+      if (D.EVENTS.c12) { lv.event = { id: 'c12', x: m.x, y: m.y, used: false }; log('一盞燈從深淵的另一頭走過來。走到碎掉的倒影那裡（🖤），決定它的下場。', 'sys'); }
+      else log('一盞燈從深淵的另一頭走過來。（倒影的下場——第 4 章抉擇三——會在之後的版本開放。）', 'sys');
     }
     if (m.type === 'abbess') {
       lv.event = { id: 'c3', x: m.x, y: m.y, used: false };
@@ -816,6 +831,7 @@
       if (!m.awake) { if (lv.vis[i]) m.awake = true; else continue; }
       if (m.status.taunt && --m.status.taunt.t <= 0) delete m.status.taunt;
       if (m.status.cursed && --m.status.cursed <= 0) delete m.status.cursed;
+      if (m.status.charm && --m.status.charm <= 0) { delete m.status.charm; m.faction = 'enemy'; if (lv.vis[i]) log(`${m.name}回過神來。`, 'floor'); }
       if (m.status.rot && --m.status.rot <= 0) delete m.status.rot;
       if (m.status.mark && --m.status.mark.t <= 0) delete m.status.mark;
       if (m.status.freeze > 0) { m.status.freeze--; continue; }
@@ -834,6 +850,11 @@
 
   function monAct(m, dist) {
     const lv = S.lv;
+    if (m.phantom) {   // 幻影只會跟著你，不會攻擊
+      const hs = hostilesOf(m); if (!hs.length) return;
+      if (cheb(m.x, m.y, S.p.x, S.p.y) > 1) stepToward(m, S.p.x, S.p.y);
+      return;
+    }
     // 目標：最近的敵對單位（玩家或隊友）
     const hs = hostilesOf(m);
     if (!hs.length) return;
@@ -842,6 +863,7 @@
     const tt = m.status.taunt && hs.find(u => u.uid === m.status.taunt.by);
     if (tt) { p = tt; best0 = cheb(m.x, m.y, tt.x, tt.y); }
     const c = best0;
+    if (m.status.charm) { if (c === 1 || (m.ranged && c <= 6 && los(lv, m.x, m.y, p.x, p.y))) return monAttack(m, c > 1, p); stepToward(m, p.x, p.y); return; }   // 被魅惑：去打自己的同伴
     if (m.under) { m.hp = Math.min(m.maxhp, m.hp + Math.max(1, Math.round(m.maxhp * (m.boss ? D.TIDE.bossDiveHeal : D.TIDE.diveHeal)))); return; }   // 潛在水底：回血、不行動
     if (m.hidden && m.hang) {   // 倒吊的屍體：掛在天花板上，你走到旁邊才掉下來，第一下必定命中
       if (c > 1) return;
@@ -869,6 +891,8 @@
     if (m.type === 'regent' && regentAct(m, p, c)) return;
     if (m.type === 'captain' && captainAct(m, p, c)) return;
     if (m.type === 'anselia' && anseliaAct(m, p, c)) return;
+    if (m.type === 'ago' && agoAct(m, p, c)) return;
+    if (m.type === 'mirror' && mirrorAct(m, p, c)) return;
     if (m.healer && healerAct(m)) return;
     if (ch4Act(m, p, c)) return;
     if (c === 1) return monAttack(m, false, p);
@@ -899,7 +923,61 @@
   // 理智在 M11-5 才做：先記下扣了多少，M11-5 把 E.addSanity 接上
   function loseSanity(n, why) {
     S.p.sanHit = (S.p.sanHit || 0) + n;
-    if (E.addSanity) E.addSanity(-n, why);
+    addSanity(-n, why);
+  }
+  // ---------- 理智（M11-5）----------
+  const sanOn = () => S.p.san != null && S.flags.ch4_start;
+  E.sanMax = () => D.SANITY.max - (S.flags.c11_night ? 10 : 0) + (S.flags.c12_free ? D.C12.sanUp : 0);
+  E.sanity = () => sanOn() ? Math.round(S.p.san) : null;
+  E.sanStage = () => { if (!sanOn()) return null; if (S.p.status.panic) return 3; const v = S.p.san; return v < D.SANITY.deep ? 2 : v < D.SANITY.warn ? 1 : 0; };
+  function addSanity(n, why, raw) {
+    if (!sanOn() || !n) return 0;
+    const A = D.SANITY, p = S.p, before = p.san;
+    if (n < 0 && !raw) {
+      if (S.flags.ch4_warden) return 0;   // 登上倒懸王座：這座城不再啃你
+      if (p.sanGrace && S.turn < p.sanGrace) return 0;   // 剛從恐慌回過神：一小段時間內不再往下掉
+      if (chOf(S.lv) !== 4 || S.lv.area.type === 'camp' || p.status.panic) return 0;   // 營地不掉；恐慌中不再往下掉
+      n *= A.stageMul[CG.stage(p.corr)] * (S.flags.c9_self ? A.selfMul : 1) * (1 - Math.min(80, S.st.calmPct || 0) / 100);
+    }
+    p.san = Math.max(0, Math.min(E.sanMax(), p.san + n));
+    if ((before < A.warn) !== (p.san < A.warn)) recalc();   // 「定心」詞綴跟著理智 50 開關
+    if (before >= A.warn && p.san < A.warn) log(A.log.warn, 'corrupt');
+    if (before >= A.deep && p.san < A.deep) log(A.log.deep, 'corrupt');
+    if (p.san <= 0 && before > 0) {
+      p.status.panic = A.panicTurns; log(A.log.panic, 'corrupt'); fx({ k: 'shake' });
+      beat({ k: 'panic' });
+    }
+    return p.san - before;
+  }
+  E.addSanity = addSanity;
+  function sanityTick() {
+    if (!sanOn()) return;
+    const A = D.SANITY, p = S.p, lv = S.lv;
+    if (p.status.panic && --p.status.panic <= 0) { delete p.status.panic; p.san = A.afterPanic; p.sanGrace = S.turn + A.panicGrace; log(A.log.calm, 'sys'); }
+    if (chOf(lv) !== 4 || lv.area.type === 'camp' || S.flags.ch4_warden) return;
+    if (S.turn % A.tickEvery === 0) addSanity(-1);
+    const every = p.san < A.deep ? A.phantomFast : p.san < A.warn ? A.phantomSlow : 0;
+    if (every && S.turn % every === 0) spawnPhantom(lv);
+  }
+  // 幻影：假的怪物，跟真的長一樣；打到就消失（白費一回合），不會攻擊你
+  function spawnPhantom(lv) {
+    const p = S.p, pool = lv.area.monsters.filter(t => D.MONSTERS[t] && !D.MONSTERS[t].boss);
+    if (!pool.length) return;
+    const spots = [];
+    for (let dy = -7; dy <= 7; dy++) for (let dx = -7; dx <= 7; dx++) {
+      const d = Math.max(Math.abs(dx), Math.abs(dy)); if (d < 4 || d > 6) continue;
+      const x = p.x + dx, y = p.y + dy;
+      if (passable(lv, x, y) && !unitAt(x, y) && lv.vis[x + y * lv.w]) spots.push([x, y]);
+    }
+    if (!spots.length) return;
+    const [x, y] = R().pick(spots), m = makeMonster(R().pick(pool), lv.area.mlvl, x, y, R());
+    Object.assign(m, { phantom: true, awake: true, xp: 0, summoned: true });
+    lv.mons.push(m);
+  }
+  function popPhantom(m) {
+    m.hp = 0; S.lv.mons = S.lv.mons.filter(o => o !== m);
+    fx({ k: 'die', uid: m.uid }); fx({ k: 'float', x: m.x, y: m.y, t: '幻影', c: 'corrupt' });
+    log(D.SANITY.log.phantom.replace('{n}', m.name), 'corrupt');
   }
   E._loseSanity = loseSanity;
   function ch4Act(m, p, c) {
@@ -908,7 +986,7 @@
       if (!m.gazed) { m.gazed = true; log(`${m.name}盯住了你。只要還在牠的視線上，你就覺得腦子裡有東西在被一點一點挖走。`, 'warn'); }
       loseSanity(T4.gazeSan, m.name); fx({ k: 'float', x: p.x, y: p.y, t: '凝視', c: 'corrupt' });
     }
-    if (m.scream && seen && S.turn >= (m.cd.scream || 0)) {
+    if (m.scream && seen && c <= T4.screamR && S.turn >= (m.cd.scream || 0)) {
       m.cd.scream = S.turn + T4.screamEvery;
       loseSanity(T4.screamSan, m.name);
       fx({ k: 'float', x: m.x, y: m.y, t: '尖叫！', c: 'corrupt' }); fx({ k: 'shake' });
@@ -928,6 +1006,7 @@
   // 倒懸之城的陣營：外城、王宮的墮落者看你的腐化決定敵友（每隻生成時擲過一次骰，腐化變了重算；被你打過的不算）
   E.cityTier = function () {
     const F = D.CITY_FACTION;
+    if (S.flags.ch4_warden) return F.chance.length - 1;   // 登上倒懸王座：全城中立
     let t = F.stageTier[CG.stage(S.p.corr)] || 0;
     if (F.upFlags.some(k => S.flags[k])) t++;
     return Math.min(t, F.chance.length - 1);
@@ -1130,6 +1209,113 @@
     }
     return false;
   }
+  // ---------- 第 4 章首領（M11-4）----------
+  // 第一位斷誓者・亞戈：每掉 25% 血說出一個違背的誓言，拿走你身上一個增益；沒有就理智 −10
+  function agoAct(m, tgt, c) {
+    if (!m.said) { m.said = true; log(D.AGO.start, 'boss'); }
+    agoOaths(m);
+    return false;
+  }
+  function agoOaths(m) {   // 被打到也會馬上檢查（不等他的回合）
+    const A = D.AGO;
+    m.step = m.step || 0;
+    while (m.step < A.steps.length && m.hp > 0 && m.hp <= m.maxhp * A.steps[m.step]) {
+      log(A.oaths[m.step], 'boss'); fx({ k: 'shake' });
+      const p = S.p, ks = Object.keys(p.buffs).filter(k => !D.CH4_TRAITS.stealSkip.includes(k));
+      if (ks.length) { const k = R().pick(ks); delete p.buffs[k]; recalc(); log(A.took.replace('{b}', D.BUFF_NAME[k] || '增益'), 'hurt'); fx({ k: 'float', x: p.x, y: p.y, t: '被奪走', c: 'corrupt' }); }
+      else { loseSanity(A.noBuffSan, m.name); log(A.none, 'hurt'); }
+      m.step++;
+    }
+  }
+  // 倒影：你的樣子 → 你帶過的人 → 天地翻轉
+  const echoesOf = m => S.lv.mons.filter(o => o.echoOf === m.uid && o.hp > 0);
+  function mirrorAct(m, tgt, c) {
+    const A = D.MIRROR, lv = S.lv, t = S.turn, r = m.hp / m.maxhp;
+    const ph = r <= A.phase3 ? 3 : r <= A.phase2 ? 2 : 1;
+    if (!m.phase) { m.phase = 1; log(A.lines[1], 'boss'); m.cd.skill = t + 1; }
+    if (m.phase < ph) {
+      m.phase = ph; log(A.lines[ph], 'boss'); fx({ k: 'shake' });
+      if (ph === 2) mirrorEchoes(m);
+      if (ph === 3) { m.flip = mirrorCells(m); m.flip.next = t + 2; }
+    }
+    if (m.flip) mirrorFlip(m);
+    if (S.dead) return true;
+    const es = echoesOf(m);
+    if (ph >= 2 && es.length) {   // 倒影們還在：自己躲在後面補血
+      if (t >= (m.cd.heal || 0) && es.some(o => o.hp < o.maxhp)) {
+        m.cd.heal = t + A.healEvery; let h = 0;
+        for (const o of es) { const d = Math.min(o.maxhp - o.hp, Math.round(o.maxhp * A.healPct)); o.hp += d; h += d; fx({ k: 'float', x: o.x, y: o.y, t: '+' + d, c: 'heal' }); }
+        log(A.heal.replace('{h}', h), 'warn'); return true;
+      }
+      if (c <= 3 && isPlayer(tgt)) { stepToward(m, tgt.x, tgt.y, true); return true; }
+      return c > 1;
+    }
+    if (ph !== 2 && t >= (m.cd.skill || 0) && isPlayer(tgt) && c <= A.skillR && los(lv, m.x, m.y, tgt.x, tgt.y)) {   // 用你學會的主動技能打你
+      const own = Object.keys(S.p.skills || {}).filter(k => S.p.skills[k] > 0 && D.SKILLS[k] && D.SKILLS[k].type !== 'passive');
+      m.cd.skill = t + A.skillEvery;
+      if (own.length) {
+        const sk = D.SKILLS[R().pick(own)];
+        log(A.skill.replace('{s}', sk.name), 'boss');
+        fx({ k: 'proj', x0: m.x, y0: m.y, x1: tgt.x, y1: tgt.y, ch: sk.ch || '✦' });
+        const d = hurtPlayer(Math.max(1, Math.round(R().int(m.dmin, m.dmax) * A.skillMult) - S.st.dmgRed), null);
+        if (d) log(`倒影的「${sk.name}」打中你，造成 ${d} 點傷害。`, 'hurt');
+        return true;
+      }
+    }
+    return false;
+  }
+  function mirrorEchoes(m) {
+    const A = D.MIRROR, lv = S.lv;
+    const seen = [...new Set(S.allies.concat(S.roster || []).map(a => a.mid).filter(Boolean))];
+    const pool = seen.length ? seen : Object.keys(D.MERCS);
+    const pick = []; while (pick.length < A.echoes && pick.length < pool.length) { const k = R().pick(pool); if (!pick.includes(k)) pick.push(k); }
+    while (pick.length < A.echoes) pick.push(R().pick(Object.keys(D.MERCS)));
+    const spots = DIR8.map(([dx, dy]) => [m.x + dx, m.y + dy]).filter(([x, y]) => passable(lv, x, y) && !unitAt(x, y));
+    for (const mid of pick) {
+      if (!spots.length) break;
+      const [x, y] = spots.splice(R().int(0, spots.length - 1), 1)[0], md = D.MERCS[mid];
+      const o = makeMonster('echo', m.mlvl, x, y, R());
+      Object.assign(o, { name: md.name + '的倒影', echo: mid, echoOf: m.uid, summoned: true, awake: true, ranged: (md.range || 1) > 1 });
+      lv.mons.push(o);
+    }
+  }
+  // 天地翻轉：首領房四周的地板分成兩層（2×2 一格的棋盤），輪流翻進深淵
+  function mirrorCells(m) {
+    const lv = S.lv, R0 = D.MIRROR.flipR, a = [], b = [];
+    for (let dy = -R0; dy <= R0; dy++) for (let dx = -R0; dx <= R0; dx++) {
+      const x = m.x + dx, y = m.y + dy, i = x + y * lv.w;
+      if (!inside(lv, x, y) || lv.map[i] !== T.FLOOR) continue;
+      if (dx === 0 || dy === 0) continue;   // 十字通道不翻：永遠走得到倒影身邊
+      ((((x >> 1) + (y >> 1)) & 1) ? b : a).push(i);
+    }
+    return { a, b, cur: null, next: 0, warned: false };
+  }
+  function mirrorFlip(m) {
+    const A = D.MIRROR, lv = S.lv, F = m.flip, t = S.turn;
+    const nextKey = F.cur === 'a' ? 'b' : 'a';
+    if (!F.warned && t >= F.next - 1) {
+      F.warned = true;
+      fx({ k: 'area', cells: F[nextKey].map(i => [i % lv.w, (i / lv.w) | 0]), c: 'corrupt' });
+      log(A.warn, 'warn');
+    }
+    if (t < F.next) return;
+    if (F.cur) for (const i of F[F.cur]) if (lv.map[i] === T.SEA) lv.map[i] = T.FLOOR;
+    const gone = new Set(F[nextKey]);
+    for (const i of gone) lv.map[i] = T.SEA;
+    F.cur = nextKey; F.next = t + A.flipEvery; F.warned = false;
+    const ok = (x, y) => inside(lv, x, y) && !gone.has(x + y * lv.w) && passable(lv, x, y) && !unitAt(x, y);
+    const shove = u => { for (let r = 1; r <= 6; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && ok(u.x + dx, u.y + dy)) { u.x += dx; u.y += dy; return true; } return false; };
+    log(A.flip, 'boss'); fx({ k: 'shake' });
+    if (gone.has(S.p.x + S.p.y * lv.w) && shove(S.p)) { loseSanity(A.flipSan, m.name); log(A.pushed, 'hurt'); fx({ k: 'float', x: S.p.x, y: S.p.y, t: '翻轉', c: 'corrupt' }); }
+    for (const u of S.allies) if (alive(u) && gone.has(u.x + u.y * lv.w)) shove(u);
+    for (const o of lv.mons) if (o.hp > 0 && gone.has(o.x + o.y * lv.w)) shove(o);
+    // 翻完要是走不到倒影身邊：沿著你和它之間的直線浮回一條路
+    if (FP.bfs(lv.map, lv.w, lv.h, m.x, m.y)[S.p.x + S.p.y * lv.w] < 0)
+      for (const [x, y] of line(S.p.x, S.p.y, m.x, m.y)) { const i = x + y * lv.w; if (gone.has(i) && lv.map[i] === T.SEA) lv.map[i] = T.FLOOR; }
+    updateFov();
+  }
+  E._mirrorFlip = () => { const m = S.lv.mons.find(o => o.type === 'mirror'); if (m && m.flip) mirrorFlip(m); };
+
   function applyPoison(u, m) {
     const d = Math.max(1, Math.round((1 + m.mlvl) * 0.6 * (1 - (isPlayer(u) ? (S.st.resP || 0) : (typeof u.res === 'number' ? u.res : 0)) / 100)));
     u.status.poison = { t: 3, d };
@@ -1276,6 +1462,28 @@
       const foes = lv.mons.filter(m => m.hp > 0 && m.faction === 'enemy' && !m.hidden && !m.under && lv.vis[m.x + m.y * lv.w] && cheb(m.x, m.y, p.x, p.y) <= 7);
       let tgt = null, td = 1e9;
       for (const m of foes) { const d = cheb(a.x, a.y, m.x, m.y); if (d < td) { td = d; tgt = m; } }
+      // 老鎖：看守，你身邊 1 格內的敵人改打他
+      if (mercHas(a, 'warden') && !a.cd.warden && foes.some(m => cheb(p.x, p.y, m.x, m.y) <= 1 && !m.boss)) {
+        let n = 0;
+        for (const m of foes) if (cheb(p.x, p.y, m.x, m.y) <= 1 && !m.boss) { m.status.taunt = { by: a.uid, t: 3 }; n++; }
+        a.cd.warden = D.MERC_SKILL.warden.cd;
+        fx({ k: 'area', cells: [[p.x, p.y]], c: 'phys' });
+        log(`${a.name}擋到你前面：「要找人麻煩，先過我這關。」${n} 個敵人轉向他。`, 'skill');
+        continue;
+      }
+      // 霓裳：安撫，每 10 回合回 10 理智
+      if (mercHas(a, 'soothe') && !a.cd.soothe && E.sanity() != null && S.p.san < E.sanMax()) {
+        a.cd.soothe = D.MERC_SKILL.soothe.cd; const d = addSanity(10);
+        if (d > 0) { fx({ k: 'float', x: p.x, y: p.y, t: '理智+' + Math.round(d), c: 'heal' }); log(`${a.name}在你耳邊哼了一段很輕的歌，你腦子裡的雜音退了下去。`, 'skill'); continue; }
+      }
+      // 霓裳：魅惑，讓一隻非首領敵人 3 回合內攻擊牠的同伴
+      if (mercHas(a, 'charm') && !a.cd.charm && tgt && !tgt.boss && foes.length >= 2 && cheb(a.x, a.y, tgt.x, tgt.y) <= (a.range || 1) && los(lv, a.x, a.y, tgt.x, tgt.y)) {
+        a.cd.charm = D.MERC_SKILL.charm.cd;
+        tgt.faction = 'player'; tgt.status.charm = 3; delete tgt.status.taunt; tgt.awake = true;
+        fx({ k: 'proj', x0: a.x, y0: a.y, x1: tgt.x, y1: tgt.y, ch: '💗' }); fx({ k: 'float', x: tgt.x, y: tgt.y, t: '魅惑', c: 'corrupt', delay: 150 });
+        log(`${a.name}朝${tgt.name}眨了眨眼。牠轉過身，撲向自己的同伴。`, 'skill');
+        continue;
+      }
       // 挑釁
       if (mercHas(a, 'taunt') && !a.cd.taunt && foes.some(m => cheb(a.x, a.y, m.x, m.y) <= 3)) {
         let n = 0;
@@ -1343,6 +1551,10 @@
     if (!killed && mercHas(a, 'twinSlash')) { fx({ k: 'lunge', who: a.uid, dx: sgn(m.x - a.x), dy: sgn(m.y - a.y), delay: 140 }); killed = allyHit(a, m, mercDmg(a), { delay: 160 }); }
     if (!killed && a.slowHit) m.status.slow = Math.max(m.status.slow || 0, 2);
     if (!killed && mercHas(a, 'shieldBash') && R()() < 0.25) m.status.stun = Math.max(m.status.stun || 0, 1);
+    if (!killed && mercHas(a, 'shackle') && !a.cd.shackle && !m.boss) {   // 老鎖：鎖住，2 回合不能移動
+      a.cd.shackle = D.MERC_SKILL.shackle.cd; m.status.root = Math.max(m.status.root || 0, 2);
+      fx({ k: 'float', x: m.x, y: m.y, t: '鎖住', c: 'phys', delay: 160 }); log(`${a.name}甩出鑰匙串纏住${m.name}的腳，牠動不了了。`, 'skill');
+    }
   }
   // 舊介面：相鄰攻擊（保留給其他隊友類型）
   function allyAttackAdjacent(a) {
@@ -1433,6 +1645,9 @@
     if (md.needCorr && CG.stage(S.p.corr) < md.needCorr) return `她只跟隨腐化「${D.CORRUPTION.stages[md.needCorr]}」以上的人`;
     if (md.ch2 && !(S.lv && (S.lv.campId === 'oasis' || S.lv.campId === 'ship'))) return '只在七泉驛、灰鷗號雇得到';
     if (md.ch3 && !(S.lv && S.lv.campId === 'ship')) return '只在灰鷗號雇得到';
+    if (md.ch4 && !(S.lv && (S.lv.campId === 'lake' || S.lv.campId === 'gate'))) return '只在湖岸營地、城門雇得到';
+    if (md.needFlag && !S.flags[md.needFlag]) return md.needWhy || '還不能雇';
+    if (md.needCity && E.cityTier() < md.needCity) return '倒懸之城的墮落者還把你當敵人，她不會跟你走';
     if (S.gold < E.mercHirePrice(id)) return '金幣不夠';
     if (S.roster.length >= FP.CONFIG.party.rosterMax) return '名冊滿了';
     return '';
@@ -1495,6 +1710,11 @@
   };
   E.acceptShrine = function () {
     const sh = E.shrineHere(); if (!sh) return false;
+    if (sh.type === 'candle') {   // 第 4 章：燭台祭壇（回理智、不加腐化）
+      sh.used = true; const d = addSanity(D.SANITY.candle);
+      log(D.SANITY.log.candle.replace('{n}', Math.round(d)), 'heal'); fx({ k: 'area', cells: [[S.p.x, S.p.y]], c: 'heal' });
+      save(); return true;
+    }
     const t = D.SHRINE.types.find(x => x.id === sh.type);
     sh.used = true;
     S.p.buffs.shrine = { t: D.SHRINE.turns + 1, type: sh.type };
@@ -1606,6 +1826,7 @@
     }
     stormTick();
     tideTick();
+    sanityTick();
     // 冷卻與增益
     for (const k in p.cd) { p.cd[k]--; if (p.cd[k] <= 0) delete p.cd[k]; }
     if (p.buffs.thirst && CG.stage(p.corr) >= D.AMBER.deepStage && p.hp > 1) { p.hp -= D.AMBER.deepDrain; fx({ k: 'float', x: p.x, y: p.y, t: '-' + D.AMBER.deepDrain, c: 'corrupt' }); }
@@ -1685,6 +1906,7 @@
   E.clearBeats = n => { if (!S) return; S.beats = n ? (S.beats || []).slice(n) : []; save(); };
   E.addCorruption = function (n) {
     const p = S.p, wasNear = CG.near(p.corr);
+    if (n > 0 && sanOn() && chOf(S.lv) === 4 && p.san < D.SANITY.deep) n *= D.SANITY.corrMul;   // 理智 25 以下：腐化加深的速度加倍
     const r = CG.add(p.corr, n);
     if (r.to !== r.from) cityFaction(S.lv);
     if (r.to > r.from) {
@@ -1882,6 +2104,7 @@
   // ---------- 玩家指令（回傳 true＝畫面要更新） ----------
   E.move = function (dx, dy, talkAlly) {
     if (S.dead) return false;
+    if (S.p.status.panic && !E.inCamp()) { const d = R().pick(DIR8); dx = d[0]; dy = d[1]; }   // 恐慌：腳不聽使喚，亂走
     if (S.mode === 'target') return E.castDir(dx, dy);
     const lv = S.lv, p = S.p, nx = p.x + dx, ny = p.y + dy;
     const m = monAt(lv, nx, ny);
@@ -1925,16 +2148,20 @@
     return ev && !ev.used && ev.x === S.p.x && ev.y === S.p.y ? ev : null;
   };
   E.eventDef = id => D.EVENTS[id];
+  // need.stage：腐化至少到這一階；need.maxStage：腐化最多到這一階（第 4 章「帶蘭希離開」）
+  const needOk = n => !n || ((n.stage == null || CG.stage(S.p.corr) >= n.stage) && (n.maxStage == null || CG.stage(S.p.corr) <= n.maxStage));
+  E.eventText = id => { const d = D.EVENTS[id]; return (d.textBy && d.textBy[S.p.cls]) || d.text; };
   E.eventOptions = function (id) {
-    return D.EVENTS[id].opts.map((o, i) => ({ i, o })).filter(({ o }) => !o.need || !o.need.stage || CG.stage(S.p.corr) >= o.need.stage);
+    return D.EVENTS[id].opts.map((o, i) => ({ i, o })).filter(({ o }) => needOk(o.need));
   };
   E.chooseEvent = function (i) {
     const ev = E.eventHere(); if (!ev) return false;
     const def = D.EVENTS[ev.id], o = def.opts[i];
-    if (!o || (o.need && o.need.stage && CG.stage(S.p.corr) < o.need.stage)) return false;
+    if (!o || !needOk(o.need)) return false;
     ev.used = true;
     const f = o.fx || {}, p = S.p;
-    beat({ k: 'event', id: ev.id, title: def.title, choice: !!def.choice, pick: o.t, area: S.lv.area.name });
+    const see = [def.seeBy && def.seeBy[p.cls], o.see].filter(Boolean).join('。');
+    beat({ k: 'event', id: ev.id, title: def.title, choice: !!def.choice, pick: o.t, area: S.lv.area.name, ...(see ? { see } : {}) });
     if (o.log) log(o.log, def.choice ? 'boss' : 'sys');
     if (f.flag) S.flags[f.flag] = true;
     if (def.choice) S.flags[ev.id + '_done'] = true;
@@ -1947,7 +2174,24 @@
     if (f.bounty) E.addBounty(f.bounty, def.title.replace(/^抉擇.　/, ''));
     if (f.amber) { const n = giveAmber(f.amber); log(`🟤 收下 ${n} 瓶黑琥珀（腰帶滿了就放背包）。`, 'loot'); }
     if (f.root) E.addRoot(f.root);
-    if (f.flag === 'c5_trade' || f.flag === 'c8_trade') S.flags.fallen_tree = true;
+    if (['c5_trade', 'c8_trade', 'c11_give', 'c12_accept'].includes(f.flag)) S.flags.fallen_tree = true;
+    if (f.san) { const d = addSanity(f.san, def.title, true); if (d) log(`理智 ${d}。`, 'corrupt'); }
+    if (f.sanFull && sanOn()) { S.p.san = E.sanMax(); log('理智回滿了。', 'heal'); }
+    if (ev.id === 'c10') cityFaction(S.lv);
+    if (ev.id === 'c11' && sanOn()) S.p.san = Math.min(S.p.san, E.sanMax());
+    if (ev.id === 'c12') {
+      if (f.flag === 'c12_accept') { recalc(); log(`所有屬性 +${D.C12.attrAll}。`, 'corrupt'); }
+      if (f.flag === 'c12_free') { S.flags.lanxi_free = true; log(`理智上限 +${D.C12.sanUp}。蘭希跟你回到了營地。`, 'heal'); }
+      if (f.flag === 'ch4_warden') {
+        if (sanOn()) S.p.san = E.sanMax();
+        for (const L of Object.values(S.levels)) cityFaction(L);
+        log('🏮 倒懸之城成了你的城。城裡的墮落者不再對你拔刀，湖水也不再啃你的腦子。', 'corrupt');
+      }
+      const title = D.CLASSES[p.cls].title || '斷誓者';
+      D.CH4_END.forEach(t => log(t, 'boss'));
+      beat({ k: 'chend', ch: 4, title, route: f.flag });
+      log('（第 5 章將在之後的版本開放。）', 'sys');
+    }
     if (f.flag === 'c4_burn') for (const L of Object.values(S.levels)) if (L.id === 'city' || (L.area && L.area.id === 'city')) L.mons = L.mons.filter(m => m.type !== 'addict');
     if (ev.id === 'c7' && f.flag === 'c7_truth') {   // 說出真相：看腐化
       const st = CG.stage(p.corr), A = D.C7_TRUTH;
@@ -2008,6 +2252,15 @@
     c7_truth_calm: '說出真相之後，一半的信徒放下了聖水', cult_hunt: '說出真相時被當成瘟疫的化身，整個霧雨港的慈光會都在追殺主角',
     c8_give: '第 3 章抉擇二：把聖水分給疫村的人（他們會變成森林的根）', c8_burn: '第 3 章抉擇二：燒掉疫村', c8_trade: '第 3 章抉擇二：跟疫村老樹的聲音交換',
     dead_anselia: '擊敗慈光院長安瑟拉',
+    note_lake: '在鏡湖上撿到斥候隊長的騎士盔', note_chapel: '在沉沒的聖堂拓下祭壇背面的字：白晝城沒有升天，是沉下去了，第四位聖者跟著城一起沉',
+    c10_truth: '第 4 章抉擇一：在斷誓宴上說出自己違背的誓言（城裡的人把主角當自己人）', c10_lie: '第 4 章抉擇一：在斷誓宴上編了一個假的誓言（之後在外城偶爾會被識破）',
+    c10_betray: '第 4 章抉擇一：在斷誓宴上交出營地某位同伴的斷誓（那位同伴之後對主角冷淡；是誰看玩家在對話裡說的）',
+    loen_saved: '從斷誓者之塔救出書記官洛恩，他到了營地', lanxi_met: '在倒懸王宮見到城主、燈之聖者蘭希',
+    c11_refuse: '第 4 章抉擇二：在回憶迴廊拒絕改寫那一夜，記住了真相', c11_night: '第 4 章抉擇二：在回憶裡過了一夜沒有背誓的人生（深淵知道了主角最軟的地方）', c11_give: '第 4 章抉擇二：把那一夜的記憶交給深淵（想不起細節了）',
+    c12_break: '第 4 章抉擇三：擊碎自己的倒影', c12_accept: '第 4 章抉擇三：接納倒影，和它合而為一',
+    ch4_warden: '第 4 章抉擇三：登上倒懸王座，取代蘭希成為倒懸之城的城主（蘭希留在主角身邊，想把王座分給主角）',
+    c12_free: '第 4 章抉擇三：帶蘭希離開，倒懸之城崩塌沉回湖底；蘭希跟主角回到湖岸營地',
+    dead_ago: '在沉沒的聖堂擊敗第一位斷誓者・亞戈（他說：深淵裡只有人丟掉的自己）', dead_mirror: '在深淵之心擊敗自己的倒影（第 4 章通關）',
     c9_hold: '第 3 章抉擇三：讓根繼續撐著第三封印（港口一輩子離不開聖水；薇歐留在森林）', c9_self: '第 3 章抉擇三：斬斷所有的根，由主角自己當根（全港痊癒、聖水消失；薇歐自由了）',
     c9_devour: '第 3 章抉擇三：吞噬第三封印的核心', ch3_warden: '第 3 章抉擇三：取代第三封印的看守者，腐林成了主角的第三座城', vio_forest: '薇歐留在森林裡'
   };
@@ -2022,6 +2275,7 @@
       done: Object.keys(FLAG_TXT).filter(k => S.flags[k]).map(k => FLAG_TXT[k]),
       vassals: (S.vassals || []).map(v => v.name),
       ...(S.flags.ch2_start && chOf(S.lv) === 2 ? { bounty: E.bountyStage().name } : {}),
+      ...(E.sanity() != null ? { sanity: E.sanity(), sanityState: D.SANITY.see[E.sanStage()] } : {}),
       ...(S.flags.ch4_start ? { ch4From: ({ c9_hold: '讓根繼續撐著第三封印', c9_self: '斬斷所有的根、自己當根', c9_devour: '吞噬了第三封印的核心', ch3_warden: '取代了第三封印的看守者' })[lakeRoute()] } : {}),
       ...(S.flags.ch3_start ? { ch3From: ({ c6_seal: '以女王的血封印了第二封印', c6_devour: '吞噬了第二封印的核心', ch2_warden: '取代了第二封印的看守者' })[sailRoute()] } : {}),
       ...(p.buffs.amber ? { amber: '正在黑琥珀的效果裡' } : p.buffs.thirst ? { amber: '黑琥珀退了，正在乾渴' } : {}),
@@ -2197,6 +2451,7 @@
     const ship = D.CAMPS.ship.npcs.filter(n => npcShown(n)).map(n => n.id);
     for (const n of D.CAMPS[ch4CampId()].npcs) if (n.follow && ship.includes(n.id)) F['lake_' + n.id] = true;
     F.ch4_start = true;
+    S.p.san = D.SANITY.max;
     S.wps.push('camp4');
     S.portal = null;
     beat({ k: 'lake', see: A.see[route], route });
@@ -2271,6 +2526,7 @@
 
   E.skill = function (id) {
     if (S.dead || !id) return false;
+    if (S.p.status.panic) { log('你慌得連咒文都想不起來。（恐慌中不能放技能）', 'warn'); return false; }
     const sk = D.SKILLS[id], L = slx(id);
     if (!sk || !L) return false;
     if (S.mode === 'target' && S.pending === id) { S.mode = 'normal'; S.pending = null; log('取消技能。'); return true; }
@@ -2725,6 +2981,12 @@
       const before = S.p.corr.v; E.addCorruption(-pd.cure);
       log(S.p.corr.v < before ? '麥琳的解藥苦得要命。體內那股黑色的東西退了一點。' : '你喝下解藥，但它碰不到你已經刻進骨頭裡的那部分。', 'heal');
     }
+    if (pd.calm) {
+      if (!sanOn()) { log('你點起安神香。味道很好聞，但你現在不需要它。', 'warn'); return false; }
+      if (S.p.san >= E.sanMax()) { log('你的心很靜，安神香留著吧。', 'warn'); return false; }
+      const d = addSanity(pd.calm); log(`你點起安神香，深吸一口。腦子裡的雜音退了下去（理智 +${Math.round(d)}）。`, 'heal');
+      fx({ k: 'float', x: S.p.x, y: S.p.y, t: '理智+' + Math.round(d), c: 'heal' });
+    }
     if (pd.heal) { const b = S.p.hp; S.p.hp = Math.min(S.st.maxhp, S.p.hp + Math.round(pd.heal * pk)); log(`你喝下${it.name}，恢復 ${S.p.hp - b} 點生命。`, 'heal'); fx({ k: 'float', x: S.p.x, y: S.p.y, t: '+' + (S.p.hp - b), c: 'heal' }); }
     if (pd.mana) { const b = S.p.mp; S.p.mp = Math.min(S.st.maxmp, S.p.mp + Math.round(pd.mana * pk)); log(`你喝下${it.name}，恢復 ${S.p.mp - b} 點法力。`, 'heal'); fx({ k: 'float', x: S.p.x, y: S.p.y, t: '+' + (S.p.mp - b), c: 'mana' }); }
     S.p.belt[i] = null;
@@ -2901,6 +3163,19 @@
     }
   }
   E._ch3Shape = () => ch3Shape(S.lv);
+  // 斷誓宴上說謊：進外城時被識破，一群精英墮落者圍上來（被識破的一定敵對）
+  function exposedPack(lv) {
+    if (S.flags.ch4_warden) return;
+    const spots = []; for (let r = 3; r <= 6 && spots.length < 8; r++) for (const [dx, dy] of DIR8) { const x = S.p.x + dx * r, y = S.p.y + dy * r; if (passable(lv, x, y) && !unitAt(x, y)) spots.push([x, y]); }
+    let n = 0;
+    for (let k = 0; k < D.C10_LIE.pack && spots.length; k++) {
+      const [x, y] = spots.splice(R().int(0, spots.length - 1), 1)[0];
+      const m = makeMonster(k ? 'fallenCitizen' : 'invGuard', lv.area.mlvl + 1, x, y, R()); makeElite(m, R());
+      Object.assign(m, { awake: true, provoked: true, faction: 'enemy' }); lv.mons.push(m); n++;
+    }
+    if (n) { log(D.C10_LIE.log, 'warn'); beat({ k: 'exposed' }); }
+  }
+  E._exposedPack = () => exposedPack(S.lv);
   // 賽斯：疫病全治（免費）；剪根每趟出船回來一次
   E.sethCure = function () {
     if (!S.p.plague) return false;
@@ -2964,7 +3239,7 @@
   };
   E.buyStock = function (i) {
     const s0 = D.TOWN.stock[i], p = S.p, price = E.stockPrice(i);
-    if (s0.camp && !(S.lv && S.lv.campId === s0.camp)) return false;
+    if (s0.camp && !(S.lv && [].concat(s0.camp).includes(S.lv.campId))) return false;
     if (S.gold < price) { log('金幣不夠。', 'warn'); return false; }
     if (s0.kind === 'pot') {
       const it = potion(s0.id), slot = p.belt.indexOf(null);

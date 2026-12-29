@@ -23,7 +23,7 @@ with sync_playwright() as p:
     r = E("const out={};for(const id of " + str(ids).replace("'",'"') + "){if(!S.wps.includes(id))S.wps.push(id);E.useWaypoint(id);const t=new Set(S.lv.mons.map(m=>m.type));out[id]={ok:S.lv.id===id,style:S.lv.area.style,mons:[...t],n:S.lv.mons.length};}return out;")
     check('11 區都進得去、都有怪', all(v['ok'] and v['n'] > 0 for v in r.values()), {k: (v['ok'], v['n']) for k, v in r.items()})
     check('第 4 章都換成新地形', all(v['style'] in ('mirror','sunk','invcity','prison','memory','throne','abyss') for v in r.values()))
-    ch4 = {'reflection','screamMask','oathKnight','gargoyle','fallenCitizen','succubus','scavenger','invGuard','chainBeast','hangedCorpse','gazeEye','abyssHand','drowned','servant','tentacle'}
+    ch4 = {'reflection','screamMask','oathKnight','gargoyle','fallenCitizen','succubus','scavenger','invGuard','chainBeast','hangedCorpse','gazeEye','abyssHand','drowned','servant','tentacle','ago','mirror'}
     check('第 4 章出的是新怪（少數沿用溺屍、僕從、觸手）', all(set(v['mons']) <= ch4 for v in r.values()), r)
     check('12 種新怪都有立繪與三視圖設定', E("const L=['reflection','screamMask','oathKnight','gargoyle','fallenCitizen','succubus','scavenger','invGuard','chainBeast','hangedCorpse','gazeEye','abyssHand'];return L.filter(k=>!FP.IMG.full.has('mon_'+k))") == [])
     # 新地形材質
@@ -46,13 +46,13 @@ with sync_playwright() as p:
     sc = E(SET + "S.p.sanHit=0;put('screamMask',3,0);return 0")
     turn(6)
     s1 = E("return S.p.sanHit")
-    check('尖叫的面具：每 5 回合尖叫一次，扣理智 8（M11-5 接上理智）', s1 in (8, 16), s1)
+    check('尖叫的面具：每 8 回合尖叫一次，扣理智 6', s1 == 6, s1)
     # 凝視
     E(SET + "S.p.sanHit=0;put('gazeEye',4,0);return 0"); turn(3)
     g1 = E("return S.p.sanHit")
     E(SET + "S.p.sanHit=0;put('gazeEye',4,1);return 0"); turn(3)
     g2 = E("return S.p.sanHit")
-    check('凝視之眼：站在直線上每回合扣理智 2，走出直線就停', g1 >= 4 and g2 == 0, (g1, g2))
+    check('凝視之眼：站在直線上每回合扣理智 1，走出直線就停', g1 >= 2 and g2 == 0, (g1, g2))
     # 倒吊
     hg = E(SET + "const m=put('hangedCorpse',3,0);window._m=m;return [m.hidden, !!document.querySelector('.spr.mon:not(.gone)')]")
     check('倒吊的屍體：一開始看不到', hg[0] is True)
@@ -63,7 +63,7 @@ with sync_playwright() as p:
     st = E(SET + "S.p.buffs.frost={t:20,red:10};S.p.buffs.thirst={t:5};const m=put('scavenger',1,0);m.dmin=m.dmax=1;S.st.defTotal=0;for(let i=0;i<30&&S.p.buffs.frost;i++){S.turnPending=true;E.finishTurn();}return [!S.p.buffs.frost, !!S.p.buffs.thirst]")
     check('拾荒者：打中你時摸走一個增益（乾渴這種壞效果不算）', st == [True, True], st)
     # 鎖鏈
-    ch = E(SET + "const m=put('chainBeast',3,0);m.dmin=m.dmax=1;S.st.defTotal=0;const x0=S.p.x;for(let i=0;i<12&&S.p.x===x0;i++){S.turnPending=true;E.finishTurn();}return [x0,S.p.x]")
+    ch = E(SET + "const m=put('chainBeast',3,0);m.dmin=m.dmax=1;S.st.defTotal=0;S.st.dodge=0;const x0=S.p.x;for(let i=0;i<40&&S.p.x===x0;i++){S.turnPending=true;E.finishTurn();}return [x0,S.p.x]")
     check('鎖鏈怪：3 格內甩鎖鏈，命中把你拉近一格', ch[1] == ch[0] + 1, ch)
     # 深淵之手：纏住
     ah = E(SET + "const m=put('abyssHand',1,0);m.dmin=m.dmax=1;S.st.defTotal=0;let got=false;for(let i=0;i<30&&!got;i++){S.turnPending=true;E.finishTurn();got=S.p.status.stuck==='vine';}return [got, m.x===S.p.x+1]")

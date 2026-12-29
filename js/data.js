@@ -121,26 +121,34 @@
     // M11-3：新地形與新怪物；faction：外城、王宮的墮落者看你的腐化決定敵友；首領 M11-4 才放
     camp4:   { id: 'camp4',   name: '湖岸營地',     type: 'camp',    ch: 4, w: 24, h: 18, mlvl: 0,
                monsters: [], down: 'lake', wp: true },
-    lake:    { id: 'lake',    name: '鏡湖', see: '黑得像鏡子的湖面，腳下映著一座倒過來的城：尖塔朝下、街道貼著天空；湖面上漂著三百年來各地的遺物',
+    lake:    { id: 'lake',    name: '鏡湖', event: 'note_lake', eventAt: 0.55, see: '黑得像鏡子的湖面，腳下映著一座倒過來的城：尖塔朝下、街道貼著天空；湖面上漂著三百年來各地的遺物',
                type: 'field',   ch: 4, style: 'mirror',  w: 44, h: 32, mlvl: 22, safe: 10,
                monsters: ['reflection', 'screamMask', 'drowned'], up: 'camp4', side: 'chapel1', next: 'outer', wp: true, gen: { wall: 0.4 } },
-    chapel1: { id: 'chapel1', name: '沉沒的聖堂 第1層', see: '沉在湖底的聖堂，長椅浮在半空，祭壇上刻著七個名字，第四個被人用刀刮掉了',
+    chapel1: { id: 'chapel1', name: '沉沒的聖堂 第1層', event: 'note_chapel', eventAt: 0.7, see: '沉在湖底的聖堂，長椅浮在半空，祭壇上刻著七個名字，第四個被人用刀刮掉了',
                type: 'dungeon', ch: 4, style: 'sunk', w: 36, h: 28, mlvl: 23,
                monsters: ['oathKnight', 'gargoyle', 'screamMask'], up: 'lake', down: 'chapel2', wp: true },
     chapel2: { id: 'chapel2', name: '沉沒的聖堂 第2層', type: 'dungeon', ch: 4, style: 'sunk', w: 36, h: 28, mlvl: 24,
-               monsters: ['oathKnight', 'gargoyle', 'screamMask', 'hangedCorpse'], up: 'chapel1' },
-    outer:   { id: 'outer',   name: '倒懸之城・外城', see: '倒掛的街道，墮落者的市集、酒館與法庭；燈籠從地面往天空垂，所有人都在看你身上的黑氣有多濃',
+               monsters: ['oathKnight', 'gargoyle', 'screamMask', 'hangedCorpse'], up: 'chapel1', boss: 'ago' },
+    outer:   { id: 'outer',   name: '倒懸之城・外城', event: 'c10', eventAt: 0.6,
+               see: { all: '倒掛的街道，墮落者的市集、酒館與法庭；燈籠從地面往天空垂，所有人都在看你身上的黑氣有多濃',
+                 knight: '倒掛的街道，墮落者的市集、酒館與法庭；法庭門口坐著一個穿舊院長袍的女人——是第 1 章的無眠院長瑟芙蘭，她墮落後也掉到了這裡，正看著主角，像在等主角過來問她那封信的事',
+                 mage: '倒掛的街道，墮落者的市集、酒館與法庭；街角的書攤後面，是當年放逐主角的灰塔導師，他老了很多，攤上擺著一份主角認得的手稿',
+                 hunter: '倒掛的街道，墮落者的市集、酒館與法庭；一間當鋪的老闆是當年出高價雇主角進山的中間人，他一眼就認出主角，笑著說他知道院長付的是什麼錢' },
                type: 'field',   ch: 4, style: 'invcity',  w: 46, h: 34, mlvl: 24, dens: 1.3, safe: 10,
                faction: true, monsters: ['fallenCitizen', 'invGuard', 'succubus', 'scavenger'], up: 'lake', side: 'tower1', next: 'palace', wp: true, gen: { wall: 0.36 } },
     tower1:  { id: 'tower1',  name: '斷誓者之塔 第1層', see: '城裡關「不肯墮落的人」的塔，每一間牢房門上都刻著一個誓言',
                type: 'dungeon', ch: 4, style: 'prison', w: 40, h: 30, mlvl: 25, dens: 1.5,
                monsters: ['invGuard', 'chainBeast', 'hangedCorpse'], up: 'outer', down: 'tower2', wp: true },
-    tower2:  { id: 'tower2',  name: '斷誓者之塔 第2層', type: 'dungeon', ch: 4, style: 'prison', w: 40, h: 30, mlvl: 25, dens: 1.5,
+    tower2:  { id: 'tower2',  name: '斷誓者之塔 第2層', event: 'loen', eventAt: 'last', type: 'dungeon', ch: 4, style: 'prison', w: 40, h: 30, mlvl: 25, dens: 1.5,
                monsters: ['invGuard', 'chainBeast', 'hangedCorpse', 'scavenger'], up: 'tower1', elite: 0.25 },
-    palace:  { id: 'palace',  name: '倒懸王宮', see: '尖塔朝下的王宮，水晶吊燈從地板往上長，王座的影子掛在天花板上',
+    palace:  { id: 'palace',  name: '倒懸王宮', event: 'lanxi_met', eventAt: 0.7, see: '尖塔朝下的王宮，水晶吊燈從地板往上長，王座的影子掛在天花板上',
                type: 'field',   ch: 4, style: 'throne', w: 46, h: 34, mlvl: 26, dens: 1.3, safe: 10,
                faction: true, monsters: ['invGuard', 'servant', 'succubus', 'hangedCorpse'], up: 'outer', side: 'memory', down: 'heart1', wp: true, gen: { wall: 0.38 } },
-    memory:  { id: 'memory',  name: '回憶迴廊', see: '一條沒有盡頭的走廊，牆上的畫每一幅都是主角的過去',
+    memory:  { id: 'memory',  name: '回憶迴廊', event: 'c11', eventAt: 'last',
+               see: { all: '一條沒有盡頭的走廊，牆上的畫每一幅都是主角的過去',
+                 knight: '一條沒有盡頭的走廊，牆上的畫每一幅都是主角的過去：受封那天的白燭、第一次站夜崗的城牆，越往裡走，畫越接近被逐出騎士團的那一夜',
+                 mage: '一條沒有盡頭的走廊，牆上的畫每一幅都是主角的過去：灰塔的書庫、第一次點起灰燼之火的手，越往裡走，畫越接近被逐出灰塔的那一夜',
+                 hunter: '一條沒有盡頭的走廊，牆上的畫每一幅都是主角的過去：雪地裡的第一頭鹿、鹿角村的鐵匠鋪，越往裡走，畫越接近接下那份差事的那一夜' },
                type: 'dungeon', ch: 4, style: 'memory', w: 36, h: 28, mlvl: 26,
                monsters: ['reflection', 'screamMask'], up: 'palace' },
     heart1:  { id: 'heart1',  name: '深淵之心 第1層', see: '城的最深處，石頭變成了黑色的肉，越往下越像主角記憶裡的地方',
@@ -150,7 +158,7 @@
                monsters: ['abyssHand', 'gazeEye', 'tentacle', 'reflection'], up: 'heart1', down: 'heart3', wp: true },
     heart3:  { id: 'heart3',  name: '深淵之心 第3層', see: '深淵的最底下，一面黑色的水鏡；鏡子裡站著的，是主角自己',
                type: 'dungeon', ch: 4, style: 'abyss', w: 40, h: 30, mlvl: 28, dens: 1.2,
-               monsters: ['abyssHand', 'gazeEye', 'reflection'], up: 'heart2' }
+               monsters: ['abyssHand', 'gazeEye', 'reflection'], up: 'heart2', boss: 'mirror' }
   };
   D.CHAPTERS = { 1: { name: '霜燭修道院', camp: 'camp' }, 2: { name: '沉沙商都', camp: 'camp2' }, 3: { name: '雨港與腐林', camp: 'camp3' }, 4: { name: '倒懸之城', camp: 'camp4' } };
   // 第 2 章開局的懸賞：看第 1 章抉擇三
@@ -241,21 +249,27 @@
     rootBeliever: { name: '根之信徒',   ch: '🌿', hp: [26, 32], dmg: [5, 8],  xp: 26, cult: true, entangle: true, sprout: true },
     vine:         { name: '藤蔓',       ch: '🪢', hp: [10, 14], dmg: [3, 5],  xp: 6,  still: true, entangle: true },
     // ---------- 第 4 章（M11-3）----------
-    // mimic：照你上一步的方向走；scream：每 5 回合尖叫一次（理智）；gaze：你站在牠的直線上，每回合理智 −2
+    // mimic：照你上一步的方向走；scream：7 格內每 8 回合尖叫一次（理智 −6）；gaze：你站在牠 6 格內的直線上，每回合理智 −1
     // hang：躲在天花板看不到，你走到旁邊才掉下來，第一下必定命中；steal：命中時拿走你身上一個增益；chain：3 格內甩鎖鏈，命中把你拉近一格
     // cityf：倒懸之城的墮落者，在外城、王宮看你的腐化決定敵友（D.CITY_FACTION）
     reflection:   { name: '湖中倒影',   ch: '🪞', hp: [22, 28], dmg: [5, 8],  xp: 26, mimic: true },
     screamMask:   { name: '尖叫的面具', ch: '😱', hp: [14, 18], dmg: [3, 6],  xp: 24, ranged: true, scream: true },
-    oathKnight:   { name: '斷誓的聖騎士', ch: '⚔️', hp: [40, 48], dmg: [7, 11], xp: 34, fallen: true },
+    oathKnight:   { name: '斷誓的聖騎士', ch: '⚔️', hp: [40, 48], dmg: [6, 10], xp: 34, fallen: true },
     gargoyle:     { name: '聖者石像',   ch: '🗿', hp: [46, 56], dmg: [6, 9],  xp: 30, slow: true, res: { cold: 30, fire: 30 } },
     fallenCitizen:{ name: '墮落市民',   ch: '🔪', hp: [18, 24], dmg: [4, 7],  xp: 20, fallen: true, cityf: true },
     succubus:     { name: '夢魔',       ch: '😈', hp: [20, 26], dmg: [5, 8],  xp: 28, fast: true, fallen: true, curse: true, cityf: true },
     scavenger:    { name: '拾荒者',     ch: '🎒', hp: [18, 24], dmg: [4, 7],  xp: 24, fast: true, steal: true, cityf: true },
-    invGuard:     { name: '倒懸衛士',   ch: '🪖', hp: [32, 40], dmg: [6, 10], xp: 30, fallen: true, cityf: true },
-    chainBeast:   { name: '鎖鏈怪',     ch: '⛓️', hp: [30, 36], dmg: [5, 8],  xp: 30, chain: true },
-    hangedCorpse: { name: '倒吊的屍體', ch: '💀', hp: [24, 30], dmg: [6, 9],  xp: 26, undead: true, hang: true },
+    invGuard:     { name: '倒懸衛士',   ch: '🪖', hp: [30, 38], dmg: [5, 9], xp: 30, fallen: true, cityf: true },
+    chainBeast:   { name: '鎖鏈怪',     ch: '⛓️', hp: [28, 34], dmg: [4, 7],  xp: 30, chain: true },
+    hangedCorpse: { name: '倒吊的屍體', ch: '💀', hp: [22, 28], dmg: [5, 8],  xp: 26, undead: true, hang: true },
     gazeEye:      { name: '凝視之眼',   ch: '👁️', hp: [26, 32], dmg: [4, 7],  xp: 28, still: true, ranged: true, gaze: true },
     abyssHand:    { name: '深淵之手',   ch: '🖐️', hp: [30, 38], dmg: [5, 9],  xp: 26, still: true, entangle: true },
+    // ---------- 第 4 章首領（M11-4）----------
+    ago: { name: '第一位斷誓者・亞戈', reveal: { all: '他最後說：深淵裡沒有怪物，只有人丟掉的自己；三百年前，他是第一個把自己丟進去的人' }, ch: '🗡️', hp: [180, 190], dmg: [7, 11], xp: 1700, boss: true, fallen: true,
+           deathLog: ['亞戈單膝跪進水裡，碎掉的光環沉了下去。', '「你以為深淵裡住著怪物？」他笑了，「深淵裡只有人丟掉的自己。我丟得最早，所以我在最底下等了三百年。」', '📜 他身上最後一道沒斷的鎖鏈上，蠟封寫著：「我發誓，永遠不放下這把劍。」'] },
+    mirror: { name: '倒影', reveal: { all: '倒影碎掉前，用主角自己的聲音說：你每一次背棄誓言，都把一部分的自己丟進了這裡' }, ch: '🪞', hp: [220, 230], dmg: [7, 11], xp: 2600, boss: true, phases: true,
+           deathLog: ['倒影的臉裂開，裂縫裡還是你的臉。', '「你每一次背棄誓言，都把一部分的自己丟進了這裡。」它用你的聲音說，「現在你要拿我怎麼辦？」'] },
+    echo: { name: '倒影', ch: '👤', hp: [44, 52], dmg: [6, 9], xp: 0 },
     // ---------- 第 3 章首領（M9-4）----------
     captain: { name: '溺死的船長', reveal: { all: '他的航海日誌寫著：第一批聖水不是從救護院來的，是從森林裡運出港口的' }, ch: '⚓', hp: [115, 125], dmg: [5, 8], xp: 450, boss: true, undead: true, dive: true, plague: true,
               deathLog: ['船長的身體散成一灘帶著海藻的黑水，提燈裡的綠火晃了一下，熄了。', '📜 他懷裡泡爛的航海日誌還看得出幾行字：「第一批貨，從森林的河口裝上船。貨單寫的是——聖水。」'] },
@@ -290,6 +304,20 @@
     choir: '唱詩修女一起唱起聖詩，安瑟拉的傷口在光裡合了起來（+{h}）。',
     root: '你腳邊的地面裂開，有根要鑽出來了——快離開那一圈！',
     close: '樹根從外圈長進來，最外面一圈的地面變成了樹牆。（她越來越躲不開了：受到的傷害 +{b}%）' };
+  // 第一位斷誓者・亞戈：每掉 25% 血說出一個違背的誓言、拿走你身上一個增益；沒有增益可拿就理智 −noBuffSan
+  D.AGO = { steps: [0.75, 0.5, 0.25], noBuffSan: 10,
+    start: '水底的祭壇前，一個穿著長滿藤壺的聖騎士鎧甲的人慢慢站起來：「又一個來立誓的？」',
+    oaths: ['「我發誓守護白晝城的每一盞燈。」——他說完，伸手往你身上一抓。', '「我發誓永遠不對同袍拔劍。」——他的手指穿過你的護身光。',
+            '「我發誓，我的劍只為弱者而揮。」——他笑了，把你身上剩下的光撕下來。'],
+    took: '你身上的{b}被他扯了下來，捏碎在手裡。', none: '你身上已經沒有東西可以拿了——他把那句誓言直接塞進你的腦子裡。' };
+  // 倒影三階段：你的樣子（用你的技能）→ 你帶過的人（傭兵的倒影，自己躲後面補血）→ 天地翻轉（兩層格子輪流變成深淵）
+  D.MIRROR = { phase2: 0.65, phase3: 0.30, skillEvery: 3, skillMult: 1.6, skillR: 6, echoes: 2, echoRed: 0.3, healEvery: 4, healPct: 0.15,
+    flipEvery: 4, flipSan: 3, flipR: 7,
+    lines: ['', '深淵最底下的水鏡裡，走出來的是你自己——一樣的裝備，一樣的傷疤，只是顏色全反了過來。「你來了。」它用你的聲音說。',
+      '倒影往後退進黑暗裡：「你一個人走不到這裡的。讓我看看是誰陪你走過來的。」黑水裡站起了熟悉的身影。',
+      '倒影把手按在地上，整個房間翻了過來——你腳下的地板一塊塊沉進深淵，又從另一邊浮上來。'],
+    skill: '倒影用出了你的「{s}」！', heal: '倒影朝它叫出來的人伸手，黑色的水流回他們的傷口（+{h}）。',
+    warn: '腳下的地面開始傾斜——下一回合，發光的那一層會翻進深淵！', flip: '整個房間翻了過來。', pushed: '你腳下的地板翻進了深淵，你摔到旁邊的地上，腦子裡一陣嗡鳴。' };
   // 院長三階段
   D.ABBESS = {
     summonEvery: 6, summonMax: 4, summonType: 'monk',
@@ -431,6 +459,77 @@
         log: '你在裂縫邊坐下，讓根爬上你的腳。整座森林同時安靜下來，像在等你說話。' }
     ] };
   D.CH3_END = ['深淵第三次叫出了你的身分。', '「倒懸之城已經翻過來了。」', '【第 3 章　完】'];
+  // ---------- 第 4 章事件與抉擇（M11-7）----------
+  // see：交給 AI 的「這一幕要寫出」；seeBy：照職業給不同的畫面（職業個人線）
+  D.EVENTS.note_lake = { title: '湖面上的遺物', icon: '🪞',
+    text: '湖面上漂著一大片東西：斷掉的旗桿、半截聖像、一頂騎士盔、一個孩子的木馬。全都是乾的，像剛放上去。\n你低頭看。腳下那座倒過來的城裡，有一扇窗亮著燈。窗後有人在看你。',
+    opts: [{ t: '撿起那頂騎士盔', fx: { flag: 'note_lake' }, see: '湖面上漂著三百年來各地失蹤的人留下的東西，全都是乾的；主角撿起一頂騎士盔，盔裡刻著派進城的斥候隊長的名字。倒影裡的城有一扇窗亮著燈，窗後有人在看主角',
+      log: '盔裡刻著一個名字——是蕾雅娜派進城的斥候隊長。盔是乾的。你再低頭，那扇窗的燈熄了。' }] };
+  D.EVENTS.note_chapel = { title: '七個名字的祭壇', icon: '⛪',
+    text: '祭壇上刻著立下大誓約的七位聖者。第四個名字被人用刀刮掉了，刮痕底下還看得出一個「燈」字。\n祭壇背面刻著另一行字，刻得很淺，像是怕被人看見：「城沒有升天。城沉下去了。她跟著城一起沉。」',
+    opts: [{ t: '把那行字拓下來', fx: { flag: 'note_chapel' }, see: '沉沒的聖堂祭壇上刻著七位聖者的名字，第四個被刮掉，底下看得出一個「燈」字；祭壇背面刻著：白晝城沒有升天，是沉下去了，第四位聖者跟著城一起沉，從裡面當蓋子',
+      log: '你把紙按在石頭上，用炭筆一點一點拓。紙上浮出來的字，比刻在石頭上的還清楚。' }] };
+  D.EVENTS.c10 = { title: '抉擇一　斷誓宴', icon: '🍷', choice: true,
+    text: '外城的法庭今晚擺了宴。長桌從地面一路倒掛到天上，每個座位前都放著一杯黑酒。\n想進內城的人，得站上桌子，說出自己違背過的誓言當入城費。說完，整座城都會記得。\n所有人都轉過頭來看你。',
+    opts: [
+      { t: '說真話', d: '說出你自己違背的誓言。理智 −30；城裡的人從此把你當自己人（墮落者中立的機會再高一階）。', fx: { flag: 'c10_truth', san: -30 },
+        see: '主角站上長桌，親口說出自己這一生違背的那個誓言（照主角的職業與前三章的經歷）；說完整座城安靜下來，然後有人舉杯——城裡的人從此把主角當成自己人。說出口的那一刻很痛，像把自己挖開',
+        log: '你說完了。很久沒有人說話。然後最近的那個人舉起杯子，對你點了點頭。' },
+      { t: '說謊', d: '編一個誓言騙過他們。腐化 +3；之後每次進外城，有 25% 機會被識破，多一群敵對的精英。', fx: { flag: 'c10_lie', corr: 3 },
+        see: '主角站上長桌，編了一個沒有違背過的誓言；滿座的墮落者聽完，沒有人拆穿，可是坐在最裡面的書記模樣的人在本子上畫了一個記號',
+        log: '你說得很順。順到你自己都差點信了。有人在桌子最裡面，翻過一頁本子。' },
+      { t: '交出同伴的秘密', d: '說出營地某人的斷誓當入城費。腐化 +6；那位同伴之後會對你冷淡（是誰由你在文字裡決定）。', fx: { flag: 'c10_betray', corr: 6 },
+        see: '主角不說自己的，改說營地裡某位同伴違背過的誓言當入城費。是哪一位、說了什麼，由玩家在文字裡決定；如果玩家還沒說是誰，演到主角開口之前停下，讓玩家說。那位同伴之後知道了，對主角冷淡',
+        log: '你說的不是你自己的。滿座的人笑了，笑得很開心。「這個好，」有人說，「這個比自己的還值錢。」' }
+    ] };
+  D.EVENTS.loen = { title: '塔頂的書記官', icon: '📜',
+    text: '斷誓者之塔最深處的牢房裡沒有鐵鍊，只有一張桌子、一盞燈，和堆到天花板的本子。\n一個四十歲上下的男人在寫字。他沒有抬頭：「斥候隊長在第七本，第三百一十二頁。他的誓言是『絕不丟下隊員』。你要我念給你聽嗎？」',
+    opts: [{ t: '「跟我走。」', fx: { flag: 'loen_saved' }, see: '斷誓者之塔最深處的牢房：書記官洛恩替城裡每個墮落者記下他們違背的誓言，三百年，自己卻一直不肯墮落，被關在這裡。他翻出斥候隊長的那一頁——隊長丟下了隊員，自己走進了城。洛恩把本子收好，跟主角走',
+      log: '洛恩把筆插回筆筒，抱起最上面那本：「這本我帶著。其他的，城會替我記。」他跟你回到了營地。' }] };
+  D.EVENTS.c11 = { title: '抉擇二　回憶迴廊', icon: '🖼️', choice: true,
+    text: '走廊盡頭的畫是那一夜。畫框裡的風吹到了你的臉上，你聞到了那天的味道。\n一個跟你一模一樣的聲音說：「這次，你可以不一樣。」',
+    textBy: {
+      knight: '走廊盡頭的畫是那一夜：霜燭修道院的院長室，你被押進來，桌上放著那封偽造的信。瑟芙蘭院長看著你，這一次，她先開口了。\n一個跟你一模一樣的聲音說：「這次，你可以不一樣。」',
+      mage: '走廊盡頭的畫是那一夜：灰塔的審判廳，你的論文被丟進火盆。導師站在你身後，手裡拿著另一份一模一樣的手稿。\n一個跟你一模一樣的聲音說：「這次，你可以不一樣。」',
+      hunter: '走廊盡頭的畫是那一夜：上山前的酒館，中間人把一袋金子推到你面前，說這是「修道院付的」。你那時沒問是什麼錢。\n一個跟你一模一樣的聲音說：「這次，你可以不一樣。」' },
+    seeBy: {
+      knight: '回憶迴廊重演主角被逐出騎士團的那一夜。瑟芙蘭院長墮落後也掉到了這座城裡，她在回憶裡終於說出：偽造那封信時挑上主角，是因為主角是整個騎士團裡唯一會相信她的人',
+      mage: '回憶迴廊重演主角被逐出灰塔的那一夜。當年放逐主角的灰塔導師也在這座城裡，他在回憶裡承認：那篇被禁的論文，其實是他自己先寫的',
+      hunter: '回憶迴廊重演主角接下那份差事的那一夜。當年出高價雇主角進山的中間人在這座城裡開店，他在回憶裡說出：院長付的錢，是賣掉鹿角村的錢' },
+    opts: [
+      { t: '拒絕改寫', d: '記住真相。獲得 1 技能點，理智回滿。', fx: { flag: 'c11_refuse', skillPts: 1, sanFull: true },
+        see: '主角拒絕改寫那一夜，讓它照原本的樣子發生完；畫一幅一幅暗下去，走廊變得很安靜，主角的腦子是清醒的',
+        log: '你看著那一夜照原本的樣子發生完。畫暗了。你很清醒，清醒得有點冷。' },
+      { t: '在回憶裡過一夜', d: '過一次沒有背誓的人生。屬性點 +5，但深淵知道了你最軟的地方：理智上限 −10。', fx: { flag: 'c11_night', attrPts: 5 },
+        see: '主角在回憶裡過了一夜沒有背誓的人生——那一夜沒有發生，主角照原本的路走下去，過得很好；天亮時畫框把主角推了出來，主角記得那種感覺，也知道深淵從此知道了主角最想要什麼',
+        log: '天亮的時候，畫框把你推了出來。你記得那種感覺。深淵也記得。' },
+      { t: '把記憶交給深淵', d: '腐化 +8。獲得 1 技能點，並解鎖墮落系技能。', fx: { flag: 'c11_give', corr: 8, skillPts: 1 },
+        see: '主角把那一夜整段交給深淵；畫框裡的畫變成一片黑，主角想不起那一夜的細節了，只剩下一種被拿走東西的空，還有一股新的力量',
+        log: '你伸手按在畫上。畫是溫的。等你把手拿開，畫框裡只剩一片黑，你也想不起那一夜是什麼顏色了。' }
+    ] };
+  D.EVENTS.lanxi_met = { title: '王座上的燈', icon: '🏮',
+    text: '王座倒掛在天花板上，坐在上面的女人卻像坐在地上一樣安穩。她手裡提著一盞燈，燈火往下燒。\n「我聽了三百年的斷誓，」她說，「你的那一個，我也聽過。」',
+    opts: [{ t: '「你就是第四位聖者。」', fx: { flag: 'lanxi_met' }, see: '倒懸王宮：城主蘭希坐在倒掛的王座上，手提一盞火往下燒的燈。她就是燈之聖者，三百年前自願跟著白晝城一起沉下去，從裡面當蓋子；她聽了三百年的斷誓，早就墮落了，卻還守著最後一點不讓城浮上來。她說主角的斷誓她也聽過。她撐不住了，城在翻轉；城底下的深淵之心裡，有一個長得跟主角一模一樣的東西在等',
+      log: '「叫我蘭希。」她把燈往下指了指，「城底下有個東西在等你。它長得跟你一模一樣——我攔不住它了。」' }] };
+  D.EVENTS.c12 = { title: '抉擇三　倒影', icon: '🖤', choice: true,
+    text: '倒影碎在地上，每一片碎片裡都是你：拿著不同的武器，有不同的表情，全都在看你。\n蘭希提著燈走過來，站在碎片旁邊。「它是你丟掉的東西長出來的，」她說，「你要怎麼處理它？」',
+    opts: [
+      { t: '擊碎倒影', d: '腐化 −20（永久底線不變）。獲得 1 技能點。', fx: { flag: 'c12_break', corr: -20, skillPts: 1 },
+        see: '主角把倒影的碎片一片一片踩碎；每碎一片，主角身上的黑氣就淡一點。蘭希看著，沒有說話',
+        log: '你一片一片踩下去。每碎一片，就有一點黑從你身上散掉。最後一片裡的你，在笑。' },
+      { t: '接納倒影', d: '腐化 +12。所有屬性 +3，獲得 2 技能點，墮落之力再深一層。', fx: { flag: 'c12_accept', corr: 12, skillPts: 2 },
+        see: '主角撿起倒影的碎片，碎片化成黑水流進主角的手；主角和自己的倒影合而為一，從此不再分得清哪一半是丟掉的那個自己',
+        log: '碎片在你手心化開，流進去。沒有痛。只是突然覺得，自己終於完整了。' },
+      { t: '登上倒懸王座', d: '只有墮落的人才能做到。倒懸之城成了你的城：外城與王宮的墮落者全部中立，第 4 章的區域理智不再下降；營地多一間「倒懸王宮的寢殿」。', need: { stage: 4 }, fx: { flag: 'ch4_warden' },
+        see: '主角越過倒影的碎片，走上倒掛的王座，取代蘭希成為倒懸之城的城主；整座城的墮落者同時抬頭。蘭希把燈交給主角，留在王座旁邊——她想把王座分給主角',
+        log: '你坐上王座。整座城同時安靜下來。蘭希把燈放進你手裡，在你身邊坐下：「這座城，以後聽你的。」' },
+      { t: '帶蘭希離開', d: '只有沒被深淵染黑的人才能做到。獲得 1 技能點，理智上限 +20；蘭希跟你回到營地，城開始崩塌。', need: { maxStage: 1 }, fx: { flag: 'c12_free', skillPts: 1 },
+        see: '主角拉起蘭希的手，帶她離開王座；第四位聖者三百年來第一次離開這座城，倒懸之城在身後一層一層崩塌、沉回湖底。蘭希上了湖岸，第一次聞到湖面上的風',
+        log: '你拉起她的手。她愣了一下，燈掉在地上，碎了。你們一路往上跑，身後的城一層一層塌下去。' }
+    ] };
+  D.C12 = { attrAll: 3, sanUp: 20 };   // 接納倒影：所有屬性 +3；帶蘭希離開：理智上限 +20
+  D.C10_LIE = { chance: 0.25, pack: 3,
+    log: '有人在街上指著你：「就是他！宴上說謊的那個！」幾個墮落者拔出了刀。' };
   D.CH4_END = ['深淵第四次叫出了你的身分——這次用的是你自己的聲音。', '「只剩最後一個誓言了——你的。」', '【第 4 章　完】'];
   D.C9_SELF = { hpPct: 10 };   // 斬斷根、由自己當根：最大生命永久 −10%
   D.C8_GIVE = { thin: 0.2 };   // 分聖水：腐林各區怪物少兩成
@@ -512,11 +611,27 @@
     reefplate:   { name: '礁石板甲', slot: 'armor', lvl: 19, def: [29, 40], ch: '🥋', tier: 3 },
     sharkgrip:   { name: '鯊皮手套', slot: 'gloves', lvl: 15, def: [3, 6], ch: '🧤', tier: 3 },
     reefboots:   { name: '涉潮靴', slot: 'boots',  lvl: 15, def: [3, 6],   ch: '🥾', tier: 3 },
-    netbelt:     { name: '漁網腰帶', slot: 'belt', lvl: 15, def: [3, 6],   ch: '🎗️', tier: 3 }
+    netbelt:     { name: '漁網腰帶', slot: 'belt', lvl: 15, def: [3, 6],   ch: '🎗️', tier: 3 },
+    // 第四階（第 4 章，物品等級 22～28；數值約第三階的 1.5 倍）
+    oathblade:   { name: '斷誓劍', slot: 'weapon', lvl: 22, dmg: [12, 29], ch: '🗡️', tier: 4 },
+    abyssstaff:  { name: '深淵杖', slot: 'weapon', lvl: 22, dmg: [5, 20],  ch: '🪄', tier: 4 },
+    warscythe:   { name: '戰鐮',   slot: 'weapon', lvl: 23, dmg: [15, 33], ch: '⚔️', tier: 4 },
+    shadowbow:   { name: '影弓',   slot: 'weapon', lvl: 24, dmg: [9, 36],  ch: '🏹', tier: 4, bow: true, range: 7, needDex: 80 },
+    knightgreat: { name: '騎士巨劍', slot: 'weapon', lvl: 25, dmg: [15, 41], ch: '🗡️', tier: 4 },
+    maul:        { name: '巨錘',   slot: 'weapon', lvl: 26, dmg: [21, 48], ch: '🔨', tier: 4 },
+    towershield: { name: '塔盾',   slot: 'shield', lvl: 22, def: [20, 27], ch: '🛡️', tier: 4 },
+    greathelm:   { name: '巨盔',   slot: 'helm',   lvl: 22, def: [9, 15],  ch: '⛑️', tier: 4 },
+    abyssrobe:   { name: '深淵法袍', slot: 'armor', lvl: 22, def: [9, 17], ch: '👘', tier: 4 },
+    breastplate: { name: '胸甲',   slot: 'armor',  lvl: 23, def: [27, 36], ch: '🥋', tier: 4 },
+    fullplate:   { name: '全身板甲', slot: 'armor', lvl: 26, def: [44, 60], ch: '🥋', tier: 4 },
+    gauntlets:   { name: '鐵手套', slot: 'gloves', lvl: 22, def: [5, 9],   ch: '🧤', tier: 4 },
+    greaves:     { name: '戰靴',   slot: 'boots',  lvl: 22, def: [5, 9],   ch: '🥾', tier: 4 },
+    platebelt:   { name: '鐵板腰帶', slot: 'belt', lvl: 22, def: [5, 9],   ch: '🎗️', tier: 4 }
   };
   // 物品等級到這裡以上，掉落時有 tier2Chance 的機率只從第二階底材裡挑
   D.TIER2 = { minIlvl: 8, chance: 0.75 };
-  D.TIER3 = { minIlvl: 15, chance: 0.75 };   // 第 3 章：物品等級 15 起，75% 掉第三階
+  D.TIER3 = { minIlvl: 15, chance: 0.75 };
+  D.TIER4 = { minIlvl: 22, chance: 0.75 };   // 第 4 章：物品等級 22 起，75% 掉第四階   // 第 3 章：物品等級 15 起，75% 掉第三階
 
   // 詞綴：slots＝可以出現的部位；v＝數值範圍（會隨物品等級略為提高）
   const WEAPONISH = ['weapon', 'ring', 'amulet'];
@@ -547,7 +662,9 @@
     // 第 2 章（只出在黃裝以上、物品等級 8 起）
     { name: '琥珀', key: 'lootPct', v: [10, 25], slots: ['helm', 'gloves', 'ring', 'amulet', 'belt'], rare: true, minIlvl: 8, fmt: '掉寶率 +{v}%' },
     // 第 3 章（只出在黃裝以上、物品等級 15 起）
-    { name: '退潮', key: 'ebb', v: [15, 30], slots: ['boots', 'belt', 'gloves', 'armor'], rare: true, minIlvl: 15, fmt: '漲潮時傷害 +{v}%、嗆水少受 {v}%' }
+    { name: '退潮', key: 'ebb', v: [15, 30], slots: ['boots', 'belt', 'gloves', 'armor'], rare: true, minIlvl: 15, fmt: '漲潮時傷害 +{v}%、嗆水少受 {v}%' },
+    // 第 4 章（只出在黃裝以上、物品等級 22 起）
+    { name: '安神', key: 'calmPct', v: [10, 25], slots: ['helm', 'amulet', 'ring', 'belt'], rare: true, minIlvl: 22, fmt: '理智下降 −{v}%' }
   ];
   D.SUFFIXES = [
     { name: '之力', key: 'str', v: [1, 5], slots: null, fmt: '+{v} 力量', scale: true },
@@ -569,7 +686,8 @@
     { name: '之弓術', key: 'tree_bow',   v: [1, 1], slots: CASTER, rare: true, fmt: '弓術系技能 +{v}' },
     { name: '之灰羽', key: 'tree_feather', v: [1, 1], slots: CASTER, rare: true, fmt: '灰羽系技能 +{v}' },
     { name: '之無名', key: 'bountyRed', v: [10, 25], slots: ['helm', 'armor', 'amulet', 'boots'], rare: true, minIlvl: 8, fmt: '懸賞增加 −{v}%' },
-    { name: '之抗疫', key: 'plagueRes', v: [20, 40], slots: ['helm', 'armor', 'amulet', 'ring', 'belt'], rare: true, minIlvl: 15, fmt: '染疫機率 −{v}%' }
+    { name: '之抗疫', key: 'plagueRes', v: [20, 40], slots: ['helm', 'armor', 'amulet', 'ring', 'belt'], rare: true, minIlvl: 15, fmt: '染疫機率 −{v}%' },
+    { name: '之定心', key: 'steadyPct', v: [15, 30], slots: ['weapon', 'gloves', 'amulet'], rare: true, minIlvl: 22, fmt: '理智 50 以下時傷害 +{v}%' }
   ];
 
   // 稀有度
@@ -643,11 +761,31 @@
     // 首領必掉（不會隨機出現）
     { id: 'u_greenlamp', name: '船長的綠燈', base: 'amulet', boss: 'captain', mods: { ls: 7, crit: 10, hp: 30, ebb: 40, plagueRes: 30 }, lore: '燈裡的綠火是從沉船上帶出來的。它照得見水底下的東西，也照得見人心裡想藏的貨。' },
     { id: 'u_firstroot', name: '第一條根', base: 'ring', boss: 'anselia', mods: { hp: 45, hpRegen: 10, resAll: 20, plagueRes: 100 }, lore: '安瑟拉指尖上長出來的第一條根，乾了以後硬得像骨頭。戴著它，灰疫一步都靠不近——森林不讓它靠近。' },
+    // ---------- 第 4 章暗金（M11-6）----------
+    // 騎士
+    { id: 'u_oathbreak', name: '斷誓之刃', base: 'knightgreat', mods: { edPct: 95, str: 14, tree_sword: 1, ls: 5 }, lore: '劍身上刻著七個誓言，六個被劃掉了。最後一個，是劍主自己劃的。' },
+    { id: 'u_lastvigil', name: '最後的守夜', base: 'towershield', mods: { defPct: 100, dmgRed: 6, tree_oath: 1, calmPct: 20 }, lore: '湖岸燈塔的守夜人，在盾背刻下每一個沒有回來的斥候的名字。' },
+    // 法師
+    { id: 'u_upsidestaff', name: '倒懸之杖', base: 'abyssstaff', mods: { tree_fire: 1, tree_frost: 1, mp: 50, steadyPct: 30, cold: 8 }, lore: '握久了，你會分不清是你拿著它，還是它把你倒吊著。' },
+    { id: 'u_lampshroud', name: '燈守的法袍', base: 'abyssrobe', mods: { ene: 18, resAll: 20, mp: 50, calmPct: 25 }, lore: '第四位聖者沉進湖底前脫下的外袍，衣擺還留著燈油的味道。' },
+    // 獵人
+    { id: 'u_shadowsong', name: '影歌', base: 'shadowbow', mods: { edPct: 85, dex: 14, crit: 15, tree_bow: 1 }, lore: '箭射出去之後，弓會用你的聲音小聲數到三。' },
+    { id: 'u_upsidewalk', name: '倒行者之靴', base: 'greaves', mods: { dex: 12, dodge: 20, sight: 1, steadyPct: 20 }, lore: '鞋底朝上釘著鞋釘。穿上它的人，走在倒懸之城的街上比走在湖岸還穩。' },
+    // 通用
+    { id: 'u_drownhelm', name: '溺者之盔', base: 'greathelm', mods: { hp: 40, resAll: 15, calmPct: 30, defPct: 50 }, lore: '從湖底撈上來的頭盔，裡面還有水。戴上之後，耳邊的低語都隔了一層水。' },
+    { id: 'u_jailkeys', name: '獄卒的鑰匙串', base: 'platebelt', mods: { str: 10, vit: 10, potPct: 60, thorns: 12 }, lore: '一百零八把鑰匙，開得了塔裡每一間牢房，除了獄卒自己那間。' },
+    { id: 'u_ashring', name: '誓燼戒', base: 'ring', mods: { hpRegen: 8, resAll: 12, calmPct: 15, vit: 6 }, lore: '燒掉的誓約書留下的灰，壓成了一枚戒指。摸起來還是溫的。' },
+    { id: 'u_scavhand', name: '拾荒者的手', base: 'gauntlets', mods: { ar: 140, crit: 14, goldPct: 60, lifeKill: 6 }, lore: '手套的手指比人的長一截。它摸到的東西，從來沒有放回去過。' },
+    { id: 'u_mirrorbody', name: '倒影之軀', base: 'fullplate', mods: { defPct: 80, thorns: 18, dmgRed: 5, resAll: 15 }, lore: '鎧甲的表面亮得像鏡子。敵人砍上來的時候，會先看見自己。' },
+    { id: 'u_fourthlamp', name: '第四盞燈', base: 'amulet', mods: { mfPct: 50, lootPct: 25, calmPct: 25, ene: 8 }, lore: '七盞聖燈只剩這一盞還亮著。燈芯是誰的頭髮，沒有人知道。' },
+    // 首領必掉（不會隨機出現）
+    { id: 'u_brokenhalo', name: '碎光環', base: 'amulet', boss: 'ago', mods: { crit: 12, ls: 6, hp: 40, calmPct: 30, steadyPct: 30 }, lore: '亞戈頭上那圈光環的碎片。三百年來，它一直在等下一個斷誓的人。' },
+    { id: 'u_yourself', name: '你自己', base: 'ring', boss: 'mirror', mods: { str: 8, dex: 8, vit: 8, ene: 8, resAll: 20, steadyPct: 40 }, lore: '倒影碎掉之後留下的戒指。內側刻著的名字，是你的。' },
     // 不會隨機掉落（fixed）：第 2 章「以女王的血封印」綺菈不在時，出海前由艾絲黛交給你
     { id: 'u_kira_ring', name: '綺菈的金戒', base: 'ring', fixed: true, mods: { hp: 30, resAll: 12, mpRegen: 2, lootPct: 15 }, lore: '戒圈內側刻著歷代商王的續誓詞。最後一行是新刻的，字跡還很淺：「這一次，是我自己選的。」' },
   ];
   // 暗金獨有的詞綴文字
-  D.MOD_FMT = { undeadPct: '對亡靈 +{v}% 傷害', dodge: '{v}% 閃避近戰攻擊', lootPct: '掉寶率 +{v}%', bountyRed: '懸賞增加 −{v}%', amberPct: '黑琥珀效果 +{v}%', plagueRes: '染疫機率 −{v}%', ebb: '漲潮時傷害 +{v}%、嗆水少受 {v}%' };
+  D.MOD_FMT = { undeadPct: '對亡靈 +{v}% 傷害', dodge: '{v}% 閃避近戰攻擊', lootPct: '掉寶率 +{v}%', bountyRed: '懸賞增加 −{v}%', amberPct: '黑琥珀效果 +{v}%', plagueRes: '染疫機率 −{v}%', calmPct: '理智下降 −{v}%', steadyPct: '理智 50 以下時傷害 +{v}%', ebb: '漲潮時傷害 +{v}%、嗆水少受 {v}%' };
 
   // 可堆疊物品（素材、卷軸）
   D.MATS = {
@@ -696,7 +834,14 @@
              skills: [[1, 'harpoon'], [4, 'standFast']], ch3: true, priceMul: 1.5 },
     mei:   { name: '草藥女・梅', ch: '🌿', role: '草藥師', desc: '從慈光會逃出來的草藥師，會用毒，也會治病。她從不讓人碰她左手的手背。',
              hp: 40, dmg: [3, 6], def: 9, range: 4, grow: { hp: 6, dmg: 0.75, def: 2 },
-             skills: [[1, 'poisonCloud'], [4, 'herbal']], ch3: true, priceMul: 1.5 }
+             skills: [[1, 'poisonCloud'], [4, 'herbal']], ch3: true, priceMul: 1.5 },
+    // 第 4 章：只在湖岸營地、城門雇得到，價格 ×2
+    laosuo: { name: '獄卒・老鎖', ch: '🗝️', role: '獄卒', desc: '斷誓者之塔的前獄卒，五十多歲，拿一大串鑰匙當武器。被洛恩說動，跟你走。「我關了三十年的人，今天換我出來。」',
+             hp: 90, dmg: [5, 9], def: 26, range: 1, grow: { hp: 13, dmg: 0.9, def: 5 },
+             skills: [[1, 'shackle'], [4, 'warden']], ch4: true, priceMul: 2, needFlag: 'loen_saved', needWhy: '救出洛恩之後，他才肯離開斷誓者之塔' },
+    nichang: { name: '夢魔・霓裳', ch: '🦋', role: '夢魔', desc: '外城酒館的夢魔，靠別人的夢過活。她說你的夢很吵，所以想跟著你，看看你到底在怕什麼。',
+             hp: 44, dmg: [4, 7], def: 10, range: 5, grow: { hp: 6, dmg: 0.85, def: 2 },
+             skills: [[1, 'charm'], [4, 'soothe']], ch4: true, priceMul: 2, needCorr: 2, needCity: 1 }
   };
   D.MERC_SKILL = {
     volley:     { name: '連射', desc: '每 4 回合一次射出兩箭', cd: 4 },
@@ -712,13 +857,19 @@
     harpoon:    { name: '魚叉拉', desc: '把 4 格內的遠程敵人拉到身邊，冷卻 5 回合', cd: 5 },
     standFast:  { name: '堅守', desc: '這回合沒有移動時，受到的傷害 −30%' },
     poisonCloud:{ name: '毒霧', desc: '每 5 回合在目標周圍 3×3 丟一團毒霧，3 回合內每回合傷害裡面的敵人', cd: 5 },
-    herbal:     { name: '草藥', desc: '每 8 回合治好你 1 層疫病、回一點血', cd: 8 }
+    herbal:     { name: '草藥', desc: '每 8 回合治好你 1 層疫病、回一點血', cd: 8 },
+    shackle:    { name: '鎖住', desc: '命中的敵人 2 回合不能移動，冷卻 5 回合', cd: 5 },
+    warden:     { name: '看守', desc: '你身邊 1 格內的敵人改打他（3 回合），冷卻 8 回合', cd: 8 },
+    charm:      { name: '魅惑', desc: '讓一隻非首領敵人 3 回合內攻擊牠的同伴，冷卻 7 回合', cd: 7 },
+    soothe:     { name: '安撫', desc: '每 10 回合替你回 10 理智', cd: 10 }
   };
   D.MERC_PRICE = { hire: 40, revive: 30 };   // ×傭兵等級
   D.MERC_SLOTS = ['weapon', 'armor', 'helm'];
   D.MERC_MODE = { follow: '跟隨並攻擊', passive: '跟隨不攻擊', stay: '原地待命' };
 
   // 黑暗祭壇（腐化來源）
+  // 第 4 章的區域：祭壇換成燭台祭壇（M11-5），回理智、不加腐化
+  D.CANDLE = { id: 'candle', name: '燭台祭壇', desc: '理智 +30。燭火熄滅前，只能用一次。' };
   D.SHRINE = { chance: 0.6, corruption: 8, turns: 100,
     types: [
       { id: 'power', name: '嗜血之力', desc: '100 回合內傷害 +30%' },
@@ -730,7 +881,7 @@
   D.TOWN = {
     stock: [ { kind: 'pot', id: 'hp', price: 25 }, { kind: 'pot', id: 'mp', price: 25 },
              { kind: 'mat', id: 'scroll_id', price: 30 }, { kind: 'mat', id: 'scroll_tp', price: 40 },
-             { kind: 'pot', id: 'herb', price: 60, camp: 'ship' } ],   // 草藥只有灰鷗號的蘿珊賣
+             { kind: 'pot', id: 'herb', price: 60, camp: 'ship' }, { kind: 'pot', id: 'calm', price: 120, camp: ['lake', 'gate'] } ],   // 草藥只有灰鷗號的蘿珊賣
     gearCount: [6, 8], magicChance: 0.25,
     identifyPrice: 20,      // 每件
     purifyPrice: 20,        // 每點腐化
@@ -1005,7 +1156,7 @@
         title: '書記官・洛恩　倒懸之城的書記官',
         lines: ['三百年，我替城裡每個人記下他們違背的誓言。我自己的那一頁，一直是空的。', '拿來。我替人記過的東西太多了，一把刀上刻過什麼誓，我看得出來。',
                 '你的那一頁，我已經開始寫了。寫到哪裡，看你。', '塔裡的人問我為什麼不墮落。我說，總要有人記得。'] },
-      { id: 'lanxi', name: '蘭希', ch: '🏮', x: 9, y: 6, svc: ['talk'], cond: { flag: 'lanxi_free' },
+      { id: 'lanxi', name: '蘭希', ch: '🏮', x: 9, y: 6, svc: ['talk'], cond: { anyFlag: ['lanxi_free', 'ch4_warden'] },
         title: '燈之聖者・蘭希　第四位聖者',
         lines: ['原來湖面上的風是這種味道。……三百年了。', '叫我蘭希就好。聖者那兩個字，我在湖底丟掉了。',
                 '你的那一個斷誓，我也聽過。我沒有告訴任何人。', '別看湖。湖裡沒有我了。'] }
@@ -1059,7 +1210,7 @@
       { id: 'loen', name: '洛恩', ch: '📜', x: 15, y: 12, svc: ['identify'], cond: { flag: 'loen_saved' },
         title: '書記官・洛恩　倒懸之城的書記官',
         lines: ['你是第三個。我記得前兩個，也記得他們後來怎麼了。', '拿來。一把刀上刻過什麼誓，我看得出來。'] },
-      { id: 'lanxi', name: '蘭希', ch: '🏮', x: 13, y: 7, svc: ['talk'], cond: { flag: 'lanxi_free' },
+      { id: 'lanxi', name: '蘭希', ch: '🏮', x: 13, y: 7, svc: ['talk'], cond: { anyFlag: ['lanxi_free', 'ch4_warden'] },
         title: '燈之聖者・蘭希　第四位聖者',
         lines: ['你走到城門口的時候，我就在王座上看著你。', '三百年了，終於有人走進來，而不是被丟進來。'] }
     ]
@@ -1067,7 +1218,7 @@
 
   // 私下相處（M7-4）：可以邀請到私人地點的人，與每座營地的私人地點
   D.PRIVATE = {
-    who: { leia: 1, iris: 1, marin: 1, kald: 1, faceless: 1, xilo: 1, mola: 1, esther: 1, nova: 1, lala: 1, kira: 1, rosa: 1, seth: 1, vio: 1, mei: 1, loen: 1, lanxi: 1 },
+    who: { leia: 1, iris: 1, marin: 1, kald: 1, faceless: 1, xilo: 1, mola: 1, esther: 1, nova: 1, lala: 1, kira: 1, rosa: 1, seth: 1, vio: 1, mei: 1, loen: 1, lanxi: 1, nichang: 1 },
     places: {
       ash: [
         { id: 'mytent', name: '你的帳篷', see: '主角自己的帳篷，篝火的光透過帆布，外面的人聲聽得到、但看不見裡面' },
@@ -1082,11 +1233,13 @@
       lake: [
         { id: 'mytent', name: '你的帳篷', see: '湖岸營地裡主角的帳篷，營火的光透過帆布，湖面的方向一片漆黑，沒有人敢看太久' },
         { id: 'theirtent', name: '對方的帳篷', see: '對方自己的帳篷，擺著對方的私人物品，帳簾放下後外面看不見' },
-        { id: 'lighthouse', name: '燈塔頂樓', see: '湖岸舊燈塔的頂樓，燈早就熄了，只剩一圈窗；整片鏡湖和湖裡倒過來的城都看得見，沒有人會爬上來' }
+        { id: 'lighthouse', name: '燈塔頂樓', see: '湖岸舊燈塔的頂樓，燈早就熄了，只剩一圈窗；整片鏡湖和湖裡倒過來的城都看得見，沒有人會爬上來' },
+        { id: 'throne', name: '倒懸王宮的寢殿', need: 'ch4_warden', see: '倒懸王宮最深處的寢殿，床和燭台都倒掛在天花板上，人卻站在地上；整座城的燈火從窗外往天上垂，城主不開口，沒有人敢進來' }
       ],
       gate: [
         { id: 'gateroom', name: '城門樓上的房間', see: '城門樓上一間空房，黑色的燭火，窄窗對著倒懸之城的外城，樓下跪著的人聽不見上面的聲音' },
-        { id: 'theirroom', name: '對方的房間', see: '城門邊對方自己挑的一間房，擺著對方的私人物品，門能上鎖' }
+        { id: 'theirroom', name: '對方的房間', see: '城門邊對方自己挑的一間房，擺著對方的私人物品，門能上鎖' },
+        { id: 'throne', name: '倒懸王宮的寢殿', need: 'ch4_warden', see: '倒懸王宮最深處的寢殿，床和燭台都倒掛在天花板上，人卻站在地上；整座城的燈火從窗外往天上垂，城主不開口，沒有人敢進來' }
       ],
       ship: [
         { id: 'mycabin', name: '你的船艙', see: '灰鷗號上撥給主角的小船艙，吊床、油燈、一扇圓窗，雨打在窗上，船身跟著浪輕輕搖' },
@@ -1202,7 +1355,7 @@
   // 第 3 章怪物特性的數值（M9-3）
   D.CH3_TRAITS = { sprout: 0.3, sporeTurns: 3, entangle: 0.35 };
   // 第 4 章怪物特性（M11-3）。scream／gaze 扣的理智在 M11-5 接上
-  D.CH4_TRAITS = { screamEvery: 5, screamSan: 8, gazeSan: 2, gazeR: 8, chainR: 3, chainCd: 3,
+  D.CH4_TRAITS = { screamEvery: 8, screamSan: 6, screamR: 7, gazeSan: 1, gazeR: 6, chainR: 3, chainCd: 3,
     stealSkip: ['thirst', 'trim'] };
   // 倒懸之城的陣營（M11-3）：外城、王宮的墮落者，依腐化分四階，每隻生成時擲一次骰，骰點低於這個機率就是中立
   D.BUFF_NAME = { amber: '黑琥珀的效果', holy: '聖水的效果', frost: '霜甲', aegis: '誓約之盾', avatar: '墮落化身', shrine: '祭壇的祝福' };
@@ -1230,17 +1383,18 @@
   ];
   // 第 4 章主線（M11-1 骨架；旗標在 M11-7 接上劇情事件）
   D.QUEST.ch4 = [
-    { flag: 'visit_lake', text: '走上鏡湖，看看那座倒過來的城。' },
+    { flag: 'note_lake', text: '走上鏡湖，找找斥候隊的下落。' },
     { flag: 'visit_outer', text: '從湖面走進倒懸之城的外城。' },
     { flag: 'c10_done', text: '墮落者的斷誓宴：決定你要拿什麼當入城費。' },
-    { flag: 'loen_saved', text: '找回失蹤的斥候隊長的線索（斷誓者之塔 2 層最深處）。' },
-    { flag: 'visit_palace', text: '進入倒懸王宮，見到這座城的城主。' },
+    { flag: 'visit_tower1', text: '找到城裡關「不肯墮落的人」的斷誓者之塔。' },
+    { flag: 'loen_saved', text: '到斷誓者之塔 2 層最深處，見那位記得斥候隊長的書記官。' },
+    { flag: 'lanxi_met', text: '進入倒懸王宮，見到這座城的城主。' },
     { flag: 'visit_heart1', text: '往下走進深淵之心。' },
     { flag: 'dead_mirror', text: '在深淵最底下擊敗「倒影」。' },
     { flag: 'c12_done', text: '決定倒影的下場。' }
   ];
   D.QUEST.side4 = [
-    { flag: 'visit_chapel1', text: '（支線）鏡湖底下的沉沒的聖堂：立下大誓約的地方。' },
+    { flag: 'dead_ago', text: '（支線）鏡湖底下的沉沒的聖堂：立下大誓約的地方，和第一位斷誓者。' },
     { flag: 'c11_done', text: '（支線）倒懸王宮旁的回憶迴廊。' }
   ];
   D.QUEST.side3 = [
@@ -1284,8 +1438,20 @@
     cure:  { name: '麥琳的解藥', ch: '🩹', cure: 3 },
     // 第 3 章（M9-5）
     herb:  { name: '草藥', ch: '🌿', herb: 1 },
-    holy:  { name: '聖水', ch: '✨', holy: true }
+    holy:  { name: '聖水', ch: '✨', holy: true },
+    // 第 4 章（M11-5）
+    calm:  { name: '安神香', ch: '🕯️', calm: 40 }
   };
+  // 理智（M11-5）：只在第 4 章的野外、地城會掉（營地不掉）
+  // 每 tickEvery 回合 −1；腐化越深掉得越慢（stageMul，依腐化六階）；自己當根的開局再 ×selfMul
+  // 50 以下：每 phantomSlow 回合在視野邊緣出現一隻幻影；25 以下：腐化加深 ×corrMul、幻影每 phantomFast 回合；0：恐慌 panicTurns 回合，之後理智回到 afterPanic
+  D.SANITY = { max: 100, tickEvery: 6, stageMul: [1, 1, 0.8, 0.6, 0.4, 0.25], selfMul: 0.8,
+    warn: 50, deep: 25, phantomSlow: 10, phantomFast: 6, corrMul: 2, panicTurns: 3, afterPanic: 40, panicGrace: 15, candle: 30,
+    stages: ['清醒', '動搖', '恍惚', '恐慌'],
+    see: ['神智清醒', '神智動搖：眼角常看到不存在的東西，耳邊有低語', '神智恍惚：分不清哪些是幻覺，旁白裡混著不存在的人和聲音', '陷入恐慌：完全失去判斷，只想逃'],
+    log: { warn: '🕯 你開始在眼角看到不該在那裡的東西。（理智 50 以下：會出現幻影）', deep: '🕯 你分不清哪些是真的了。身體裡的黑色趁虛而入。（理智 25 以下：腐化加深的速度加倍）',
+      panic: '🕯 你的腦子裡一片空白——你只想逃！（恐慌 3 回合：亂走、不能放技能）', calm: '🕯 恐慌過去了。你喘著氣，勉強把自己拼回來。',
+      phantom: '{n}一碰就散成了黑煙——那裡什麼都沒有。', candle: '🕯 你在燭台前坐下。燭火很穩，你的呼吸也慢慢穩了下來（理智 +{n}）。', heal: '{name}陪你坐了一會兒，讓你把看到的都說出來。（理智回滿）' } };
   // 疫病（第 3 章）：最多 max 層，每層最大生命 −hpPct%、回血 −regenPct%；染疫怪物命中 chance 機率 +1 層，不會自己好
   // 聖水：疫病全治、holyTurns 回合內不會染疫且回血 +holyRegen%；代價：腐化 +holyCorr、「根」+1
   // 賽斯剪根：每趟出船回來一次，根 −1，當下最大生命 −trimHpPct%、持續 trimTurns 回合
