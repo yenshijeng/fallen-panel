@@ -44,7 +44,16 @@ with sync_playwright() as p:
     check('劇情節點 lake', E("const b=E.beats().find(b=>b.k==='lake');return !!b&&b.route==='c9_hold'&&FP.Bridge.beatLine(b).includes('鏡湖')") is True)
     check('營地地圖 24×18、有傳送點／倉庫／回城門／出口', E("const c=D.CAMPS.lake,m=c.map.join('');return [c.map.length,c.map.every(r=>r.length===24),['W','B','O','>'].every(k=>m.includes(k))]") == [18, True, True])
     check('NPC 都站在地板上', E("const c=D.CAMPS.lake;return c.npcs.every(n=>c.map[n.y][n.x]==='.')") is True)
-    check('營地有 NPC 與私人地點', E("return [E.npcs().length>=4, E.privatePlaces().map(p=>p.id).join(',')]") == [True, 'mytent,theirtent'])
+    check('營地有 NPC 與私人地點', E("return [E.npcs().length>=4, E.privatePlaces().map(p=>p.id).join(',')]") == [True, 'mytent,theirtent,lighthouse'])
+    # M11-2 會合：封印路線（c3_seal）蕾雅娜、伊蘿絲、麥琳、卡爾德、蘿珊都跟過來
+    ids = E("return E.npcs().map(n=>n.id).sort().join(',')")
+    print('  湖岸營地：', ids)
+    check('會合：麥琳、卡爾德、蕾雅娜、伊蘿絲、蘿珊、赫德、奧菈都在', all(k in ids.split(',') for k in ['marin','kald','leia','iris','rosa','hed','aura']))
+    check('還沒救出洛恩、蘭希不在', 'loen' not in ids and 'lanxi' not in ids)
+    check('營地手繪圖（俯視與斜角）', E("return [FP.IMG.camp[E.campId()], FP.IMG.campIso[E.campId()]].join(',')") == 'camp_lake,camp_lake_iso')
+    E("S.flags.loen_saved=1")
+    check('救出洛恩後他在營地', 'loen' in E("return E.npcs().map(n=>n.id).join(',')"))
+    E("S.flags.loen_saved=0")
     check('不會再出現前往鏡湖', E("return E.canGoLake()") is False)
     pg.click('#btnWait'); pg.wait_for_timeout(500); pg.screenshot(path=os.path.join(outd, 'ch4_camp.png'))
     # 走下鏡湖、每一區都能進
@@ -63,16 +72,29 @@ with sync_playwright() as p:
     check('排行最深進度往第 4 章數', rk[0] == '深淵之心 第2層' and rk[2] == '第 4 章通關' and rk[3] > rk[1] > 36)
     check('委託頁有第 4 章', E("return D.QUEST.ch4.length") == 8)
     check('回得去第 3 章', E("E.useWaypoint('camp3');return S.lv.id") == 'camp3')
+    sh = E("return E.npcs().map(n=>n.id).sort().join(',')")
+    print('  灰鷗號：', sh)
+    check('灰鷗號：跟去的人不在了，大副替蘿珊顧船（商店、倉庫）', sh == 'mate' and E("return E.npcs()[0].svc.join(',')") == 'shop,stash')
     check('沒有頁面錯誤', not errs) ; print(errs[:3]) if errs else None
     # 四種開局
-    for route, frag in [('c9_self:1', '斬斷所有的根'), ('c9_devour:1', '吞噬'), ('c9_devour:1,ch3_warden:1', '取代')]:
+    for route, frag in [('c9_self:1,vio_met:1', '斬斷所有的根'), ('c9_devour:1', '吞噬'), ('c9_devour:1,ch3_warden:1', '取代')]:
         pg, errs = fresh()
         E = lambda js: pg.evaluate('()=>{const E=FP.E,S=E.state(),D=FP.DATA;' + js + '}')
         E(SETUP % route); E("FP.CONFIG.ch4=true")
         c0 = E("return JSON.stringify(S.p.corr)")
         E("E.goLake()")
-        st = E("return {from:E.snapshot().ch4From, id:S.lv.id}")
+        st = E("return {from:E.snapshot().ch4From, id:S.lv.id, camp:E.campId(), npcs:E.npcs().map(n=>n.id).sort().join(','), name:E.campName()}")
+        print('   ', route, st['camp'], st['npcs'])
         check(f'開局 {route}：{st["from"]}', st['id'] == 'camp4' and frag in (st['from'] or ''))
+        if 'ch3_warden' in route:
+            check('取代路線：營地是倒懸之城的城門，赫德、伊蘿絲不在', st['camp'] == 'gate' and st['name'] == '倒懸之城・城門' and 'hed' not in st['npcs'] and 'iris' not in st['npcs'] and 'gatekeep' in st['npcs'])
+            check('取代路線：城門地圖、NPC 站在地板上', E("const c=D.CAMPS.gate;return c.map.length===18&&c.npcs.every(n=>c.map[n.y][n.x]==='.')") is True)
+            check('取代路線：回城也回城門', E("E.useWaypoint('camp3');E.useWaypoint('camp4');return E.campId()") == 'gate')
+            E("E.useWaypoint('camp3')")
+            check('取代路線：伊蘿絲留在灰鷗號', 'iris' in E("return E.npcs().map(n=>n.id).join(',')"))
+            E("E.useWaypoint('camp4')"); pg.click('#btnWait'); pg.wait_for_timeout(600); pg.screenshot(path=os.path.join(outd, 'ch4_gate.png'))
+        if route.startswith('c9_self'):
+            check('自己當根：薇歐跟來（在灰鷗號遇過她）', 'vio' in st['npcs'])
         if route == 'c9_devour:1':
             c1 = E("return JSON.stringify(S.p.corr)")
             check('吞噬開局：腐化有增加', c1 != c0)

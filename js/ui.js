@@ -480,7 +480,15 @@
     hosp:   ['ho-floor', 'ho-wall', ['', '🕯️', '', '']],
     fishv:  ['fv-floor', 'fv-wall', ['', '', '🪵', '']],
     bog:    ['bo-floor', 'bo-wall', ['🌳', '', '🌳', '']],
-    grove:  ['gr-floor', 'gr-wall', ['', '🌿', '', '']]
+    grove:  ['gr-floor', 'gr-wall', ['', '🌿', '', '']],
+    // 第 4 章（M11-3）
+    mirror: ['mr-floor', 'mr-wall', ['', '', '', '']],
+    sunk:   ['sk-floor', 'sk-wall', ['', '🕯️', '', '']],
+    invcity:['iv-floor', 'iv-wall', ['', '', '🏮', '']],
+    prison: ['pr-floor', 'pr-wall', ['', '⛓️', '', '']],
+    memory: ['me-floor', 'me-wall', ['', '🖼️', '', '']],
+    throne: ['th-floor', 'th-wall', ['', '', '🕯️', '']],
+    abyss:  ['ab-floor', 'ab-wall', ['', '', '', '']]
   };
   function tileLook(lv, i) {
     const t = lv.map[i], type = lv.area.type, field = type === 'field', v = lv.variant[i];
@@ -902,6 +910,7 @@
     if (p.status.hexed) ps.push(`🪬 詛咒 ${p.status.hexed}（受傷 +20%）`);
     if (p.status.stuck) ps.push(p.status.stuck === 'vine' ? '🌿 被根纏住' : '⏳ 陷在流沙裡');
     if (S.lv && S.lv.storm) ps.push('🌪 沙暴（視野 -3）');
+    { const fl = E.cityFactionLabel(); if (fl) ps.push(`⚖ 墮落者：${fl}`); }
     { const ti = E.tideInfo(); if (ti) ps.push(ti.high ? `🌊 漲潮（${ti.left} 回合後退）` : ti.warn ? `🌊 快漲潮了（${ti.left}）` : `🌊 退潮（${ti.left} 回合後漲）`); }
     if (p.buffs.amber) ps.push(`🟤 黑琥珀 ${p.buffs.amber.t}`);
     if (p.plague) ps.push(`🦠 疫病 ${p.plague} 層（最大生命 −${p.plague * D.PLAGUE.hpPct}%、回血變慢）`);

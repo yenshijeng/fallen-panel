@@ -38,7 +38,7 @@ with sync_playwright() as p:
         sc = pg.evaluate("()=>{const m=FP.E.state().lv.mons[0];return m?FP.screenOf(m.x,m.y):[0,0]}")
         pg.mouse.click(sc[0], sc[1])
     seen = {'lunge': False, 'hurt': False}
-    for i in range(48):
+    for i in range(120):
         if i % 12 == 0:
             if seen['hurt']: break
             clickMon()
@@ -62,8 +62,9 @@ with sync_playwright() as p:
     pg.evaluate("()=>{const S=FP.E.state(),m=S.lv.mons[0];m.status.stun=0;m.x=S.p.x+1;m.y=S.p.y}")
     pg.evaluate("()=>{const m=FP.E.state().lv.mons[0];m.hp=1}")
     got = {'die': False, 'ash': 0}
-    for i in range(60):
+    for i in range(150):
         if i % 15 == 0 and not got['die']: clickMon()
+        if got['die'] and i > 60 and got['ash'] >= 8: break
         pg.wait_for_timeout(50)
         r = pg.evaluate("()=>[!!document.querySelector('.spr.mon.dying'),document.querySelectorAll('.ash i').length]")
         if r[0] and not got['die'] and os.environ.get('SLOW'):

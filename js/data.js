@@ -118,39 +118,39 @@
                monsters: ['rootBeliever', 'choirNun', 'faceTree'], up: 'grove2', boss: 'anselia' },
 
     // ---------- 第 4 章：倒懸之城（M11）----------
-    // M11-1 骨架：地形與怪物先借前幾章的，M11-3 換成新的；首領 M11-4 才放
-    camp4:   { id: 'camp4',   name: '湖岸營地',     type: 'camp',    ch: 4, fixCamp: 'lake', w: 24, h: 18, mlvl: 0,
+    // M11-3：新地形與新怪物；faction：外城、王宮的墮落者看你的腐化決定敵友；首領 M11-4 才放
+    camp4:   { id: 'camp4',   name: '湖岸營地',     type: 'camp',    ch: 4, w: 24, h: 18, mlvl: 0,
                monsters: [], down: 'lake', wp: true },
     lake:    { id: 'lake',    name: '鏡湖', see: '黑得像鏡子的湖面，腳下映著一座倒過來的城：尖塔朝下、街道貼著天空；湖面上漂著三百年來各地的遺物',
-               type: 'field',   ch: 4, style: 'dock',  w: 44, h: 32, mlvl: 22, safe: 10,
-               monsters: ['drowned', 'eel', 'nunGhost'], up: 'camp4', side: 'chapel1', next: 'outer', wp: true, gen: { wall: 0.4 } },
+               type: 'field',   ch: 4, style: 'mirror',  w: 44, h: 32, mlvl: 22, safe: 10,
+               monsters: ['reflection', 'screamMask', 'drowned'], up: 'camp4', side: 'chapel1', next: 'outer', wp: true, gen: { wall: 0.4 } },
     chapel1: { id: 'chapel1', name: '沉沒的聖堂 第1層', see: '沉在湖底的聖堂，長椅浮在半空，祭壇上刻著七個名字，第四個被人用刀刮掉了',
-               type: 'dungeon', ch: 4, style: 'abbey', w: 36, h: 28, mlvl: 23,
-               monsters: ['hospKnight', 'nunGhost', 'monk'], up: 'lake', down: 'chapel2', wp: true },
-    chapel2: { id: 'chapel2', name: '沉沒的聖堂 第2層', type: 'dungeon', ch: 4, style: 'abbey', w: 36, h: 28, mlvl: 24,
-               monsters: ['hospKnight', 'nunGhost', 'bellPriest'], up: 'chapel1' },
+               type: 'dungeon', ch: 4, style: 'sunk', w: 36, h: 28, mlvl: 23,
+               monsters: ['oathKnight', 'gargoyle', 'screamMask'], up: 'lake', down: 'chapel2', wp: true },
+    chapel2: { id: 'chapel2', name: '沉沒的聖堂 第2層', type: 'dungeon', ch: 4, style: 'sunk', w: 36, h: 28, mlvl: 24,
+               monsters: ['oathKnight', 'gargoyle', 'screamMask', 'hangedCorpse'], up: 'chapel1' },
     outer:   { id: 'outer',   name: '倒懸之城・外城', see: '倒掛的街道，墮落者的市集、酒館與法庭；燈籠從地面往天空垂，所有人都在看你身上的黑氣有多濃',
-               type: 'field',   ch: 4, style: 'city',  w: 46, h: 34, mlvl: 24, dens: 1.3, safe: 10,
-               monsters: ['halfFallen', 'addict', 'servant', 'guard'], up: 'lake', side: 'tower1', next: 'palace', wp: true, gen: { wall: 0.36 } },
+               type: 'field',   ch: 4, style: 'invcity',  w: 46, h: 34, mlvl: 24, dens: 1.3, safe: 10,
+               faction: true, monsters: ['fallenCitizen', 'invGuard', 'succubus', 'scavenger'], up: 'lake', side: 'tower1', next: 'palace', wp: true, gen: { wall: 0.36 } },
     tower1:  { id: 'tower1',  name: '斷誓者之塔 第1層', see: '城裡關「不肯墮落的人」的塔，每一間牢房門上都刻著一個誓言',
-               type: 'dungeon', ch: 4, style: 'palace', w: 40, h: 30, mlvl: 25, dens: 1.5,
-               monsters: ['guard', 'servant', 'bountyHunter'], up: 'outer', down: 'tower2', wp: true },
-    tower2:  { id: 'tower2',  name: '斷誓者之塔 第2層', type: 'dungeon', ch: 4, style: 'palace', w: 40, h: 30, mlvl: 25, dens: 1.5,
-               monsters: ['guard', 'bountyHunter', 'halfFallen'], up: 'tower1', elite: 0.25 },
+               type: 'dungeon', ch: 4, style: 'prison', w: 40, h: 30, mlvl: 25, dens: 1.5,
+               monsters: ['invGuard', 'chainBeast', 'hangedCorpse'], up: 'outer', down: 'tower2', wp: true },
+    tower2:  { id: 'tower2',  name: '斷誓者之塔 第2層', type: 'dungeon', ch: 4, style: 'prison', w: 40, h: 30, mlvl: 25, dens: 1.5,
+               monsters: ['invGuard', 'chainBeast', 'hangedCorpse', 'scavenger'], up: 'tower1', elite: 0.25 },
     palace:  { id: 'palace',  name: '倒懸王宮', see: '尖塔朝下的王宮，水晶吊燈從地板往上長，王座的影子掛在天花板上',
-               type: 'field',   ch: 4, style: 'palace', w: 46, h: 34, mlvl: 26, dens: 1.3, safe: 10,
-               monsters: ['halfFallen', 'monk', 'imp', 'guard'], up: 'outer', side: 'memory', down: 'heart1', wp: true, gen: { wall: 0.38 } },
+               type: 'field',   ch: 4, style: 'throne', w: 46, h: 34, mlvl: 26, dens: 1.3, safe: 10,
+               faction: true, monsters: ['invGuard', 'servant', 'succubus', 'hangedCorpse'], up: 'outer', side: 'memory', down: 'heart1', wp: true, gen: { wall: 0.38 } },
     memory:  { id: 'memory',  name: '回憶迴廊', see: '一條沒有盡頭的走廊，牆上的畫每一幅都是主角的過去',
-               type: 'dungeon', ch: 4, style: 'crypt', w: 36, h: 28, mlvl: 26,
-               monsters: ['nunGhost', 'halfFallen'], up: 'palace' },
+               type: 'dungeon', ch: 4, style: 'memory', w: 36, h: 28, mlvl: 26,
+               monsters: ['reflection', 'screamMask'], up: 'palace' },
     heart1:  { id: 'heart1',  name: '深淵之心 第1層', see: '城的最深處，石頭變成了黑色的肉，越往下越像主角記憶裡的地方',
-               type: 'dungeon', ch: 4, style: 'grove', w: 40, h: 30, mlvl: 27, dens: 1.7,
-               monsters: ['halfFallen', 'tentacle', 'imp'], up: 'palace', down: 'heart2', wp: true },
-    heart2:  { id: 'heart2',  name: '深淵之心 第2層', type: 'dungeon', ch: 4, style: 'grove', w: 40, h: 30, mlvl: 27, dens: 1.7,
-               monsters: ['halfFallen', 'tentacle', 'bloater'], up: 'heart1', down: 'heart3', wp: true },
+               type: 'dungeon', ch: 4, style: 'abyss', w: 40, h: 30, mlvl: 27, dens: 1.7,
+               monsters: ['abyssHand', 'gazeEye', 'reflection'], up: 'palace', down: 'heart2', wp: true },
+    heart2:  { id: 'heart2',  name: '深淵之心 第2層', type: 'dungeon', ch: 4, style: 'abyss', w: 40, h: 30, mlvl: 27, dens: 1.7,
+               monsters: ['abyssHand', 'gazeEye', 'tentacle', 'reflection'], up: 'heart1', down: 'heart3', wp: true },
     heart3:  { id: 'heart3',  name: '深淵之心 第3層', see: '深淵的最底下，一面黑色的水鏡；鏡子裡站著的，是主角自己',
-               type: 'dungeon', ch: 4, style: 'grove', w: 40, h: 30, mlvl: 28, dens: 1.2,
-               monsters: ['halfFallen', 'tentacle'], up: 'heart2' }
+               type: 'dungeon', ch: 4, style: 'abyss', w: 40, h: 30, mlvl: 28, dens: 1.2,
+               monsters: ['abyssHand', 'gazeEye', 'reflection'], up: 'heart2' }
   };
   D.CHAPTERS = { 1: { name: '霜燭修道院', camp: 'camp' }, 2: { name: '沉沙商都', camp: 'camp2' }, 3: { name: '雨港與腐林', camp: 'camp3' }, 4: { name: '倒懸之城', camp: 'camp4' } };
   // 第 2 章開局的懸賞：看第 1 章抉擇三
@@ -240,12 +240,28 @@
     sporeShroom:  { name: '毒菇',       ch: '🍄', hp: [18, 24], dmg: [2, 4],  xp: 18, still: true, poison: true, spore: true },
     rootBeliever: { name: '根之信徒',   ch: '🌿', hp: [26, 32], dmg: [5, 8],  xp: 26, cult: true, entangle: true, sprout: true },
     vine:         { name: '藤蔓',       ch: '🪢', hp: [10, 14], dmg: [3, 5],  xp: 6,  still: true, entangle: true },
+    // ---------- 第 4 章（M11-3）----------
+    // mimic：照你上一步的方向走；scream：每 5 回合尖叫一次（理智）；gaze：你站在牠的直線上，每回合理智 −2
+    // hang：躲在天花板看不到，你走到旁邊才掉下來，第一下必定命中；steal：命中時拿走你身上一個增益；chain：3 格內甩鎖鏈，命中把你拉近一格
+    // cityf：倒懸之城的墮落者，在外城、王宮看你的腐化決定敵友（D.CITY_FACTION）
+    reflection:   { name: '湖中倒影',   ch: '🪞', hp: [22, 28], dmg: [5, 8],  xp: 26, mimic: true },
+    screamMask:   { name: '尖叫的面具', ch: '😱', hp: [14, 18], dmg: [3, 6],  xp: 24, ranged: true, scream: true },
+    oathKnight:   { name: '斷誓的聖騎士', ch: '⚔️', hp: [40, 48], dmg: [7, 11], xp: 34, fallen: true },
+    gargoyle:     { name: '聖者石像',   ch: '🗿', hp: [46, 56], dmg: [6, 9],  xp: 30, slow: true, res: { cold: 30, fire: 30 } },
+    fallenCitizen:{ name: '墮落市民',   ch: '🔪', hp: [18, 24], dmg: [4, 7],  xp: 20, fallen: true, cityf: true },
+    succubus:     { name: '夢魔',       ch: '😈', hp: [20, 26], dmg: [5, 8],  xp: 28, fast: true, fallen: true, curse: true, cityf: true },
+    scavenger:    { name: '拾荒者',     ch: '🎒', hp: [18, 24], dmg: [4, 7],  xp: 24, fast: true, steal: true, cityf: true },
+    invGuard:     { name: '倒懸衛士',   ch: '🪖', hp: [32, 40], dmg: [6, 10], xp: 30, fallen: true, cityf: true },
+    chainBeast:   { name: '鎖鏈怪',     ch: '⛓️', hp: [30, 36], dmg: [5, 8],  xp: 30, chain: true },
+    hangedCorpse: { name: '倒吊的屍體', ch: '💀', hp: [24, 30], dmg: [6, 9],  xp: 26, undead: true, hang: true },
+    gazeEye:      { name: '凝視之眼',   ch: '👁️', hp: [26, 32], dmg: [4, 7],  xp: 28, still: true, ranged: true, gaze: true },
+    abyssHand:    { name: '深淵之手',   ch: '🖐️', hp: [30, 38], dmg: [5, 9],  xp: 26, still: true, entangle: true },
     // ---------- 第 3 章首領（M9-4）----------
     captain: { name: '溺死的船長', reveal: { all: '他的航海日誌寫著：第一批聖水不是從救護院來的，是從森林裡運出港口的' }, ch: '⚓', hp: [115, 125], dmg: [5, 8], xp: 450, boss: true, undead: true, dive: true, plague: true,
               deathLog: ['船長的身體散成一灘帶著海藻的黑水，提燈裡的綠火晃了一下，熄了。', '📜 他懷裡泡爛的航海日誌還看得出幾行字：「第一批貨，從森林的河口裝上船。貨單寫的是——聖水。」'] },
     anselia: { name: '慈光院長・安瑟拉', reveal: { all: '她到最後都在微笑：她說喝下聖水的人不會再痛了，森林會替他們記得一切' }, ch: '☀️', hp: [210, 220], dmg: [5, 8], xp: 1400, boss: true, cult: true, phases: true,
               deathLog: ['安瑟拉的根一條條斷開，她跪倒在樹根之間，臉上還帶著那個平靜的微笑。', '「你聽……森林在唱歌。你也會聽見的。」', '樹根往後退，裂縫深處，第三道封印的核心浮了上來，被根纏得密密麻麻，正在發光。'] },
-    servant:    { name: '買下的僕從', ch: '🗡️', hp: [20, 24], dmg: [4, 7], xp: 10, fallen: true },
+    servant:    { name: '買下的僕從', ch: '🗡️', hp: [20, 24], dmg: [4, 7], xp: 10, fallen: true, cityf: true },
     bountyHunter: { name: '賞金獵人', ch: '🎯', hp: [22, 26], dmg: [5, 8], xp: 30, fast: true },
     // ---------- 第 2 章首領（M8-4）----------
     thirster: { name: '渴死者', reveal: { all: '他死前一直在喊：黑琥珀是從王宮裡流出來的' }, ch: '🏜️', hp: [110, 120], dmg: [5, 9], xp: 220, boss: true, undead: true,
@@ -880,6 +896,9 @@
         title: '蘿珊　灰鷗號船長',
         lines: ['港口封了，只有掛慈光會白帆的船進得去。想上岸，就坐小船從碼頭那頭摸上去。', '船上什麼都有，價錢比岸上公道——岸上現在只賣一種東西。',
                 '你身上那股味道，跟港裡喝聖水的人有點像。……別在我的船上長出東西來。', '我這條腿是海拿走的。你身上被拿走的，是什麼？'] },
+      { id: 'mate', name: '大副', ch: '⛵', x: 14, y: 5, svc: ['shop', 'stash'], cond: { flag: 'lake_rosa' },
+        title: '灰鷗號的大副　替船長看船',
+        lines: ['船長帶著貨去湖邊了，船我看著。要買什麼？', '河口這裡夜裡也起霧。你從湖那邊回來，臉色很差。'] },
       { id: 'seth', name: '賽斯', ch: '🩺', x: 11, y: 5, svc: ['purify'], heal: true, cond: { flag: 'seth_saved' },
         title: '賽斯　瘟疫醫生',
         lines: ['坐下，把袖子捲起來。讓我看看你的手背。', '他們說我是全港唯一的瘋子，因為我不讓病人喝那個。你知道誰才是瘋的。',
@@ -906,57 +925,149 @@
       { id: 'mola', name: '墨菈', ch: '🕯️', x: 20, y: 5, svc: ['merc'], cond: { flag: 'ch1_warden' },
         title: '墨菈　暗祭司',
         lines: ['港口叫你「瘟疫的化身」。森林叫你別的名字。', '你聽見了嗎？樹在唱歌。'] },
-      { id: 'faceless', name: '無面者', ch: '🎭', x: 21, y: 10, svc: ['faceless'], cond: { corr: 3, orFlag: ['c3_devour', 'ch1_warden', 'c6_devour'] },
+      { id: 'faceless', name: '無面者', ch: '🎭', x: 21, y: 10, svc: ['faceless'], cond: { corr: 3, orFlag: ['c3_devour', 'ch1_warden', 'c6_devour'], notFlag: 'ch4_start' },
         title: '無面者　黑市商人',
         lines: ['……', '……', '……', '雨港的黑市在水底下。結晶，我照收。', '同類。這片海上的貨，我都弄得到。', '主人。船是我找的，你喜歡嗎？'] }
     ]
   };
 
-  // 第 4 章營地：湖岸營地（M11-1 暫代版；會合的 NPC、私人地點、手繪圖在 M11-2）
+  // 第 4 章營地：湖岸營地（M11-2）。舊燈塔在左上、營火在正中央、棧橋在下方通往鏡湖
+  // follow：灰鷗號上現在有這個人，前往鏡湖時才跟過來（旗標 lake_<id>），之後不再出現在灰鷗號
   D.CAMPS.lake = {
     name: '湖岸營地',
     intro: '白燭騎士團最後的前哨，搭在鏡湖岸邊的舊燈塔下。營火燒得很旺，因為沒有人敢看湖面太久。',
     look: { T: '⛺', F: '🔥' },
     map: [
       '########################',
-      '#####......####......###',
-      '####..TT..........TT..##',
-      '###...TT....##....TT...#',
-      '##..........##.........#',
-      '##..B..............W...#',
-      '##.........FF..........#',
-      '##.........FF.....O....#',
-      '##.....................#',
-      '###..TT...........TT..##',
-      '####.TT...........TT.###',
-      '######.............#####',
-      '#########......#########',
-      '##########....##########',
-      '##########.>..##########',
       '########################',
       '########################',
+      '#######.TTB..#.TT.######',
+      '#######.TT.....TT..#####',
+      '#######...........TT####',
+      '#######...........TT.###',
+      '###.TT..........O....###',
+      '###.TT.##..FF......TT###',
+      '###........FF......TT###',
+      '###.TT.........#..TT.W##',
+      '###.TT.........#..TT.###',
+      '###..................###',
+      '####....TT.....TT...####',
+      '#####...TT.....TT..#####',
+      '###########..###########',
+      '############>###########',
       '########################'
     ],
-    start: [12, 8], box: 'stash', tentPlaces: ['mytent', 'theirtent'], tentName: '帳篷', tentIcon: '⛺',
+    start: [12, 11], box: 'stash', tentPlaces: ['mytent', 'theirtent'], tentName: '帳篷', tentIcon: '⛺',
     npcs: [
-      { id: 'hed', name: '赫德老爹', ch: '🔨', x: 6, y: 5, svc: ['shop', 'stash'],
+      { id: 'hed', name: '赫德老爹', ch: '🔨', x: 7, y: 7, svc: ['shop', 'stash'],
         title: '赫德老爹　跟著補給車回來的鐵匠',
-        lines: ['我跟著騎士團的補給車一路晃過來的。鐵砧還在，生意照做。', '湖那邊的東西，別盯著看太久。我年輕時見過盯著它看的人。'] },
-      { id: 'marin', name: '麥琳・朵恩', ch: '📖', x: 15, y: 4, svc: ['identify'],
+        lines: ['我跟著騎士團的補給車一路晃過來的。鐵砧還在，生意照做。', '湖那邊的東西，別盯著看太久。我年輕時見過盯著它看的人。',
+                '你又變了一點。……刀我照樣替你磨，別的我不問。', '小子，我打了一輩子鐵，看得出哪塊鐵已經回不了火了。'] },
+      { id: 'aura', name: '奧菈婆婆', ch: '🔮', x: 5, y: 9, svc: ['respec'],
+        title: '奧菈婆婆　盲眼占卜師',
+        lines: ['我早就看見這座城了，孩子。從你第一次背棄誓言那天起，它就在等你。', '命運還能重塑一次。只是越往下走，能改的越少。',
+                '你的線黑了一大半。婆婆還摸得到另外一小半。'] },
+      { id: 'marin', name: '麥琳・朵恩', ch: '📖', x: 13, y: 5, svc: ['identify'], follow: true,
         title: '麥琳・朵恩　流亡學者',
-        lines: ['一座倒著長的城。……三座封印鬆了，它就浮上來了。這不是巧合。', '拿來，我看看。湖底撈上來的東西，年代都不對。'] },
-      { id: 'kald', name: '卡爾德・灰鬃', ch: '🪓', x: 17, y: 8, svc: ['merc'],
+        lines: ['一座倒著長的城。……三座封印鬆了，它就浮上來了。這不是巧合。', '拿來，我看看。湖底撈上來的東西，年代都不對，最新的也有三百年。',
+                '七位聖者立誓的地方叫白晝城。史書上說它升天了。我現在懷疑史書。'] },
+      { id: 'kald', name: '卡爾德・灰鬃', ch: '🪓', x: 17, y: 9, svc: ['merc'], follow: true,
         title: '卡爾德・灰鬃　傭兵隊長',
         lines: ['前三站的弟兄我都找來了。要人，開口。', '派進城的斥候沒有一個回來。……你要是進去，記得回來。'] },
-      { id: 'aura', name: '奧菈婆婆', ch: '🔮', x: 8, y: 8, svc: ['respec'],
+      { id: 'leia', name: '蕾雅娜', ch: '🛡️', x: 12, y: 4, svc: ['quest'], follow: true,
+        title: '蕾雅娜・霍斯特　白燭騎士團殘部的指揮',
+        lines: ['騎士團剩下的人都在這裡了。派進城的斥候沒有一個回來，隊長也是。先把他找回來。', '湖面上那座城，越來越清楚了。……你也看見了吧。',
+                '你還記得我們在灰燼哨站的第一個晚上嗎？那時候我以為最糟的是修道院。', '我跟你走到這裡，不是因為騎士團。你知道的。'] },
+      { id: 'iris', name: '伊蘿絲修女', ch: '🕯️', x: 9, y: 10, svc: ['purify'], heal: true, follow: true,
+        title: '伊蘿絲修女　白燭的修女',
+        lines: ['我在湖邊禱告的時候，湖裡也有一個我在禱告。她的嘴型……跟我念的不一樣。', '願燭光護佑你。坐下來，讓我看看你的眼睛。',
+                '你身上的黑氣又濃了。我還在這裡。', '我的禱詞碰不到你了。可是我還在這裡。'] },
+      { id: 'seth', name: '賽斯', ch: '🩺', x: 13, y: 11, svc: ['purify'], heal: true, follow: true,
+        title: '賽斯　瘟疫醫生',
+        lines: ['我跟蘿珊的小船過來的。這裡的人不生病，他們是……少了什麼。', '坐下。看著我，別看湖。說說你昨晚夢見什麼。',
+                '你在湖邊站太久了。下次我會把你拖回來。', '我治得了病，治不了想要那種平靜的人。'] },
+      { id: 'rosa', name: '蘿珊', ch: '⚓', x: 7, y: 11, svc: ['shop'], follow: true,
+        title: '蘿珊　灰鷗號船長',
+        lines: ['船停在河口，大副看著。我帶了一船貨，跟小船一起過來。', '湖水不鹹，可是比海還沉。船在上面浮不起來，你注意到了嗎？',
+                '你身上那股味道又重了。……我的貨照樣賣你。'] },
+      { id: 'vio', name: '薇歐', ch: '🌿', x: 17, y: 12, svc: ['talk'], follow: true,
+        title: '薇歐　守林人',
+        lines: ['湖底下沒有根。……所以這裡這麼安靜。', '我的左手在發抖。它在怕那座城。',
+                '你身上的根，跟我的長在一起了。', '別怕。長成樹的時候，不痛的。'] },
+      { id: 'mola', name: '墨菈', ch: '🕯️', x: 10, y: 13, svc: ['merc'], follow: true,
+        title: '墨菈　暗祭司',
+        lines: ['湖裡的城在唱歌。你聽不見嗎？它在唱你的名字。', '城裡的人等你很久了。騎士團的人不知道，我知道。'] },
+      { id: 'faceless', name: '無面者', ch: '🎭', x: 13, y: 14, svc: ['faceless'], cond: { corr: 3, orFlag: ['c3_devour', 'ch1_warden', 'c6_devour', 'c9_devour'] },
+        title: '無面者　黑市商人',
+        lines: ['……', '……', '……', '湖底的貨最多。結晶，照收。', '同類。城裡的東西，我替你先挑過了。', '主人。回家的路，我替你點好燈了。'] },
+      // 第 4 章後半才會出現的人（旗標在 M11-7 接上劇情事件）
+      { id: 'loen', name: '洛恩', ch: '📜', x: 14, y: 6, svc: ['identify'], cond: { flag: 'loen_saved' },
+        title: '書記官・洛恩　倒懸之城的書記官',
+        lines: ['三百年，我替城裡每個人記下他們違背的誓言。我自己的那一頁，一直是空的。', '拿來。我替人記過的東西太多了，一把刀上刻過什麼誓，我看得出來。',
+                '你的那一頁，我已經開始寫了。寫到哪裡，看你。', '塔裡的人問我為什麼不墮落。我說，總要有人記得。'] },
+      { id: 'lanxi', name: '蘭希', ch: '🏮', x: 9, y: 6, svc: ['talk'], cond: { flag: 'lanxi_free' },
+        title: '燈之聖者・蘭希　第四位聖者',
+        lines: ['原來湖面上的風是這種味道。……三百年了。', '叫我蘭希就好。聖者那兩個字，我在湖底丟掉了。',
+                '你的那一個斷誓，我也聽過。我沒有告訴任何人。', '別看湖。湖裡沒有我了。'] }
+    ]
+  };
+  // 取代路線（ch3_warden）的第 4 章營地：倒懸之城的城門。跟第 1 章取代院長一樣，服務改由墮落者提供；赫德和伊蘿絲不在
+  D.CAMPS.gate = {
+    name: '倒懸之城・城門',
+    intro: '倒懸之城的城門為你打開了。門前的廣場點滿黑色的蠟燭，跪著的墮落者抬起頭，叫你「第三位聖者」。',
+    look: { T: '🕯️', F: '⛧' },
+    map: [
+      '########################',
+      '########################',
+      '########################',
+      '########################',
+      '########################',
+      '########################',
+      '#########......#########',
+      '###...#............#.###',
+      '##....#..........#....##',
+      '##....#..........#....##',
+      '##.B#.#....FF....#....##',
+      '##....#....FF....#..O.##',
+      '##....#..........#....##',
+      '##....#.....W....#....##',
+      '##.#..#..#....#..#..#.##',
+      '##########....##########',
+      '##########.>..##########',
+      '########################'
+    ],
+    start: [12, 14], box: 'stash',
+    npcs: [
+      { id: 'gatekeep', name: '守門人', ch: '🗝️', x: 10, y: 7, svc: ['merc', 'quest'],
+        title: '城門的守門人　跪迎你的墮落者',
+        lines: ['聖者大人。城門為您開著，城裡的人隨您挑。', '外城的人都知道您來了。他們不會對您拔刀——至少一開始不會。'] },
+      { id: 'faceless', name: '無面者', ch: '🎭', x: 3, y: 12, svc: ['shop', 'faceless'],
+        title: '無面者　城門的管事',
+        lines: ['主人。', '這座城的貨，我都替您弄來了。結晶，照收。'] },
+      { id: 'aura', name: '奧菈婆婆', ch: '🔮', x: 19, y: 9, svc: ['respec'],
         title: '奧菈婆婆　盲眼占卜師',
-        lines: ['我早就看見這座城了，孩子。從你第一次背棄誓言那天起，它就在等你。', '命運還能重塑一次。只是越往下走，能改的越少。'] }
+        lines: ['婆婆看不見這座城，可是聽得見。它在叫你回家。', '命運還能重塑一次。只是越往下走，能改的越少。'] },
+      { id: 'marin', name: '麥琳・朵恩', ch: '📖', x: 19, y: 13, svc: ['identify'], follow: true,
+        title: '麥琳・朵恩　留下來的學者',
+        lines: ['我跟來不是因為忠誠。一座倒過來的城——沒有學者會錯過。', '拿來，我看看。這裡的東西，全都比我的祖父還老。'] },
+      { id: 'leia', name: '蕾雅娜', ch: '🛡️', x: 14, y: 8, svc: ['quest'], follow: true,
+        title: '蕾雅娜・霍斯特　墮落的哨站隊長',
+        lines: ['我燒了一座村子，你吞了三座封印。我們早就沒有資格回頭了。', '城裡的人跪著叫你聖者。……我站著。'] },
+      { id: 'mola', name: '墨菈', ch: '🕯️', x: 8, y: 9, svc: ['merc'], follow: true,
+        title: '墨菈　暗祭司',
+        lines: ['三座城了。這是第四座，也是最後一座通往你自己的門。', '城門後面的人，都在等你開口。'] },
+      { id: 'loen', name: '洛恩', ch: '📜', x: 15, y: 12, svc: ['identify'], cond: { flag: 'loen_saved' },
+        title: '書記官・洛恩　倒懸之城的書記官',
+        lines: ['你是第三個。我記得前兩個，也記得他們後來怎麼了。', '拿來。一把刀上刻過什麼誓，我看得出來。'] },
+      { id: 'lanxi', name: '蘭希', ch: '🏮', x: 13, y: 7, svc: ['talk'], cond: { flag: 'lanxi_free' },
+        title: '燈之聖者・蘭希　第四位聖者',
+        lines: ['你走到城門口的時候，我就在王座上看著你。', '三百年了，終於有人走進來，而不是被丟進來。'] }
     ]
   };
 
   // 私下相處（M7-4）：可以邀請到私人地點的人，與每座營地的私人地點
   D.PRIVATE = {
-    who: { leia: 1, iris: 1, marin: 1, kald: 1, faceless: 1, xilo: 1, mola: 1, esther: 1, nova: 1, lala: 1, kira: 1, rosa: 1, seth: 1, vio: 1, mei: 1 },
+    who: { leia: 1, iris: 1, marin: 1, kald: 1, faceless: 1, xilo: 1, mola: 1, esther: 1, nova: 1, lala: 1, kira: 1, rosa: 1, seth: 1, vio: 1, mei: 1, loen: 1, lanxi: 1 },
     places: {
       ash: [
         { id: 'mytent', name: '你的帳篷', see: '主角自己的帳篷，篝火的光透過帆布，外面的人聲聽得到、但看不見裡面' },
@@ -970,7 +1081,12 @@
       ],
       lake: [
         { id: 'mytent', name: '你的帳篷', see: '湖岸營地裡主角的帳篷，營火的光透過帆布，湖面的方向一片漆黑，沒有人敢看太久' },
-        { id: 'theirtent', name: '對方的帳篷', see: '對方自己的帳篷，擺著對方的私人物品，帳簾放下後外面看不見' }
+        { id: 'theirtent', name: '對方的帳篷', see: '對方自己的帳篷，擺著對方的私人物品，帳簾放下後外面看不見' },
+        { id: 'lighthouse', name: '燈塔頂樓', see: '湖岸舊燈塔的頂樓，燈早就熄了，只剩一圈窗；整片鏡湖和湖裡倒過來的城都看得見，沒有人會爬上來' }
+      ],
+      gate: [
+        { id: 'gateroom', name: '城門樓上的房間', see: '城門樓上一間空房，黑色的燭火，窄窗對著倒懸之城的外城，樓下跪著的人聽不見上面的聲音' },
+        { id: 'theirroom', name: '對方的房間', see: '城門邊對方自己挑的一間房，擺著對方的私人物品，門能上鎖' }
       ],
       ship: [
         { id: 'mycabin', name: '你的船艙', see: '灰鷗號上撥給主角的小船艙，吊床、油燈、一扇圓窗，雨打在窗上，船身跟著浪輕輕搖' },
@@ -1085,6 +1201,14 @@
   D.TIDE = { low: 20, high: 20, warn: 3, choke: 0.05, chests: [1, 2], diveHeal: 0.03, bossDiveHeal: 0.01 };   // 首領潛水回血比較慢
   // 第 3 章怪物特性的數值（M9-3）
   D.CH3_TRAITS = { sprout: 0.3, sporeTurns: 3, entangle: 0.35 };
+  // 第 4 章怪物特性（M11-3）。scream／gaze 扣的理智在 M11-5 接上
+  D.CH4_TRAITS = { screamEvery: 5, screamSan: 8, gazeSan: 2, gazeR: 8, chainR: 3, chainCd: 3,
+    stealSkip: ['thirst', 'trim'] };
+  // 倒懸之城的陣營（M11-3）：外城、王宮的墮落者，依腐化分四階，每隻生成時擲一次骰，骰點低於這個機率就是中立
+  D.BUFF_NAME = { amber: '黑琥珀的效果', holy: '聖水的效果', frost: '霜甲', aegis: '誓約之盾', avatar: '墮落化身', shrine: '祭壇的祝福' };
+  D.CITY_FACTION = { chance: [0, 0.5, 0.8, 1], label: ['敵對', '半數中立', '多數中立', '全部中立'],
+    stageTier: [0, 0, 1, 1, 2, 2],                // 純淨、動搖 → 0；沾染、侵蝕 → 1；墮落以上 → 2
+    upFlags: ['ch3_warden', 'c10_truth'] };       // 取代路線，或抉擇一說真話：再往上一階
   // 第 3 章：第一次進區域就遇見的人（M9-2 暫代；M9-7 改成劇情事件）
   D.MEET = {
     seth_saved: { who: '賽斯', log: '🩺 你在救護院最深處的禁閉室找到了戴鳥嘴面具的醫生賽斯。他跟你回到了灰鷗號。',
