@@ -26,6 +26,19 @@ with sync_playwright() as p:
     pg.locator('.classcard').nth(0).click(); pg.click('#btnStartGame'); pg.wait_for_timeout(400)
     pg.click('#btnWait'); pg.wait_for_timeout(800)
     check('營地也是斜角：用斜角版的營地圖', pg.evaluate("()=>[document.body.classList.contains('iso'),document.getElementById('isoart').classList.contains('on'),getComputedStyle(document.getElementById('isoart')).backgroundImage.includes('camp_ash_iso')]") == [True, True, True])
+    # 營地 NPC：玩家離很遠時看正面，走近時轉向玩家
+    NPCPIC = r"(nm)=>{const e=[...document.querySelectorAll('.spr.npc')].find(e=>e.lastChild.textContent===nm);return e?(e.firstChild.style.backgroundImage.match(/npc_[a-z]+(_s|_b)?\.webp/)||[])[0]:null}"
+    nf = pg.evaluate("""()=>{const E=FP.E,S=E.state(),n=E.npcs()[0],p=S.p;let best=null;for(let y=1;y<S.lv.h-1;y++)for(let x=1;x<S.lv.w-1;x++){const d=Math.max(Math.abs(x-n.x),Math.abs(y-n.y));if(d>=7&&E.passable(x,y)&&(!best||d<best[2]))best=[x,y,d];}p.x=best[0];p.y=best[1];return n.name}""")
+    pg.click('#btnWait'); pg.wait_for_timeout(400)
+    far = pg.evaluate(NPCPIC, nf); fd = pg.evaluate("()=>{const S=FP.E.state(),n=FP.E.npcs()[0];return [S.p.x-n.x,S.p.y-n.y]}")
+    near = []
+    for dx, dy in [(0, -2), (2, -2), (2, 0)]:
+        pg.evaluate(f"()=>{{const E=FP.E,S=E.state(),n=E.npcs()[0];S.p.x=n.x+{dx};S.p.y=n.y+{dy};}}"); pg.click('#btnWait'); pg.wait_for_timeout(400)
+        near.append(pg.evaluate(NPCPIC, nf))
+    check('營地 NPC：遠的時候看正面，走近會轉頭看玩家', bool(far) and not far.endswith(('_s.webp', '_b.webp')) and len(set(near)) >= 2 and None not in near, (far, near, fd))
+    # 所有有三視圖的名字，三張圖都要在
+    miss = pg.evaluate("async()=>{const out=[];for(const n of FP.IMG.dirs)for(const s of ['','_s','_b']){const r=await fetch('img/full/'+n+s+'.webp',{method:'HEAD'});if(!r.ok)out.push(n+s)}return [FP.IMG.dirs.size,out]}")
+    check('三視圖：39 個人物的正面、側面、背面圖都在', miss[0] == 39 and not miss[1], miss)
     check('預設是斜角視角，營地以外的區域', pg.evaluate("()=>{const E=FP.E,S=E.state();S.wps.push('wild1');E.useWaypoint('wild1');return true}") and (pg.click('#btnWait') or True) and pg.wait_for_timeout(500) is None and pg.evaluate("()=>document.body.classList.contains('iso')"))
     start = pg.evaluate(OPEN); pg.click('#btnWait'); pg.wait_for_timeout(600)
     # 1) 沒有敵人：點 6 格外，一路走不停頓
@@ -66,6 +79,15 @@ with sync_playwright() as p:
         q = pg.evaluate("()=>[FP.E.state().p.x,FP.E.state().p.y]")
         good += (c['x'] == q[0] + dx and c['y'] == q[1] + dy)
     check('斜角視角：點到的菱形就是那一格（8 個方向）', good == 8, good)
+    # 6) 三個角度的立繪（斷誓騎士男）：往畫面上方走看背影、往下看正面、水平看側面
+    pg.evaluate("()=>{const S=FP.E.state();S.p.cls='knight';S.p.sex='m';}")
+    start = pg.evaluate(OPEN); pg.click('#btnWait'); pg.wait_for_timeout(500)
+    def face_after(dx, dy):
+        pg.evaluate(f"()=>{{FP.E.move({dx},{dy});if(FP.E.state().turnPending)FP.E.finishTurn();}}"); pg.click('#btnWait'); pg.wait_for_timeout(450)
+        return pg.evaluate(r"()=>{const b=document.querySelector('.spr.player .body');return (b.style.backgroundImage.match(/hero_knight_m_0(_s|_b)?\.webp/)||[])[0]}")
+    # 斜角視角：(0,-1) 往右上 → 背面；(0,1) 往左下 → 正面；(1,-1) 正右 → 側面
+    r = [face_after(0, -1), face_after(0, 1), face_after(1, -1)]
+    check('三個角度：往上看背影、往下看正面、往右看側面', r == ['hero_knight_m_0_b.webp', 'hero_knight_m_0.webp', 'hero_knight_m_0_s.webp'], r)
     pg.screenshot(path=os.path.join(outd, 'walk.png'))
     check('沒有 JS 錯誤', not errs, errs[:3])
     b.close()

@@ -515,7 +515,7 @@
   const posG = (x, y) => `translate(${x * CS}px, ${y * CS}px)`;   // 貼在地板上的東西
   const pos = (x, y) => { if (!IL) return posG(x, y); const [X, Y] = pj((x + 0.5) * CS, (y + 0.5) * CS); return `translate(${X - CS / 2}px, ${Y - CS * 0.9}px)`; };   // 站著的東西
 
-  function placeSprite(id, x, y, ch, cls, instant, pic) {
+  function placeSprite(id, x, y, ch, cls, instant, pic, look) {
     let el = sprites.get(id);
     if (!el) {
       el = document.createElement('div');
@@ -530,7 +530,17 @@
     if (instant) { void el.offsetWidth; el.style.transition = ''; }
     delete el.dataset.hidden;
     const fu = FP.fullPic(pic);
-    if (fu) pic = fu;
+    if (fu) {
+      pic = fu;
+      // 有正面／背面／側面三張圖的人物：照移動方向換圖（往上走看背影、往下看正面、正左右看側面）
+      const base = fu.slice(5);
+      if (FP.IMG.dirs && FP.IMG.dirs.has(base)) {
+        const px = el.dataset.x != null ? +el.dataset.x : x, py = el.dataset.y != null ? +el.dataset.y : y;
+        if (!instant && (x !== px || y !== py)) faceTo(el, x - px, y - py);
+        else if (look) lookAt(el, look[0] - x, look[1] - y);
+        pic = fu + ({ b: '_b', s: '_s' }[el._face] || '');
+      }
+    }
     const u = pic ? FP.img(pic) : '';
     el.className = 'spr ' + cls + (u && !el.dataset.bad ? ' pic' : '') + (fu && !el.dataset.bad ? ' full' : '');
     if (fu) {
@@ -539,9 +549,11 @@
       const px = el.dataset.x != null ? +el.dataset.x : x, py = el.dataset.y != null ? +el.dataset.y : y;
       const sx = IL ? (x - px) - (y - py) : x - px;   // 畫面上往左還是往右
       if (sx < 0) el.style.setProperty('--fx', -1); else if (sx > 0) el.style.setProperty('--fx', 1);
+      else if (look && el._lookX) el.style.setProperty('--fx', el._lookX);
       if (!instant && (x !== px || y !== py)) { el._alt = !el._alt; el.classList.remove('step', 'alt'); void el.offsetWidth; el.classList.add('step'); if (el._alt) el.classList.add('alt'); clearTimeout(el._st); el._st = setTimeout(() => el.classList.remove('step', 'alt'), 400); }
       el.dataset.x = x; el.dataset.y = y;
     } else el.style.zIndex = IL ? 10 + (x + y) * 2 + 1 : '';
+    if (fu && FP.IMG.dirs && FP.IMG.dirs.has(fu.slice(5))) preloadDirs(fu.slice(5));
     if (u && el.dataset.pu !== u) {
       el.dataset.pu = u; delete el.dataset.bad;
       el.firstChild.style.backgroundImage = `url("${u}")`;
@@ -550,6 +562,22 @@
     if (el.firstChild.textContent !== ch) el.firstChild.textContent = ch;
     return el;
   }
+
+  // 面向：格子方向換成畫面方向。上面是背影、下面是正面、水平是側面
+  function faceTo(el, dx, dy) {
+    if (!dx && !dy) return;
+    const sx = IL ? dx - dy : dx, sy = IL ? dx + dy : dy;
+    el._face = sy < 0 ? 'b' : sy > 0 ? 'f' : 's';
+  }
+  // 站著不動的人轉頭看某一點（營地 NPC 看玩家）；look 是 null 時轉回正面
+  function lookAt(el, dx, dy) {
+    const sx = IL ? dx - dy : dx, sy = IL ? dx + dy : dy;
+    if (Math.abs(sx) > Math.abs(sy) * 1.6) el._face = 's'; else el._face = sy < 0 ? 'b' : 'f';
+    el._lookX = sx < 0 ? -1 : sx > 0 ? 1 : 0;
+  }
+  // 預先載入三個方向的圖，換方向時不會閃一下
+  const preDir = new Set();
+  function preloadDirs(base) { if (preDir.has(base)) return; preDir.add(base); for (const suf of ['', '_s', '_b']) { const im = new Image(); im.src = FP.img('full/' + base + suf); } }
 
   function targetCells(S) {
     if (S.mode !== 'target') return null;
@@ -683,7 +711,8 @@
     }
     for (const n of E.npcs()) {
       const id = 'npc-' + n.id; alive.add(id);
-      const el = placeSprite(id, n.x, n.y, n.ch, 'npc', false, sprFile('npc', n));
+      const near = Math.max(Math.abs(n.x - p.x), Math.abs(n.y - p.y)) <= 4;   // 玩家走近時 NPC 會轉向玩家
+      const el = placeSprite(id, n.x, n.y, n.ch, 'npc', false, sprFile('npc', n), near ? [p.x, p.y] : [n.x + (IL ? 1 : 0), n.y + 1]);
       if (el.lastChild.textContent !== n.name) el.lastChild.textContent = n.name;
     }
     for (const m of lv.mons) {
@@ -747,6 +776,15 @@
         later(dl, () => {
           const el = sprites.get(f.who); if (!el) return;
           const b = el.firstChild;
+          if (el.dataset.pu && FP.IMG.dirs) {   // 攻擊時轉向目標
+            const m = el.dataset.pu.match(/full\/([^/?]+?)(_s|_b)?\.webp/);
+            if (m && FP.IMG.dirs.has(m[1])) {
+              faceTo(el, f.dx, f.dy);
+              const u2 = FP.img('full/' + m[1] + ({ b: '_b', s: '_s' }[el._face] || ''));
+              if (u2 !== el.dataset.pu) { el.dataset.pu = u2; b.style.backgroundImage = `url("${u2}")`; }
+              const sx = IL ? f.dx - f.dy : f.dx; if (sx) el.style.setProperty('--fx', sx < 0 ? -1 : 1);
+            }
+          }
           const lx = IL ? (f.dx - f.dy) * IK / R2 : f.dx, ly = IL ? (f.dx + f.dy) * IK / (2 * R2) : f.dy;
           b.style.setProperty('--lx', lx * CS * 0.35 + 'px');
           b.style.setProperty('--ly', ly * CS * 0.35 + 'px');
