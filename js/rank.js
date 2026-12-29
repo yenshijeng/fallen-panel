@@ -37,6 +37,10 @@
     const ids3 = Object.keys(D.AREAS).filter(id => D.AREAS[id].type !== 'camp' && D.AREAS[id].ch === 3), base3 = base2 + ids2.length + 1;
     ids3.forEach((id, i) => { if (seen(id) && base3 + i + 1 >= deep) { deep = base3 + i + 1; deepName = D.AREAS[id].name; } });
     if (S.flags.dead_anselia) { deep = base3 + ids3.length + 1; deepName = '第 3 章通關'; }
+    // 第 4 章接著往下數（M11-1）
+    const ids4 = Object.keys(D.AREAS).filter(id => D.AREAS[id].type !== 'camp' && D.AREAS[id].ch === 4), base4 = base3 + ids3.length + 1;
+    ids4.forEach((id, i) => { if (seen(id) && base4 + i + 1 >= deep) { deep = base4 + i + 1; deepName = D.AREAS[id].name; } });
+    if (S.flags.dead_mirror) { deep = base4 + ids4.length + 1; deepName = '第 4 章通關'; }
     const c = D.CLASSES[p.cls];
     return { name: p.pname || c.defName, lv: p.lvl | 0, deep, deepName, job: c.name };
   };

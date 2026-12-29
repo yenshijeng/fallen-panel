@@ -38,7 +38,7 @@ with sync_playwright() as p:
     check('營地 NPC：遠的時候看正面，走近會轉頭看玩家', bool(far) and not far.endswith(('_s.webp', '_b.webp')) and len(set(near)) >= 2 and None not in near, (far, near, fd))
     # 所有有三視圖的名字，三張圖都要在
     miss = pg.evaluate("async()=>{const out=[];for(const n of FP.IMG.dirs)for(const s of ['','_s','_b']){const r=await fetch('img/full/'+n+s+'.webp',{method:'HEAD'});if(!r.ok)out.push(n+s)}return [FP.IMG.dirs.size,out]}")
-    check('三視圖：39 個人物的正面、側面、背面圖都在', miss[0] == 39 and not miss[1], miss)
+    check('三視圖：主角、傭兵、NPC、怪物的正面、側面、背面圖都在', miss[0] >= 73 and not miss[1], miss)
     check('預設是斜角視角，營地以外的區域', pg.evaluate("()=>{const E=FP.E,S=E.state();S.wps.push('wild1');E.useWaypoint('wild1');return true}") and (pg.click('#btnWait') or True) and pg.wait_for_timeout(500) is None and pg.evaluate("()=>document.body.classList.contains('iso')"))
     start = pg.evaluate(OPEN); pg.click('#btnWait'); pg.wait_for_timeout(600)
     # 1) 沒有敵人：點 6 格外，一路走不停頓

@@ -220,7 +220,7 @@
   const ch1CampId = () => S.flags && S.flags.ch1_warden ? 'abbey' : 'ash';
   const chOf = lv => (lv && lv.area && lv.area.ch) || 1;
   E.chapter = () => chOf(S.lv);
-  E.campId = () => S.lv && S.lv.area.type === 'camp' && S.lv.campId ? S.lv.campId : (chOf(S.lv) === 3 ? 'ship' : chOf(S.lv) === 2 ? 'oasis' : ch1CampId());
+  E.campId = () => S.lv && S.lv.area.type === 'camp' && S.lv.campId ? S.lv.campId : (chOf(S.lv) === 4 ? 'lake' : chOf(S.lv) === 3 ? 'ship' : chOf(S.lv) === 2 ? 'oasis' : ch1CampId());
   // 回城、死亡、讀舊檔：回到所在章節的營地
   const homeCamp = () => D.CHAPTERS[chOf(S.lv)].camp;
   const campName = () => D.CAMPS[E.campId()].name;
@@ -1886,7 +1886,7 @@
       const title = D.CLASSES[p.cls].title || '斷誓者';
       D.CH3_END.forEach(t => log(t, 'boss'));
       beat({ k: 'chend', ch: 3, title, route: f.flag });
-      log('（第 4 章將在之後的版本開放。）', 'sys');
+      log(E.ch4Open() ? '🕯 灰鷗號可以沿河往內陸走了：想繼續第 4 章，就在傳送點選「前往鏡湖」。' : '（第 4 章將在之後的版本開放。）', 'sys');
     }
     if (ev.id === 'c6') {
       if (f.flag === 'c6_seal') {
@@ -1923,6 +1923,7 @@
     kira_met: '在王陵谷救出逃出宮的綺菈女王', dead_regent: '擊敗攝政瓦洛斯',
     c6_seal: '第 2 章抉擇三：以女王的血封印第二封印', c6_devour: '第 2 章抉擇三：吞噬第二封印的核心', ch2_warden: '第 2 章抉擇三：取代第二封印的看守者，沉沙商都成為主角的第二座城',
     kira_alive: '綺菈活了下來，但從此被綁在金頂宮', kira_gone: '綺菈自己選擇用命封住了第二封印',
+    ch4_start: '來到鏡湖岸邊的湖岸營地，湖面映著倒懸之城（第 4 章）',
     ch3_start: '搭走私船灰鷗號來到霧雨港外（第 3 章）', seth_saved: '從慈光救護院救出瘟疫醫生賽斯，他上了灰鷗號', vio_met: '在腐林外圍遇見守林人薇歐',
     note_queue: '在雨碼頭看到排隊領聖水、手背長根的人', note_ship: '在沉船裡找到線索：第一批聖水是從森林運出港的', dead_captain: '擊敗沉船墓場的溺死的船長',
     c7_block: '第 3 章抉擇一：擋下慈光會的遊行，把被押的人帶上灰鷗號', c7_join: '第 3 章抉擇一：喝下聖水、混進慈光會的遊行', c7_truth: '第 3 章抉擇一：在遊行前把聖水的真相說出來',
@@ -1943,6 +1944,7 @@
       done: Object.keys(FLAG_TXT).filter(k => S.flags[k]).map(k => FLAG_TXT[k]),
       vassals: (S.vassals || []).map(v => v.name),
       ...(S.flags.ch2_start && chOf(S.lv) === 2 ? { bounty: E.bountyStage().name } : {}),
+      ...(S.flags.ch4_start ? { ch4From: ({ c9_hold: '讓根繼續撐著第三封印', c9_self: '斬斷所有的根、自己當根', c9_devour: '吞噬了第三封印的核心', ch3_warden: '取代了第三封印的看守者' })[lakeRoute()] } : {}),
       ...(S.flags.ch3_start ? { ch3From: ({ c6_seal: '以女王的血封印了第二封印', c6_devour: '吞噬了第二封印的核心', ch2_warden: '取代了第二封印的看守者' })[sailRoute()] } : {}),
       ...(p.buffs.amber ? { amber: '正在黑琥珀的效果裡' } : p.buffs.thirst ? { amber: '黑琥珀退了，正在乾渴' } : {}),
       ...(p.plague ? { plague: `染上灰疫 ${p.plague} 層（發燒、咳嗽，越重越虛弱）` } : {}),
@@ -2103,6 +2105,26 @@
     if (route === 'c6_devour') log('🎭 無面者站在船舷邊，向你欠了欠身。黑市跟著你上了船。', 'sys');
     if (route === 'ch2_warden') log('📜 霧雨港貼出了驅逐令：慈光會說你是瘟疫的化身。森林那頭，有什麼東西在等你。', 'corrupt');
     log('📜 第 3 章「雨港與腐林」開始。灰鷗號的傳送點可以隨時送你回前兩章。', 'sys');
+    save(); return true;
+  };
+  // 前往鏡湖（M11-1）：第 3 章抉擇三之後，灰鷗號的傳送點可以去鏡湖；不強迫，也能隨時回前三章
+  E.ch4Open = () => !!(FP.CONFIG.ch4 || (window.localStorage && (() => { try { return localStorage.getItem('fp-ch4') === '1'; } catch (e) { return false; } })()));
+  E.canGoLake = () => E.ch4Open() && !!S.flags.c9_done && !S.wps.includes('camp4');
+  const lakeRoute = () => S.flags.ch3_warden ? 'ch3_warden' : S.flags.c9_devour ? 'c9_devour' : S.flags.c9_self ? 'c9_self' : 'c9_hold';
+  E.goLake = function () {
+    if (!E.canGoLake()) return false;
+    S.wpOpen = false;
+    const F = S.flags, route = lakeRoute(), A = D.LAKE;
+    F.ch4_start = true;
+    S.wps.push('camp4');
+    S.portal = null;
+    beat({ k: 'lake', see: A.see[route], route });
+    enterLevel('camp4', 'start');
+    A.lines.forEach(t => log(t, 'boss'));
+    // 開局四種：看第 3 章抉擇三（理智、城門營地、跟來的人在 M11-2／M11-5 接上）
+    if (route === 'c9_devour') E.addCorruption(A.devourCorr);
+    log(A.log[route], route === 'c9_hold' || route === 'c9_self' ? 'sys' : 'corrupt');
+    log('📜 第 4 章「倒懸之城」開始。湖岸營地的傳送點可以隨時送你回前三章。', 'sys');
     save(); return true;
   };
   E.useWaypoint = function (id) {

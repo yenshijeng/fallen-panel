@@ -520,6 +520,8 @@
     if (!el) {
       el = document.createElement('div');
       el.innerHTML = '<span class="body"></span><span class="badge"></span>';
+      el.firstChild.style.setProperty('--idel', (-Math.random() * 2.8).toFixed(2) + 's');
+      el.firstChild.style.setProperty('--idur', (2.4 + Math.random() * 0.9).toFixed(2) + 's');
       $('ents').appendChild(el);
       sprites.set(id, el);
       instant = true;
@@ -766,13 +768,34 @@
     return d;
   }
 
+  // 受傷：那一格上的立繪閃紅、晃一下（暴擊晃久一點）
+  function hurtAt(x, y, crit) {
+    for (const el of sprites.values()) {
+      if (el.dataset.x != x || el.dataset.y != y || el.classList.contains('dying')) continue;
+      const b = el.firstChild; if (b.classList.contains('lunge')) continue;
+      b.classList.remove('hurt', 'crit'); void b.offsetWidth; b.classList.add('hurt'); if (crit) b.classList.add('crit');
+      clearTimeout(b._ht); b._ht = setTimeout(() => b.classList.remove('hurt', 'crit'), crit ? 440 : 320);
+    }
+  }
+  // 倒下：從身上飄起火星或灰燼
+  function ashAt(x, y, n, delay, kind) {
+    if (!(x >= 0)) return;
+    const d = addEnt('ash' + (kind ? ' ' + kind : ''), x, y, '', delay + 1500);
+    let h = '';
+    for (let i = 0; i < n; i++) {
+      const ax = (Math.random() * 0.8 - 0.4) * CS, ay = -(0.2 + Math.random() * 0.9) * CS;
+      h += `<i style="--ax:${ax.toFixed(1)}px;--ay:${ay.toFixed(1)}px;--adx:${((Math.random() - .5) * 0.5 * CS).toFixed(1)}px;--ad:${(700 + Math.random() * 600) | 0}ms;--ae:${(delay + Math.random() * 300) | 0}ms"></i>`;
+    }
+    d.innerHTML = h;
+  }
+
   function playFx(S) {
     const list = S.fx.splice(0);
     let end = 0;
     for (const f of list) {
       const dl = f.delay || 0;
       if (f.k === 'lunge') {
-        end = Math.max(end, dl + 160);
+        end = Math.max(end, dl + 200);
         later(dl, () => {
           const el = sprites.get(f.who); if (!el) return;
           const b = el.firstChild;
@@ -788,19 +811,27 @@
           const lx = IL ? (f.dx - f.dy) * IK / R2 : f.dx, ly = IL ? (f.dx + f.dy) * IK / (2 * R2) : f.dy;
           b.style.setProperty('--lx', lx * CS * 0.35 + 'px');
           b.style.setProperty('--ly', ly * CS * 0.35 + 'px');
-          b.classList.remove('lunge'); void b.offsetWidth; b.classList.add('lunge');
+          b.classList.remove('lunge', 'hurt', 'crit'); void b.offsetWidth; b.classList.add('lunge');
+          clearTimeout(b._lt); b._lt = setTimeout(() => b.classList.remove('lunge'), 300);
         });
       } else if (f.k === 'float') {
         end = Math.max(end, dl + 200);
         later(dl, () => {
           const d = addEnt('float ' + f.c + (f.big ? ' big' : ''), f.x, f.y, '<span></span>', 900);
           d.firstChild.textContent = f.t;
+          if (!/^(heal|miss|corrupt)$/.test(f.c)) hurtAt(f.x, f.y, f.c === 'crit' || f.big);
         });
       } else if (f.k === 'die') {
         const el = sprites.get(f.uid); if (!el) continue;
         sprites.delete(f.uid);
         end = Math.max(end, dl + 200);
-        later(dl, () => { el.className += ' dying'; setTimeout(() => el.remove(), 400); });
+        later(dl, () => {
+          const boss = el.classList.contains('boss'), full = el.classList.contains('full');
+          el.firstChild.classList.remove('lunge', 'hurt', 'crit');
+          el.className += ' dying';
+          if (full) ashAt(+el.dataset.x, +el.dataset.y, boss ? 22 : 10, boss ? 0 : 280, el.classList.contains('mon') ? '' : 'dark');
+          setTimeout(() => el.remove(), boss ? 1350 : 750);
+        });
       } else if (f.k === 'proj') {
         const ms = f.ms || Math.max(120, 40 * Math.max(Math.abs(f.x1 - f.x0), Math.abs(f.y1 - f.y0)));
         end = Math.max(end, dl + ms);
@@ -1400,10 +1431,10 @@
     const h = t => { const d = document.createElement('h3'); d.textContent = t; box.appendChild(d); };
     if (townTab === 'wp') {
       h('傳送點');
-      const wps = E.waypoints(), two = wps.some(w => w.ch > 1) || E.canGoSouth() || E.canSail();
-      for (const ch of [1, 2, 3]) {
+      const wps = E.waypoints(), two = wps.some(w => w.ch > 1) || E.canGoSouth() || E.canSail() || E.canGoLake();
+      for (const ch of [1, 2, 3, 4]) {
         const L = wps.filter(w => w.ch === ch);
-        if (two) { if (!L.length && !(ch === 2 && E.canGoSouth()) && !(ch === 3 && E.canSail())) continue; box.insertAdjacentHTML('beforeend', `<div class="wp-ch">第 ${ch} 章　${esc(D.CHAPTERS[ch].name)}</div>`); }
+        if (two) { if (!L.length && !(ch === 2 && E.canGoSouth()) && !(ch === 3 && E.canSail()) && !(ch === 4 && E.canGoLake())) continue; box.insertAdjacentHTML('beforeend', `<div class="wp-ch">第 ${ch} 章　${esc(D.CHAPTERS[ch].name)}</div>`); }
         for (const w of L)
           box.appendChild(row(`<div class="iname normal">✴ ${esc(w.name)}</div>` + (w.sealed ? '<div class="isub cwarn">🎯 重金懸賞：城衛封住了這座傳送點，要從枯運河走進城</div>' : ''),
             w.here ? btn('你在這裡', () => {}, 'ghost', true) : w.sealed ? btn('被封鎖', () => {}, 'ghost', true) : btn('傳送', () => { E.useWaypoint(w.id); closeTown(); })));
@@ -1413,16 +1444,26 @@
         if (ch === 3 && E.canSail())
           box.appendChild(row(`<div class="iname unique">🚢 搭灰鷗號出海</div><div class="isub">北上前往霧雨港，以港外的走私船為營地，開始第 3 章。之後隨時可以從傳送點回來。</div>`,
             btn('出發', () => { closeTown(); act(() => E.sail()); })));
+        if (ch === 4 && E.canGoLake())
+          box.appendChild(row(`<div class="iname unique">🕯 前往鏡湖</div><div class="isub">離開灰鷗號往內陸走，到鏡湖岸邊的湖岸營地，開始第 4 章。之後隨時可以從傳送點回來。</div>`,
+            btn('出發', () => { closeTown(); act(() => E.goLake()); })));
       }
       box.insertAdjacentHTML('beforeend', '<p class="hint">每個區域入口附近都有一座傳送點，第一次走上去就會啟動。</p>');
     } else if (townTab === 'quest') {
       const qlist = (L, side) => { let cur = true; for (const st of L) { const done = st.flag && S.flags[st.flag]; const cls = done ? 'q-done' : side ? 'q-todo' : cur ? 'q-cur' : 'q-todo';
         box.insertAdjacentHTML('beforeend', `<div class="qstep ${cls}">${done ? '✔' : !side && cur ? '▶' : '・'} ${esc(st.text)}</div>`); if (!done) cur = false; } };
+      if (S.flags.ch4_start) {
+        h('第 4 章　倒懸之城');
+        qlist(D.QUEST.ch4);
+        h('支線');
+        qlist(D.QUEST.side4, true);
+      }
       if (S.flags.ch3_start) {
-        h('第 3 章　雨港與腐林');
+        h(S.flags.ch4_start ? '第 3 章　雨港與腐林（已完成）' : '第 3 章　雨港與腐林');
         qlist(D.QUEST.ch3);
         h('支線');
         qlist(D.QUEST.side3, true);
+        if (S.flags.c9_done && !S.flags.ch4_start) box.insertAdjacentHTML('beforeend', `<div class="qstep q-cur">${E.ch4Open() ? '【第 3 章　完】在傳送點選「前往鏡湖」，開始第 4 章。' : '【第 3 章　完】第 4 章將在之後的版本開放。'}</div>`);
       }
       if (S.flags.ch2_start) {
         h(S.flags.ch3_start ? '第 2 章　沉沙商都（已完成）' : '第 2 章　沉沙商都');

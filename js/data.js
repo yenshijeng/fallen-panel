@@ -115,9 +115,44 @@
                monsters: ['rootBeliever', 'faceTree', 'hospKnight'], up: 'grove1', down: 'grove3', wp: true },
     grove3:  { id: 'grove3',  name: '腐林聖所 第3層', see: '聖所最深處，第三封印的裂縫被樹根層層纏住，慈光院長安瑟拉跪在裂縫邊禱告',
                type: 'dungeon', ch: 3, style: 'grove', w: 40, h: 30, mlvl: 21, dens: 1.2,
-               monsters: ['rootBeliever', 'choirNun', 'faceTree'], up: 'grove2', boss: 'anselia' }
+               monsters: ['rootBeliever', 'choirNun', 'faceTree'], up: 'grove2', boss: 'anselia' },
+
+    // ---------- 第 4 章：倒懸之城（M11）----------
+    // M11-1 骨架：地形與怪物先借前幾章的，M11-3 換成新的；首領 M11-4 才放
+    camp4:   { id: 'camp4',   name: '湖岸營地',     type: 'camp',    ch: 4, fixCamp: 'lake', w: 24, h: 18, mlvl: 0,
+               monsters: [], down: 'lake', wp: true },
+    lake:    { id: 'lake',    name: '鏡湖', see: '黑得像鏡子的湖面，腳下映著一座倒過來的城：尖塔朝下、街道貼著天空；湖面上漂著三百年來各地的遺物',
+               type: 'field',   ch: 4, style: 'dock',  w: 44, h: 32, mlvl: 22, safe: 10,
+               monsters: ['drowned', 'eel', 'nunGhost'], up: 'camp4', side: 'chapel1', next: 'outer', wp: true, gen: { wall: 0.4 } },
+    chapel1: { id: 'chapel1', name: '沉沒的聖堂 第1層', see: '沉在湖底的聖堂，長椅浮在半空，祭壇上刻著七個名字，第四個被人用刀刮掉了',
+               type: 'dungeon', ch: 4, style: 'abbey', w: 36, h: 28, mlvl: 23,
+               monsters: ['hospKnight', 'nunGhost', 'monk'], up: 'lake', down: 'chapel2', wp: true },
+    chapel2: { id: 'chapel2', name: '沉沒的聖堂 第2層', type: 'dungeon', ch: 4, style: 'abbey', w: 36, h: 28, mlvl: 24,
+               monsters: ['hospKnight', 'nunGhost', 'bellPriest'], up: 'chapel1' },
+    outer:   { id: 'outer',   name: '倒懸之城・外城', see: '倒掛的街道，墮落者的市集、酒館與法庭；燈籠從地面往天空垂，所有人都在看你身上的黑氣有多濃',
+               type: 'field',   ch: 4, style: 'city',  w: 46, h: 34, mlvl: 24, dens: 1.3, safe: 10,
+               monsters: ['halfFallen', 'addict', 'servant', 'guard'], up: 'lake', side: 'tower1', next: 'palace', wp: true, gen: { wall: 0.36 } },
+    tower1:  { id: 'tower1',  name: '斷誓者之塔 第1層', see: '城裡關「不肯墮落的人」的塔，每一間牢房門上都刻著一個誓言',
+               type: 'dungeon', ch: 4, style: 'palace', w: 40, h: 30, mlvl: 25, dens: 1.5,
+               monsters: ['guard', 'servant', 'bountyHunter'], up: 'outer', down: 'tower2', wp: true },
+    tower2:  { id: 'tower2',  name: '斷誓者之塔 第2層', type: 'dungeon', ch: 4, style: 'palace', w: 40, h: 30, mlvl: 25, dens: 1.5,
+               monsters: ['guard', 'bountyHunter', 'halfFallen'], up: 'tower1', elite: 0.25 },
+    palace:  { id: 'palace',  name: '倒懸王宮', see: '尖塔朝下的王宮，水晶吊燈從地板往上長，王座的影子掛在天花板上',
+               type: 'field',   ch: 4, style: 'palace', w: 46, h: 34, mlvl: 26, dens: 1.3, safe: 10,
+               monsters: ['halfFallen', 'monk', 'imp', 'guard'], up: 'outer', side: 'memory', down: 'heart1', wp: true, gen: { wall: 0.38 } },
+    memory:  { id: 'memory',  name: '回憶迴廊', see: '一條沒有盡頭的走廊，牆上的畫每一幅都是主角的過去',
+               type: 'dungeon', ch: 4, style: 'crypt', w: 36, h: 28, mlvl: 26,
+               monsters: ['nunGhost', 'halfFallen'], up: 'palace' },
+    heart1:  { id: 'heart1',  name: '深淵之心 第1層', see: '城的最深處，石頭變成了黑色的肉，越往下越像主角記憶裡的地方',
+               type: 'dungeon', ch: 4, style: 'grove', w: 40, h: 30, mlvl: 27, dens: 1.7,
+               monsters: ['halfFallen', 'tentacle', 'imp'], up: 'palace', down: 'heart2', wp: true },
+    heart2:  { id: 'heart2',  name: '深淵之心 第2層', type: 'dungeon', ch: 4, style: 'grove', w: 40, h: 30, mlvl: 27, dens: 1.7,
+               monsters: ['halfFallen', 'tentacle', 'bloater'], up: 'heart1', down: 'heart3', wp: true },
+    heart3:  { id: 'heart3',  name: '深淵之心 第3層', see: '深淵的最底下，一面黑色的水鏡；鏡子裡站著的，是主角自己',
+               type: 'dungeon', ch: 4, style: 'grove', w: 40, h: 30, mlvl: 28, dens: 1.2,
+               monsters: ['halfFallen', 'tentacle'], up: 'heart2' }
   };
-  D.CHAPTERS = { 1: { name: '霜燭修道院', camp: 'camp' }, 2: { name: '沉沙商都', camp: 'camp2' }, 3: { name: '雨港與腐林', camp: 'camp3' } };
+  D.CHAPTERS = { 1: { name: '霜燭修道院', camp: 'camp' }, 2: { name: '沉沙商都', camp: 'camp2' }, 3: { name: '雨港與腐林', camp: 'camp3' }, 4: { name: '倒懸之城', camp: 'camp4' } };
   // 第 2 章開局的懸賞：看第 1 章抉擇三
   D.BOUNTY0 = { ch1_warden: 40, c3_devour: 10, c3_seal: 0 };
   D.SOUTH = {
@@ -126,6 +161,20 @@
     see: '灰燼慢慢變成沙的九天路程、駝鈴、七泉驛的泉水與帳篷，以及遠方城門緊閉的沉沙商都'
   };
   // 出海（M9-1）：第 2 章抉擇三之後，從傳送點搭灰鷗號去霧雨港
+  // 前往鏡湖（M11-1）：看第 3 章抉擇三
+  D.LAKE = {
+    lines: ['灰鷗號沿著河往內陸開了三天，河道窄到船過不去，剩下的路你用走的。',
+            '第五天傍晚，你看見了鏡湖。湖面黑得像一面鏡子，鏡子裡掛著一座倒過來的城。湖岸的舊燈塔下，白燭騎士團的最後一面旗還插著。'],
+    see: { c9_hold: '港口靠聖水安穩了，鏡湖的倒影卻越來越清楚；騎士團殘部在湖岸集結，派人到灰鷗號請主角，一路往內陸走到湖岸的舊燈塔',
+           c9_self: '主角身上帶著森林的根，一路往內陸走；越靠近鏡湖，根就越癢，湖水對主角起了反應',
+           c9_devour: '三個聲音第一次一起說話：「回家吧。」主角自己走到了湖邊，沒有人來請',
+           ch3_warden: '主角已經是第三個墮落的聖者；湖面倒影裡的城門為主角打開了，城裡的人在城門口跪迎' },
+    log: { c9_hold: '🛡️ 騎士團殘部在湖岸的舊燈塔下紮了營，他們在等你。',
+           c9_self: '🌿 你身上的根在發癢。湖水好像認得它們。',
+           c9_devour: '🌑 三個聲音一起說：「回家吧。」你的腐化 +3。',
+           ch3_warden: '⛧ 湖面倒影裡的城門打開了。城裡的人在門口跪著等你。' },
+    devourCorr: 3
+  };
   D.SAIL = {
     lines: ['灰鷗號在夜裡離開了沙海邊的小港。船長蘿珊說，往北七天，雨就不會停了。',
             '第八天清晨，霧雨港出現在灰色的海面上。港口的鐵鍊拉起來了——只有掛著慈光會白帆的船能進出。灰鷗號在港外下錨。'],
@@ -366,6 +415,7 @@
         log: '你在裂縫邊坐下，讓根爬上你的腳。整座森林同時安靜下來，像在等你說話。' }
     ] };
   D.CH3_END = ['深淵第三次叫出了你的身分。', '「倒懸之城已經翻過來了。」', '【第 3 章　完】'];
+  D.CH4_END = ['深淵第四次叫出了你的身分——這次用的是你自己的聲音。', '「只剩最後一個誓言了——你的。」', '【第 4 章　完】'];
   D.C9_SELF = { hpPct: 10 };   // 斬斷根、由自己當根：最大生命永久 −10%
   D.C8_GIVE = { thin: 0.2 };   // 分聖水：腐林各區怪物少兩成
   D.C8_BURN = { plague: 0.5 }; // 燒村：之後染疫機率 ×0.5
@@ -862,6 +912,48 @@
     ]
   };
 
+  // 第 4 章營地：湖岸營地（M11-1 暫代版；會合的 NPC、私人地點、手繪圖在 M11-2）
+  D.CAMPS.lake = {
+    name: '湖岸營地',
+    intro: '白燭騎士團最後的前哨，搭在鏡湖岸邊的舊燈塔下。營火燒得很旺，因為沒有人敢看湖面太久。',
+    look: { T: '⛺', F: '🔥' },
+    map: [
+      '########################',
+      '#####......####......###',
+      '####..TT..........TT..##',
+      '###...TT....##....TT...#',
+      '##..........##.........#',
+      '##..B..............W...#',
+      '##.........FF..........#',
+      '##.........FF.....O....#',
+      '##.....................#',
+      '###..TT...........TT..##',
+      '####.TT...........TT.###',
+      '######.............#####',
+      '#########......#########',
+      '##########....##########',
+      '##########.>..##########',
+      '########################',
+      '########################',
+      '########################'
+    ],
+    start: [12, 8], box: 'stash', tentPlaces: ['mytent', 'theirtent'], tentName: '帳篷', tentIcon: '⛺',
+    npcs: [
+      { id: 'hed', name: '赫德老爹', ch: '🔨', x: 6, y: 5, svc: ['shop', 'stash'],
+        title: '赫德老爹　跟著補給車回來的鐵匠',
+        lines: ['我跟著騎士團的補給車一路晃過來的。鐵砧還在，生意照做。', '湖那邊的東西，別盯著看太久。我年輕時見過盯著它看的人。'] },
+      { id: 'marin', name: '麥琳・朵恩', ch: '📖', x: 15, y: 4, svc: ['identify'],
+        title: '麥琳・朵恩　流亡學者',
+        lines: ['一座倒著長的城。……三座封印鬆了，它就浮上來了。這不是巧合。', '拿來，我看看。湖底撈上來的東西，年代都不對。'] },
+      { id: 'kald', name: '卡爾德・灰鬃', ch: '🪓', x: 17, y: 8, svc: ['merc'],
+        title: '卡爾德・灰鬃　傭兵隊長',
+        lines: ['前三站的弟兄我都找來了。要人，開口。', '派進城的斥候沒有一個回來。……你要是進去，記得回來。'] },
+      { id: 'aura', name: '奧菈婆婆', ch: '🔮', x: 8, y: 8, svc: ['respec'],
+        title: '奧菈婆婆　盲眼占卜師',
+        lines: ['我早就看見這座城了，孩子。從你第一次背棄誓言那天起，它就在等你。', '命運還能重塑一次。只是越往下走，能改的越少。'] }
+    ]
+  };
+
   // 私下相處（M7-4）：可以邀請到私人地點的人，與每座營地的私人地點
   D.PRIVATE = {
     who: { leia: 1, iris: 1, marin: 1, kald: 1, faceless: 1, xilo: 1, mola: 1, esther: 1, nova: 1, lala: 1, kira: 1, rosa: 1, seth: 1, vio: 1, mei: 1 },
@@ -875,6 +967,10 @@
         { id: 'myroom', name: '你在驛站的帳篷', see: '商隊撥給主角的帳篷，地上鋪著厚地毯，夜裡的沙漠很冷，駝鈴聲從外面傳進來' },
         { id: 'theirroom', name: '對方的帳篷', see: '對方自己的帳篷，擺著對方的私人物品，帳簾放下後外面看不見' },
         { id: 'bath', name: '綠洲的浴池', see: '泉眼旁被棕櫚樹圍住的浴池，夜裡沒有人，水是溫的，月光照在水面上' }
+      ],
+      lake: [
+        { id: 'mytent', name: '你的帳篷', see: '湖岸營地裡主角的帳篷，營火的光透過帆布，湖面的方向一片漆黑，沒有人敢看太久' },
+        { id: 'theirtent', name: '對方的帳篷', see: '對方自己的帳篷，擺著對方的私人物品，帳簾放下後外面看不見' }
       ],
       ship: [
         { id: 'mycabin', name: '你的船艙', see: '灰鷗號上撥給主角的小船艙，吊床、油燈、一扇圓窗，雨打在窗上，船身跟著浪輕輕搖' },
@@ -1007,6 +1103,21 @@
     { flag: 'visit_grove1', text: '找到森林底下的聖所。' },
     { flag: 'dead_anselia', text: '在聖所最深處擊敗慈光院長安瑟拉。' },
     { flag: 'c9_done', text: '決定第三封印的下場。' }
+  ];
+  // 第 4 章主線（M11-1 骨架；旗標在 M11-7 接上劇情事件）
+  D.QUEST.ch4 = [
+    { flag: 'visit_lake', text: '走上鏡湖，看看那座倒過來的城。' },
+    { flag: 'visit_outer', text: '從湖面走進倒懸之城的外城。' },
+    { flag: 'c10_done', text: '墮落者的斷誓宴：決定你要拿什麼當入城費。' },
+    { flag: 'loen_saved', text: '找回失蹤的斥候隊長的線索（斷誓者之塔 2 層最深處）。' },
+    { flag: 'visit_palace', text: '進入倒懸王宮，見到這座城的城主。' },
+    { flag: 'visit_heart1', text: '往下走進深淵之心。' },
+    { flag: 'dead_mirror', text: '在深淵最底下擊敗「倒影」。' },
+    { flag: 'c12_done', text: '決定倒影的下場。' }
+  ];
+  D.QUEST.side4 = [
+    { flag: 'visit_chapel1', text: '（支線）鏡湖底下的沉沒的聖堂：立下大誓約的地方。' },
+    { flag: 'c11_done', text: '（支線）倒懸王宮旁的回憶迴廊。' }
   ];
   D.QUEST.side3 = [
     { flag: 'note_ship', text: '（支線）雨碼頭外的沉船墓場：第一批運聖水的船。' },
