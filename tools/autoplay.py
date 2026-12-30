@@ -16,11 +16,11 @@ const DIR8=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 const cls=S.p.cls, out=[];
 function gear(L){ // 每個部位一件同等級的藍裝；武器挑職業用的
   S=E.state(); const p=S.p; p.bag=[]; for(const k in p.equip) delete p.equip[k];
-  const t2=L>=8, t3=L>=21, t4=L>=28;
-  const W=t4?{knight:'oathblade',hunter:'shadowbow'}[cls]:t3?{knight:L>=23?'anchorhammer':'tideblade',hunter:'whalebow'}[cls]:{knight:t2?(L>=11?'greatsword':'scimitar'):(L>=3?'longsword':'shortsword'),hunter:t2?'recurve':(L>=5?'longbow':'huntbow')}[cls];
-  const A=t4?{knight:'fullplate',hunter:'breastplate'}[cls]:t3?{knight:'reefplate',hunter:'tidemail'}[cls]:{knight:t2?(L>=12?'plate':'scale'):'chain',hunter:t2?'scale':'leather'}[cls];
-  const list=t4?[W,A,'greathelm','gauntlets','greaves','platebelt','ring','ring','amulet']:t3?[W,A,'tidehelm','sharkgrip','reefboots','netbelt','ring','ring','amulet']:[W,A,t2?'wrapcap':'cap',t2?'bracers':'lgloves',t2?'sandboots':'lboots',t2?'carvbelt':'sash','ring','ring','amulet'];
-  if(cls==='knight') list.push(t4?'towershield':t3?'coralshield':t2?'scaleshield':'buckler');
+  const t2=L>=8, t3=L>=21, t4=L>=28, t5=L>=34;
+  const W=t5?{knight:'oathgreat',hunter:L>=37?'snowbow':'shadowbow'}[cls]:t4?{knight:'oathblade',hunter:'shadowbow'}[cls]:t3?{knight:L>=23?'anchorhammer':'tideblade',hunter:'whalebow'}[cls]:{knight:t2?(L>=11?'greatsword':'scimitar'):(L>=3?'longsword':'shortsword'),hunter:t2?'recurve':(L>=5?'longbow':'huntbow')}[cls];
+  const A=t5?{knight:'silverplate',hunter:'paladinplate'}[cls]:t4?{knight:'fullplate',hunter:'breastplate'}[cls]:t3?{knight:'reefplate',hunter:'tidemail'}[cls]:{knight:t2?(L>=12?'plate':'scale'):'chain',hunter:t2?'scale':'leather'}[cls];
+  const list=t5?[W,A,'whitehelm','holygaunt','snowboots','oathbelt','ring','ring','amulet']:t4?[W,A,'greathelm','gauntlets','greaves','platebelt','ring','ring','amulet']:t3?[W,A,'tidehelm','sharkgrip','reefboots','netbelt','ring','ring','amulet']:[W,A,t2?'wrapcap':'cap',t2?'bracers':'lgloves',t2?'sandboots':'lboots',t2?'carvbelt':'sash','ring','ring','amulet'];
+  if(cls==='knight') list.push(t5?'holyshield':t4?'towershield':t3?'coralshield':t2?'scaleshield':'buckler');
   for(const b of list){ const it=E._makeItem(b,L,cfg.rar); delete it.unid; p.bag.push(it); E.equip(p.bag.length-1); }
   p.belt=[null,null,null,null];
 }
@@ -39,6 +39,7 @@ function explore(lv,p){ // 走向最近、還沒看過的格子
 function runArea(id, L, maxT){
   S=E.state(); if(!S.wps.includes(id)) S.wps.push(id); E.useWaypoint(id); S=E.state(); S.p.plague=0; S.p.root=0; if(E._setLevel) E._setLevel(S.p.lvl);
   if(S.p.san!=null) S.p.san=100;
+  if(cfg.corr!=null&&D.AREAS[id].ch===5){ S.p.corr.v=cfg.corr; S.p.corr.peak=Math.max(S.p.corr.peak||0,E.CG.stage(S.p.corr)); E._cityFaction(); }   // 第 5 章：分腐化低、高兩種跑
   const r={id,L,deaths:0,pots:0,turns:0,kills:0,start:S.lv.mons.filter(m=>m.faction==='enemy').length,hpLow:1,sanLow:100,panic:0};let wasPanic=false;
   const p0=S.p; let potsLeft=cfg.pots;
   for(let t=0;t<maxT;t++){
@@ -46,12 +47,14 @@ function runArea(id, L, maxT){
     if(S.dead){ r.deaths++; E.respawn(); S=E.state(); E.useWaypoint(id); potsLeft=cfg.pots; if(r.deaths>=cfg.maxDeath) break; continue; }
     r.hpLow=Math.min(r.hpLow,p.hp/S.st.maxhp); if(p.san!=null){ r.sanLow=Math.min(r.sanLow,p.san); if(p.status.panic&&!wasPanic) r.panic++; wasPanic=!!p.status.panic; }
     if(p.hp<S.st.maxhp*0.4&&potsLeft>0){ p.hp=Math.min(S.st.maxhp,p.hp+Math.round(30*(1+p.lvl*0.25))); potsLeft--; r.pots++; step(); r.turns++; continue; }
+    { const vs=E.vowState&&E.vowState(); if(vs&&vs.door&&Math.max(Math.abs(vs.door.x-p.x),Math.abs(vs.door.y-p.y))>2){ const s=stepTo(lv,p,vs.door.x,vs.door.y); if(s){ E.move(s[0],s[1]); if(E.state().turnPending) step(); r.turns++; continue; } } }   // 騎士的誓言：待在門邊（獵人本來就不後退）
     const [m,d]=nearest(lv,p);
     if(m){ if(cls==='hunter'&&d>1&&E.canShoot&&E.canShoot(m)){ E.shoot(m); }
            else if(d===1){ E.move(Math.sign(m.x-p.x),Math.sign(m.y-p.y)); }
            else { const s=stepTo(lv,p,m.x,m.y); if(s) E.move(s[0],s[1]); else E.wait(); } }
     else { const alive=lv.mons.filter(x=>x.hp>0&&x.faction==='enemy'&&!x.phantom).length; const boss=lv.mons.find(x=>x.boss&&x.hp>0);
            if(boss&&boss.under){ E.wait(); if(E.state().turnPending) step(); r.turns++; continue; }   // 船長潛水：等退潮
+           if(boss&&E.vowState&&E.vowState()&&E.vowState().door){ const dr=E.vowState().door; if(Math.max(Math.abs(dr.x-p.x),Math.abs(dr.y-p.y))>2){ const s=stepTo(lv,p,dr.x,dr.y); if(s){ E.move(s[0],s[1]); if(E.state().turnPending) step(); r.turns++; continue; } } }   // 騎士的誓言：回到門邊
            if(boss){ const s=stepTo(lv,p,boss.x,boss.y); if(s){ E.move(s[0],s[1]); if(E.state().turnPending) step(); r.turns++; continue; } if(boss.flip||boss.phase>=3){ E.wait(); if(E.state().turnPending) step(); r.turns++; continue; } }   // 倒影翻轉：路被切斷就等下一次翻回來
            if(alive<=r.start*0.15) break;
            const s=explore(lv,p); if(s) E.move(s[0],s[1]); else { const tg=lv.mons.find(x=>x.hp>0&&x.faction==='enemy'); if(!tg) break; const s2=stepTo(lv,p,tg.x,tg.y); if(s2) E.move(s2[0],s2[1]); else break; } }
@@ -72,6 +75,8 @@ CH3 = [['dock', 21], ['wreck1', 21], ['wreck2', 22], ['harbor', 22], ['hosp1', 2
 ONLY = os.environ.get('ONLY', '').split(',') if os.environ.get('ONLY') else None   # 只跑某些區域：ONLY=wreck2,grove3
 chs = sys.argv[3] if len(sys.argv) > 3 else '12'
 CH4 = [['lake', 28], ['chapel1', 29], ['chapel2', 30], ['outer', 30], ['tower1', 31], ['tower2', 31], ['palace', 32], ['memory', 32], ['heart1', 33], ['heart2', 33], ['heart3', 34]]
+CH5 = [['pilgrim', 34], ['sword1', 35], ['sword2', 36], ['holycity', 36], ['stair1', 37], ['stair2', 37], ['bell', 38], ['hall', 38], ['summit1', 39], ['summit2', 39], ['summit3', 40]]
+CORR = int(os.environ.get('CORR', '0'))   # 第 5 章的腐化值：0＝純淨、80＝墮落
 CH2 = [['sands', 13], ['well1', 14], ['well2', 15], ['canal', 15], ['city', 16], ['mine1', 16], ['mine2', 17], ['tombs', 17], ['sanct1', 18], ['sanct2', 19], ['sanct3', 20]]
 res = {}
 with sync_playwright() as p:
@@ -83,11 +88,12 @@ with sync_playwright() as p:
             if pg.locator('#noticeModal:not(.hidden)').count(): pg.click('#btnNoticeClose')
             pg.locator('.classcard').nth(cls_i).click(); pg.click('#btnStartGame'); pg.wait_for_timeout(300)
             pg.evaluate("()=>{const E=FP.E,S=E.state();localStorage.setItem('fp-ch2','1');localStorage.setItem('fp-ch3','1');localStorage.setItem('fp-ch4','1');for(const id of Object.keys(FP.DATA.AREAS))if(!S.wps.includes(id))S.wps.push(id);S.flags.c3_done=1;S.flags.c3_seal=1;E.goSouth();}")
-            for ch, areas in [(1, CH1), (2, CH2), (3, CH3), (4, CH4)]:
+            for ch, areas in [(1, CH1), (2, CH2), (3, CH3), (4, CH4), (5, CH5)]:
                 if str(ch) not in chs: continue
                 if ch == 4: pg.evaluate("()=>{const E=FP.E,S=E.state();Object.assign(S.flags,{dead_regent:1,c6_done:1,c6_seal:1,kira_alive:1});if(!S.flags.ch3_start){E.useWaypoint('camp2');E.sail();}Object.assign(S.flags,{dead_anselia:1,c9_done:1,c9_hold:1});E.useWaypoint('camp3');S.wps=S.wps.filter(w=>w!=='camp4');E.goLake();for(const id of Object.keys(FP.DATA.AREAS))if(!S.wps.includes(id))S.wps.push(id);}")
+                if ch == 5: pg.evaluate("()=>{const E=FP.E,S=E.state();FP.CONFIG.ch5=true;Object.assign(S.flags,{dead_regent:1,c6_done:1,c6_seal:1,kira_alive:1,dead_anselia:1,c9_done:1,c9_hold:1,ch4_start:1,dead_mirror:1,c12_done:1});S.flags[%s]=1;if(!S.flags.ch3_start){E.useWaypoint('camp2');E.sail();}E.useWaypoint('camp3');S.wps=S.wps.filter(w=>w!=='camp4'&&w!=='camp5');E.goLake();S.wps=S.wps.filter(w=>w!=='camp5');E.goSummit();for(const id of Object.keys(FP.DATA.AREAS))if(!S.wps.includes(id))S.wps.push(id);}" % ("'c12_accept'" if CORR >= 60 else "'c12_break'"))
                 if ch == 3: pg.evaluate("()=>{const E=FP.E,S=E.state();Object.assign(S.flags,{dead_regent:1,c6_done:1,c6_seal:1,kira_alive:1});E.useWaypoint('camp2');E.sail();}")
-                r = pg.evaluate(BOT, {'areas': [[a, l] for a, l in areas if a in pg.evaluate("()=>Object.keys(FP.DATA.AREAS)") and (not ONLY or a in ONLY)], 'rar': 'magic', 'pots': 6, 'maxT': 2500, 'maxDeath': 4})
+                r = pg.evaluate(BOT, {'areas': [[a, l] for a, l in areas if a in pg.evaluate("()=>Object.keys(FP.DATA.AREAS)") and (not ONLY or a in ONLY)], 'rar': 'magic', 'pots': 6, 'maxT': 2500, 'maxDeath': 4, 'corr': CORR if ch == 5 else None})
                 for x in r: res.setdefault((cls, x['id']), []).append(x)
             pg.context.close()
     b.close()

@@ -107,7 +107,8 @@
     let ids = Object.keys(D.BASES).filter(k => D.BASES[k].lvl <= ilvl && (rarity !== 'normal' || !D.BASES[k].magicOnly));
     // 第 2 章：大部分掉第二階底材（戒指、護符沒有分階，照舊）
     // 第 3 章：物品等級 15 起大部分掉第三階
-    if (ilvl >= D.TIER4.minIlvl && R()() < D.TIER4.chance) { const t4 = ids.filter(k => D.BASES[k].tier === 4); if (t4.length) ids = t4; }
+    if (ilvl >= D.TIER5.minIlvl && R()() < D.TIER5.chance) { const t5 = ids.filter(k => D.BASES[k].tier === 5); if (t5.length) ids = t5; }
+    else if (ilvl >= D.TIER4.minIlvl && R()() < D.TIER4.chance) { const t4 = ids.filter(k => D.BASES[k].tier === 4); if (t4.length) ids = t4; }
     else if (ilvl >= D.TIER3.minIlvl && R()() < D.TIER3.chance) { const t3 = ids.filter(k => D.BASES[k].tier === 3); if (t3.length) ids = t3; }
     else if (ilvl >= D.TIER2.minIlvl && R()() < D.TIER2.chance) { const t2 = ids.filter(k => D.BASES[k].tier === 2); if (t2.length) ids = t2; }
     return makeItem(R().pick(ids), ilvl, rarity);
@@ -150,7 +151,7 @@
     const st = { edPct: 0, defPct: 0, fire: 0, cold: 0, light: 0, poison: 0, ar: 0, hp: 0, mp: 0, ls: 0, def: 0, dmin: 1, dmax: 3,
       physPct: 0, arAttr: 0, defAttr: 0, hpAttr: 0, mpAttr: 0, spellPct: 0,
       fallenPct: 0, undeadPct: 0, thorns: 0, dmgRed: 0, crit: 0, dodge: 0, resF: 0, resC: 0, resL: 0, resP: 0, resAll: 0,
-      mfPct: 0, goldPct: 0, hpRegen: 0, mpRegen: 0, lifeKill: 0, manaKill: 0, sight: 0, potPct: 0, plagueRes: 0, ebb: 0, calmPct: 0, steadyPct: 0,
+      mfPct: 0, goldPct: 0, hpRegen: 0, mpRegen: 0, lifeKill: 0, manaKill: 0, sight: 0, potPct: 0, plagueRes: 0, ebb: 0, calmPct: 0, steadyPct: 0, holyPct: 0, wardPct: 0,
       tree_sword: 0, tree_oath: 0, tree_fire: 0, tree_frost: 0, tree_bow: 0, tree_feather: 0 };
     for (const a of D.ATTRS) st[a.key] = c.base[a.key] + (p.alloc[a.key] || 0) + (S.flags.c12_accept ? D.C12.attrAll : 0);   // 接納倒影：所有屬性 +3
     for (const slot of D.SLOTS) {
@@ -172,6 +173,7 @@
     st.maxhp = Math.round(30 + st.hpAttr + lv * 4 + st.hp + (p.bonusHp || 0));
     // 疫病每層、賽斯剛剪過根：最大生命打折
     if (S.flags.c9_self) st.maxhp = Math.max(1, Math.round(st.maxhp * (1 - D.C9_SELF.hpPct / 100)));   // 由自己當根
+    if (S.flags.c13_confess) st.maxhp = Math.max(1, Math.round(st.maxhp * (1 - D.C13.confessHp / 100)));   // 大審判認罪
     if (p.plague || p.buffs.trim) st.maxhp = Math.max(1, Math.round(st.maxhp * (1 - (p.plague || 0) * D.PLAGUE.hpPct / 100) * (p.buffs.trim ? 1 - D.PLAGUE.trimHpPct / 100 : 1)));
     st.maxmp = Math.round(8 + Math.floor(st.mpAttr) + lv + st.mp);
     const hk = slx('hawkeye') ? D.SKILLS.hawkeye.v(slx('hawkeye')) : null;
@@ -192,8 +194,10 @@
     const avDmg = (av ? av.dmg : 0) + (p.buffs.amber ? Math.round((CG.stage(p.corr) >= D.AMBER.deepStage ? D.AMBER.deepDmg : D.AMBER.dmg) * (1 + (st.amberPct || 0) / 100)) : p.buffs.thirst ? -D.AMBER.thirstDmg : 0);
     const ebbDmg = st.ebb && S.lv && S.lv.tide && S.lv.tide.high ? st.ebb : 0;   // 「退潮」詞綴：漲潮時傷害 +%
     const steadyDmg = st.steadyPct && p.san != null && S.flags.ch4_start && p.san < D.SANITY.warn ? st.steadyPct : 0;   // 「定心」：理智 50 以下時傷害 +%
-    st.mult = 1 + (st.physPct + st.edPct + st.auraPct + cf.dmg + shrineDmg + avDmg + ebbDmg + steadyDmg) / 100;
-    st.spell = (1 + st.spellPct / 100) * (1 + (cf.dmg + shrineDmg + avDmg + steadyDmg) / 100);
+    const holyDmg = st.holyPct && onHoly() ? st.holyPct : 0;   // 「聖輝」：站在聖光格上時傷害 +%
+    p.onHoly = onHoly();
+    st.mult = 1 + (st.physPct + st.edPct + st.auraPct + cf.dmg + shrineDmg + avDmg + ebbDmg + steadyDmg + holyDmg) / 100;
+    st.spell = (1 + st.spellPct / 100) * (1 + (cf.dmg + shrineDmg + avDmg + steadyDmg + holyDmg) / 100);
     st.firePct = slx('pyre') ? D.SKILLS.pyre.v(slx('pyre')).pct : 0;
     for (const k of ['resF', 'resC', 'resL', 'resP']) st[k] = Math.min(75, st[k] + st.resAll);
     p.hp = Math.min(p.hp, st.maxhp); p.mp = Math.min(p.mp, st.maxmp);
@@ -208,7 +212,7 @@
   // ---------- 關卡 ----------
   function buildLevel(id) {
     let area = D.AREAS[id];
-    if (area.type === 'camp') { const cid = area.fixCamp || (area.ch === 4 ? ch4CampId() : ch1CampId()); area = Object.assign({}, area, { camp: cid, name: D.CAMPS[cid].name }); }
+    if (area.type === 'camp') { const cid = area.fixCamp || (area.ch === 5 ? ch5CampId() : area.ch === 4 ? ch4CampId() : ch1CampId()); area = Object.assign({}, area, { camp: cid, name: D.CAMPS[cid].name }); }
     const seed = FP.hashSeed(S.seed, id);
     const lv = FP.genLevel(area, seed);
     lv.id = id;
@@ -221,9 +225,13 @@
   // 營地（M8-1）：第 1 章是灰燼哨站或霜燭修道院（取代院長後），第 2 章是七泉驛
   const ch1CampId = () => S.flags && S.flags.ch1_warden ? 'abbey' : 'ash';
   const ch4CampId = () => S.flags && S.flags.ch3_warden ? 'gate' : 'lake';   // 第 4 章：取代第三封印的看守者，營地改成倒懸之城的城門（M11-2）
+  // 第 5 章：第 1～4 章任何一次取代路線，營地改成山腳的黑帳營地（M12-1）
+  const anyWarden = () => !!(S.flags && (S.flags.ch1_warden || S.flags.ch2_warden || S.flags.ch3_warden || S.flags.ch4_warden));
+  const ch5CampId = () => anyWarden() ? 'blackcamp' : 'summit';
+  E.anyWarden = anyWarden;
   const chOf = lv => (lv && lv.area && lv.area.ch) || 1;
   E.chapter = () => chOf(S.lv);
-  E.campId = () => S.lv && S.lv.area.type === 'camp' && S.lv.campId ? S.lv.campId : (chOf(S.lv) === 4 ? ch4CampId() : chOf(S.lv) === 3 ? 'ship' : chOf(S.lv) === 2 ? 'oasis' : ch1CampId());
+  E.campId = () => S.lv && S.lv.area.type === 'camp' && S.lv.campId ? S.lv.campId : (chOf(S.lv) === 5 ? ch5CampId() : chOf(S.lv) === 4 ? ch4CampId() : chOf(S.lv) === 3 ? 'ship' : chOf(S.lv) === 2 ? 'oasis' : ch1CampId());
   // 回城、死亡、讀舊檔：回到所在章節的營地
   const homeCamp = () => D.CHAPTERS[chOf(S.lv)].camp;
   const campName = () => D.CAMPS[E.campId()].name;
@@ -242,11 +250,12 @@
     return { uid: uid++, type, name: md.name, ch: md.ch, x, y, hp, maxhp: hp, mlvl,
       dmin: Math.round(md.dmg[0] * kd), dmax: Math.round(md.dmg[1] * kd),
       xp: md.xp * mlvl, fast: !!md.fast, slow: !!md.slow, ranged: !!md.ranged, boss: !!md.boss, fallen: !!md.fallen,
-      still: !!md.still, poison: !!md.poison, healer: !!md.healer, chill: !!md.chill, burst: !!md.burst, innate: md.innate ? md.innate.slice() : null,
+      still: !!md.still, poison: !!md.poison, healer: !!md.healer, chill: !!md.chill, chillP: md.chillP || 0, burst: !!md.burst, innate: md.innate ? md.innate.slice() : null,
       knock: !!md.knock, revive: !!md.revive, poisonBurst: !!md.poisonBurst, enrage: !!md.enrage, curse: !!md.curse, behind: !!md.behind,
       undead: !!md.undead, res: md.res || null, hidden: !!(md.burrow || md.hang), guard: !!md.guard,
       cult: !!md.cult, plague: !!md.plague, dive: !!md.dive, entangle: !!md.entangle, spore: !!md.spore, sprout: !!md.sprout,
       mimic: !!md.mimic, scream: !!md.scream, gaze: !!md.gaze, hang: !!md.hang, steal: !!md.steal, chain: !!md.chain, cityf: !!md.cityf,
+      holy: !!md.holy, judge: !!md.judge, bless: !!md.bless, confess: !!md.confess, bell: !!md.bell, holyf: !!md.holyf,
       awake: false, kind: 'monster', faction: 'enemy', ctrl: 'ai', status: {}, buffs: {}, cd: {}, skills: {} };
   }
 
@@ -261,7 +270,7 @@
       const c = rng.pick(floors), type = rng.pick(pool);
       const elite = (a.firstElite && !firstDone) || rng() < (a.elite || D.ELITE.chance);
       if (elite) firstDone = true;
-      const n = elite ? rng.int(3, 5) : rng.int(2, 4);
+      const n = D.MONSTERS[type].pack ? rng.int(D.HOLY.packN[0], D.HOLY.packN[1]) : elite ? rng.int(3, 5) : rng.int(2, 4);   // 雪狼一群 4～6 隻
       let leader = null;
       for (let j = 0, tries = 0; j < n && placed < total && tries < 20; tries++) {
         const x = (c % lv.w) + rng.int(-1, 1), y = ((c / lv.w) | 0) + rng.int(-1, 1);
@@ -274,9 +283,9 @@
       }
     }
     // 黑暗祭壇
-    if (a.ch === 4 || rng() < D.SHRINE.chance) {   // 第 4 章每區都有一座燭台祭壇
+    if (a.ch === 4 || a.ch === 5 || rng() < D.SHRINE.chance) {   // 第 4 章每區都有一座燭台祭壇；第 5 章每區一座誓言祭壇
       const far = floors.filter(i => lv.dist[i] > 12);
-      if (far.length) { const c = rng.pick(far); lv.shrine = { x: c % lv.w, y: (c / lv.w) | 0, type: a.ch === 4 ? 'candle' : rng.pick(D.SHRINE.types).id, used: false }; }
+      if (far.length) { const c = rng.pick(far); lv.shrine = { x: c % lv.w, y: (c / lv.w) | 0, type: a.ch === 4 ? 'candle' : a.ch === 5 ? 'oath' : rng.pick(D.SHRINE.types).id, used: false }; }
     }
     if (a.boss && lv.bossRoom) {
       const r = lv.bossRoom;
@@ -318,6 +327,10 @@
     if (m.cityf && chOf(S.lv) === 4) {   // 倒懸之城的墮落者：只有被你打到的那個翻臉
       m.faction = 'enemy'; m.awake = true;
       log(`${m.name}的笑容僵住了：「原來你不是我們這邊的。」`, 'warn'); return;
+    }
+    if (m.holyf && chOf(S.lv) === 5) {   // 聖騎士：一樣只有被你打到的那個翻臉
+      m.faction = 'enemy'; m.awake = true;
+      log(D.HOLY.log.provoke.replace('{n}', m.name), 'warn'); return;
     }
     for (const o of S.lv.mons) if (o.faction === 'watch' && (o === m || cheb(o.x, o.y, m.x, m.y) <= 6)) { o.faction = 'enemy'; o.awake = true; }
     log(m.cult ? '慈光會的信徒們放下手裡的聖水瓶，一起轉過頭來：「你不是我們的人。」' : '城衛吹響了哨子——整條街的衛兵都轉過頭來。', 'warn');
@@ -439,12 +452,15 @@
   function npcShown(n) {
     if (n.follow && !S.flags['lake_' + n.id]) return false;   // 第 4 章會合：從灰鷗號跟過來的人
     if (S.lv && S.lv.campId === 'ship' && S.flags['lake_' + n.id]) return false;   // 跟去第 4 章的人不再出現在灰鷗號
+    if (n.follow5 && !S.flags['sum_' + n.id]) return false;   // 第 5 章最終會合：從湖岸營地（或城門）跟上山的人（M12-2）
+    if (S.lv && (S.lv.campId === 'lake' || S.lv.campId === 'gate') && S.flags['sum_' + n.id]) return false;   // 跟上山的人不再出現在湖岸
     const c = n.cond; if (!c) return true;
     const has = f => [].concat(f).some(k => S.flags[k]);
     if (c.flag && !S.flags[c.flag]) return false;
     if (c.anyFlag && !has(c.anyFlag)) return false;           // 其中一個旗標成立才出現
     if (c.notFlag && has(c.notFlag)) return false;            // 任一旗標成立就不出現（例如南下後跟去七泉驛）
     if (c.corr && CG.stage(S.p.corr) < c.corr && !(c.orFlag && has(c.orFlag))) return false;
+    if (c.maxCorr != null && CG.stage(S.p.corr) > c.maxCorr) return false;   // 腐化太深就不在（總長寒衣：侵蝕以下）
     return true;
   }
   function npcAt(lv, x, y) { return lv.npcs ? lv.npcs.find(n => n.x === x && n.y === y && npcShown(n)) || null : null; }
@@ -461,7 +477,8 @@
   };
   E.endTalk = () => { S.talk = null; };
   // 私下相處：這個人能不能邀請、這座營地有哪些私人地點
-  E.canPrivate = id => !!(D.PRIVATE.who[id]) && E.inCamp();
+  const privOk = id => !!(D.PRIVATE.who[id]) && !(D.PRIVATE.maxCorr && D.PRIVATE.maxCorr[id] != null && CG.stage(S.p.corr) > D.PRIVATE.maxCorr[id]);
+  E.canPrivate = id => privOk(id) && E.inCamp();
   E.privatePlaces = () => ((E.inCamp() && D.PRIVATE.places[E.campId()]) || []).filter(pl => !pl.need || S.flags[pl.need]);
   // 點帳篷（M7-4b）：灰燼哨站的帳篷可以直接邀人；列出營地裡現在能邀的人（NPC＋帶在身邊的傭兵）
   // 只算畫成大帳篷的那幾塊（連在一起 4 格以上），零星的 T 是雜物
@@ -474,8 +491,8 @@
   E.isTent = (x, y) => E.tentCamp() && inside(S.lv, x, y) && S.lv.map[x + y * S.lv.w] === T.TENT && tentSize(S.lv, x, y) >= 4;
   E.inviteList = function () {
     if (!E.inCamp()) return [];
-    const L = E.npcs().filter(n => D.PRIVATE.who[n.id]).map(n => ({ id: n.id, name: n.name, title: n.title || n.name, line: E.npcLine(n), ch: n.ch }));
-    for (const a of S.allies) if (a.mid && alive(a) && D.PRIVATE.who[a.mid] && !L.some(o => o.id === a.mid)) {
+    const L = E.npcs().filter(n => privOk(n.id)).map(n => ({ id: n.id, name: n.name, title: n.title || n.name, line: E.npcLine(n), ch: n.ch }));
+    for (const a of S.allies) if (a.mid && alive(a) && privOk(a.mid) && !L.some(o => o.id === a.mid)) {
       const md = D.MERCS[a.mid]; L.push({ id: a.mid, name: md.name, title: `${md.name}　你的${md.role}傭兵`, line: '', ch: md.ch, merc: true });
     }
     return L;
@@ -494,6 +511,7 @@
 
   function enterLevel(id, where) {
     hunterLeave(S.lv);
+    const prev = S.lv;
     S.lv = getLevel(id);
     const lv = S.lv;
     const pos = (where && typeof where === 'object') ? where
@@ -516,6 +534,7 @@
     if (lv.tidal && lv.tidal.length && !lv.tide) lv.tide = { high: false, next: S.turn + D.TIDE.low };
     cultCalm(lv);
     cityFaction(lv);
+    vowEnter(prev, lv);
     ch3Shape(lv);
     if (!S.p.inTown && S.flags.c10_lie && lv.area.id === 'outer' && R()() < D.C10_LIE.chance) exposedPack(lv);
     if (S.p.inTown) { lv.seen.fill(1); refreshShop(); refreshBlack(); checkCarry(); if (lv.campId === 'oasis') { giveCure(); mineIncome(); } }
@@ -599,12 +618,23 @@
       if (m.closed) n *= 1 + m.closed * D.ANSELIA.closeBonus / 100;
     }
     if (m.type === 'mirror' && echoesOf(m).length) { n *= 1 - D.MIRROR.echoRed; o.extra = (o.extra || '') + ' 倒影們擋下三成'; }
+    if (m.type === 'oath') {
+      if (shadesOf(m).length) { n *= 1 - D.OATH.shadeRed; o.extra = (o.extra || '') + ' 誓言之影擋下一半'; }
+      const vb = vowBonus(m); if (vb > 1) { n *= vb; o.extra = (o.extra || '') + ' 你守住了誓言'; }
+    }
     if (m.faction === 'watch') provokeWatch(m);
     if (m.hidden) { m.hidden = false; }
+    if (m.ward) {   // 祭司的祝福：擋下這一次
+      m.ward = false; m.awake = true; m.provoked = true;
+      fx({ k: 'float', x: m.x, y: m.y, t: '擋下', c: 'holy', delay: o.delay || 0 });
+      if (!o.quiet) log(D.HOLY.log.blocked.replace('{n}', m.name), 'floor');
+      return false;
+    }
     n = Math.max(1, Math.round(n));
     m.hp -= n; m.awake = true; m.provoked = true; S.target = m;
     fx({ k: 'float', x: m.x, y: m.y, t: String(n), c: o.c || 'out', big: !!o.big, delay: o.delay || 0 });
     if (!o.quiet) log(`${o.verb || '你擊中'} ${m.name}，造成 ${n} 點傷害${o.extra ? '（' + o.extra.trim() + '）' : ''}。`, 'hit');
+    if (m.hp <= 0 && m.type === 'sword' && swordRise(m)) return false;
     if (m.hp <= 0) { killMon(m, o.delay || 0); return true; }
     if (m.type === 'ago') agoOaths(m);
     if (m.enrage && !m.raged && m.hp < m.maxhp * 0.5) {   // 琥珀成癮者：血少時咬碎一顆黑琥珀
@@ -621,6 +651,13 @@
     return false;
   }
 
+  // 審判的記號：下一次受傷 ×1.5，用掉就沒了
+  function judgedHit(n) {
+    const p = S.p;
+    if (!p.status.judged || n <= 0) return n;
+    delete p.status.judged; log(D.HOLY.log.judged, 'hurt'); fx({ k: 'float', x: p.x, y: p.y, t: '審判', c: 'holy' });
+    return Math.round(n * D.HOLY.judgeMul);
+  }
   // 玩家受傷（元素傷害會被抗性減免；回傳實際傷害）
   const RES = { fire: 'resF', cold: 'resC', light: 'resL', poison: 'resP' };
   function hurtPlayer(n, elem) {
@@ -629,6 +666,8 @@
     if (elem && RES[elem]) n = n * (1 - (S.st[RES[elem]] || 0) / 100);
     if (p.buffs.aegis) n = n * (1 - p.buffs.aegis.red / 100);
     if (p.status.hexed) n *= 1.2;
+    if (elem === 'holy') n *= 1 - E.holyRed() / 100;   // 審判之光這類聖光傷害
+    n = judgedHit(n);
     n = Math.max(0, Math.round(n));
     if (!n) return 0;
     p.hp -= n;
@@ -642,7 +681,7 @@
     const d0 = opt.delay || 0;
     if (!opt.noLunge) fx({ k: 'lunge', who: 'p', dx: sgn(m.x - S.p.x), dy: sgn(m.y - S.p.y), delay: d0 });
     if (m.phantom) { popPhantom(m); return false; }   // 幻影：一碰就散（這一下白費了）
-    if (m.faction === 'watch' && m.cityf) { m.provoked = true; provokeWatch(m); }   // 對中立的墮落者動手：沒打中也算
+    if (m.faction === 'watch' && (m.cityf || m.holyf)) { m.provoked = true; provokeWatch(m); }   // 對中立的墮落者、聖騎士動手：沒打中也算
     const def = 5 + m.mlvl * 6;
     const chance = hitChance(S.st.arTotal + (opt.arBonus || 0), def, S.p.lvl, m.mlvl);
     if (R()() * 100 >= chance) { log(`你的攻擊被 ${m.name} 閃過了。`, 'miss'); fx({ k: 'float', x: m.x, y: m.y, t: '閃避', c: 'miss', delay: d0 }); return false; }
@@ -650,7 +689,8 @@
     let phys = Math.max(1, Math.round(R().int(st.dmin, st.dmax) * st.mult * mult));
     const el = k => st[k] > 0 ? R().int(Math.ceil(st[k] / 2), st[k]) : 0;
     const fire = el('fire'), cold = el('cold'), light = st.light > 0 ? R().int(1, st.light) : 0, poison = st.poison;
-    if (st.crit && R()() * 100 < st.crit) { phys *= 2; fx({ k: 'float', x: m.x, y: m.y, t: '致命！', c: 'crit', delay: d0 + 40 }); }
+    const crit = st.crit + E.vowCrit();   // 灰羽獵人守住「不後退」：暴擊 +20%
+    if (crit && R()() * 100 < crit) { phys *= 2; fx({ k: 'float', x: m.x, y: m.y, t: '致命！', c: 'crit', delay: d0 + 40 }); }
     // 打碎凍結的敵人
     if (m.status.freeze > 0 && R()() < 0.35) {
       phys = Math.round(phys * 1.5); m.status.freeze = 0;
@@ -690,6 +730,10 @@
     fx({ k: 'die', uid: m.uid, delay: delay || 0 });
     if (S.target === m) S.target = null;
     log(`${m.name} 倒下了。`, m.boss ? 'boss' : m.elite ? 'rare' : 'kill');
+    if (m.confess && !m.phantom && E.holyStage() <= D.HOLY.confessStage && S.p.hp > 0) {   // 懺悔者：倒下時替乾淨的人回一點血
+      const b = S.p.hp; S.p.hp = Math.min(S.st.maxhp, S.p.hp + Math.max(1, Math.round(S.st.maxhp * D.HOLY.confessPct / 100)));
+      if (S.p.hp > b) { log(D.HOLY.log.confess.replace('{n}', m.name).replace('{h}', S.p.hp - b), 'heal'); fx({ k: 'float', x: S.p.x, y: S.p.y, t: '+' + (S.p.hp - b), c: 'heal', delay: (delay || 0) + 80 }); }
+    }
     if (m.boss) { S.flags['dead_' + m.type] = true; const md = D.MONSTERS[m.type], rv = md && md.reveal && (md.reveal[S.p.cls] || md.reveal.all);
       beat(rv ? { k: 'boss', name: m.name, area: lv.area.name, see: rv } : { k: 'boss', name: m.name, area: lv.area.name }); }
     if (hasAff(m, 'fireEnch') || m.burst) {
@@ -738,7 +782,16 @@
       lv.event = { id: 'c6', x: m.x, y: m.y, used: false };
       log('走到核心那裡（🖤），決定第二封印的下場。', 'sys');
     }
-    if ((m.type === 'captain' || m.type === 'anselia' || m.type === 'ago' || m.type === 'mirror') && !D.UNIQUES.some(u => u.boss === m.type)) {   // 首領暗金（M9-6 換成專屬的）
+    if (m.shadeOf) { const bo = lv.mons.find(o => o.uid === m.guardOf); if (bo) bo.cd.shade = S.turn + D.OATH.shadeGap; }
+    vowKill(lv, m);
+    if (m.duel && !lv.mons.some(o => o.duel && o.hp > 0 && o !== m)) duelWon(lv);
+    if (m.type === 'oath') {
+      lv.mons.filter(o => o.summoned).forEach(o => { o.hp = 0; fx({ k: 'die', uid: o.uid, delay: 200 }); });
+      lv.mons = lv.mons.filter(o => !o.summoned); lv.mpend = []; m.door = null;
+      if (D.EVENTS.c15) { lv.event = { id: 'c15', x: m.x, y: m.y, used: false }; log('走到祭壇中間那個人面前（🖤），決定下一個三百年。', 'sys'); }
+      else log('（誰來立下一個三百年的誓言——第 5 章抉擇三、結局——會在之後的版本開放。）', 'sys');
+    }
+    if ((m.type === 'captain' || m.type === 'anselia' || m.type === 'ago' || m.type === 'mirror' || m.type === 'sword' || m.type === 'oath') && !D.UNIQUES.some(u => u.boss === m.type)) {   // 首領暗金（M9-6 換成專屬的）
       const it = randomGear(m.mlvl, 'unique'); placeItem(m.x, m.y, { kind: 'gear', item: it }); log(`${m.name}身上掉出了一件暗金。`, 'rare');
     }
     if (m.type === 'captain') { lv.mons.filter(o => o.summoned).forEach(o => { o.hp = 0; fx({ k: 'die', uid: o.uid, delay: 200 }); }); lv.mons = lv.mons.filter(o => !o.summoned); }
@@ -803,7 +856,7 @@
     const n = boss ? 4 : eliteMult ? 2 : 1;
     for (let i = 0; i < n; i++) {
       if (eliteMult) { placeItem(x, y, { kind: 'gear', item: randomGear(mlvl, rollRarity(mlvl, eliteMult)) }); continue; }
-      if (!boss && R()() > 0.45 * (S.p.buffs.amber ? 1 + D.AMBER.loot / 100 : 1) * (1 + (S.st.lootPct || 0) / 100)) continue;
+      if (!boss && R()() > 0.45 * (S.p.buffs.amber ? 1 + D.AMBER.loot / 100 : 1) * (1 + (S.st.lootPct || 0) / 100) * (E.vowLoot() ? 1 + D.VOW.lootPct / 100 : 1)) continue;
       const r = R()();
       if (!boss && r < 0.36) placeItem(x, y, { kind: 'gold', amount: Math.round(R().int(3, 10) * mlvl * (1 + (S.st.goldPct || 0) / 100)), ch: '💰' });
       else if (!boss && r < 0.54) placeItem(x, y, { kind: 'pot', item: potion(R()() < 0.55 ? 'hp' : 'mp') });
@@ -893,8 +946,12 @@
     if (m.type === 'anselia' && anseliaAct(m, p, c)) return;
     if (m.type === 'ago' && agoAct(m, p, c)) return;
     if (m.type === 'mirror' && mirrorAct(m, p, c)) return;
+    if (m.type === 'sword' && swordAct(m, p, c)) return;
+    if (m.type === 'oath' && oathAct(m, p, c)) return;
+    if (m.shadeOf && shadeAct(m, p, c)) return;
     if (m.healer && healerAct(m)) return;
     if (ch4Act(m, p, c)) return;
+    if (ch5Act(m, p, c)) return;
     if (c === 1) return monAttack(m, false, p);
     if (m.still) { if (m.ranged && c <= 6 && los(lv, m.x, m.y, p.x, p.y)) monAttack(m, true, p); return; }   // 不會動的遠程怪（樹人臉、長根的安瑟拉）
     if (m.status.root > 0) { if (m.ranged && c <= 6 && los(lv, m.x, m.y, p.x, p.y)) monAttack(m, true, p); return; }   // 被捕獸夾夾住：不能移動
@@ -959,6 +1016,24 @@
     const every = p.san < A.deep ? A.phantomFast : p.san < A.warn ? A.phantomSlow : 0;
     if (every && S.turn % every === 0) spawnPhantom(lv);
   }
+  // 聖光格（M12-3）：乾淨的人站上去回血，墮落的人扣血；審判記號倒數；淨化護符倒數
+  function holyTick() {
+    const p = S.p, lv = S.lv, H = D.HOLY;
+    if (p.status.judged && --p.status.judged <= 0) delete p.status.judged;
+    if (p.buffs.ward && --p.buffs.ward.t <= 0) { delete p.buffs.ward; log(H.log.wardEnd, 'sys'); for (const L of Object.values(S.levels)) cityFaction(L); }
+    if (!!p.onHoly !== onHoly()) recalc();   // 「聖輝」跟著站的格子開關
+    if (S.dead || !lv || lv.map[p.x + p.y * lv.w] !== T.HOLY) return;
+    const x2 = lv.mons.some(o => o.type === 'oath' && o.hp > 0 && o.phase >= 2) ? D.OATH.holyX : 1;   // 大誓約審判中：聖光加倍
+    const pct = H.tilePct[E.holyStage()] * x2;
+    let n = Math.max(1, Math.round(S.st.maxhp * Math.abs(pct) / 100 * (pct < 0 ? E.holyMul() * (1 - E.holyRed() / 100) : 1)));
+    if (pct > 0) {
+      const b = p.hp; p.hp = Math.min(S.st.maxhp, p.hp + n);
+      if (p.hp > b) { fx({ k: 'float', x: p.x, y: p.y, t: '+' + (p.hp - b), c: 'heal' }); if (!lv.holyHint) { lv.holyHint = 1; log(H.log.heal, 'heal'); } }
+    } else {
+      n = Math.min(n, p.hp - 1);   // 聖光不會直接把你燒死，最多燒到剩 1 點
+      if (n > 0) { p.hp -= n; fx({ k: 'float', x: p.x, y: p.y, t: '-' + n, c: 'holy' }); if (!lv.holyHint) { lv.holyHint = 1; log(H.log.burn, 'warn'); } }
+    }
+  }
   // 幻影：假的怪物，跟真的長一樣；打到就消失（白費一回合），不會攻擊你
   function spawnPhantom(lv) {
     const p = S.p, pool = lv.area.monsters.filter(t => D.MONSTERS[t] && !D.MONSTERS[t].boss);
@@ -1003,6 +1078,35 @@
     }
     return false;
   }
+  // 第 5 章怪物特性（M12-3）：審判、祝福、鐘聲
+  function ch5Act(m, p, c) {
+    const lv = S.lv, H = D.HOLY, seen = lv.vis[m.x + m.y * lv.w];
+    if (m.bell && isPlayer(p) && seen && c <= H.bellR && S.turn >= (m.cd.bell || 0)) {
+      m.cd.bell = S.turn + H.bellEvery;
+      p.status.daze = 1;
+      fx({ k: 'float', x: m.x, y: m.y, t: '噹——', c: 'holy' }); fx({ k: 'shake' });
+      log(H.log.bell.replace('{n}', m.name), 'warn');
+      return true;
+    }
+    if (m.judge && isPlayer(p) && !p.status.judged && c <= H.judgeR && S.turn >= (m.cd.judge || 0) && los(lv, m.x, m.y, p.x, p.y)
+        && R()() < H.judgeChance[E.holyStage()]) {
+      m.cd.judge = S.turn + H.judgeCd;
+      p.status.judged = H.judgeTurns + 1;   // 這一回合結束時會先倒數一次
+      fx({ k: 'float', x: p.x, y: p.y, t: '有罪', c: 'holy' });
+      log(H.log.judge.replace('{n}', m.name), 'warn');
+      return true;
+    }
+    if (m.bless && S.turn >= (m.cd.bless || 0)) {
+      const t = lv.mons.find(o => o !== m && o.hp > 0 && o.faction === m.faction && !o.ward && !o.phantom && cheb(m.x, m.y, o.x, o.y) <= H.blessR);
+      if (t) {
+        m.cd.bless = S.turn + H.blessCd; t.ward = true;
+        fx({ k: 'float', x: t.x, y: t.y, t: '祝福', c: 'holy' });
+        if (seen) log(H.log.bless.replace('{n}', m.name).replace('{t}', t.name), 'floor');
+        return true;
+      }
+    }
+    return false;
+  }
   // 倒懸之城的陣營：外城、王宮的墮落者看你的腐化決定敵友（每隻生成時擲過一次骰，腐化變了重算；被你打過的不算）
   E.cityTier = function () {
     const F = D.CITY_FACTION;
@@ -1012,11 +1116,25 @@
     return Math.min(t, F.chance.length - 1);
   };
   E.cityFactionLabel = () => S.lv && S.lv.area.faction ? D.CITY_FACTION.label[E.cityTier()] : '';
+  // 白燭的聖光與聖騎士（M12-3）：看腐化（淨化護符在身上時當成「動搖」）
+  const onHoly = () => !!(S.lv && S.p && S.lv.map[S.p.x + S.p.y * S.lv.w] === T.HOLY);
+  // 受到的聖光傷害減免：「遮光」詞綴＋晨星的聖盾（你在她身邊 2 格內 −50%），最多 75%
+  E.holyRed = () => Math.min(75, (S.st.wardPct || 0) + (S.allies.some(a => alive(a) && mercHas(a, 'holyShield') && cheb(a.x, a.y, S.p.x, S.p.y) <= 2) ? 50 : 0));
+  E.holyStage = () => { const st = CG.stage(S.p.corr); return S.p.buffs.ward ? Math.min(st, D.HOLY.wardStage) : st; };
+  E.holyMul = () => Object.entries(D.HOLY.mulFlags).reduce((k, [f, v]) => S.flags[f] ? k * v : k, 1);
+  E.holyTier = function () {
+    const H = D.HOLY;
+    if (H.hostileFlags.some(k => S.flags[k])) return 0;
+    let t = H.stageTier[E.holyStage()] || 0;
+    for (const k of H.upFlags) if (S.flags[k]) t++;
+    return Math.min(t, D.CITY_FACTION.chance.length - 1);
+  };
+  E.holyFactionLabel = () => S.lv && S.lv.area.holyf ? D.HOLY.label[E.holyTier()] : '';
   function cityFaction(lv) {
-    if (!lv || !lv.area || !lv.area.faction) return;
-    const ch = D.CITY_FACTION.chance[E.cityTier()];
+    if (!lv || !lv.area || !(lv.area.faction || lv.area.holyf)) return;
+    const holy = !!lv.area.holyf, ch = D.CITY_FACTION.chance[holy ? E.holyTier() : E.cityTier()];
     for (const m of lv.mons) {
-      if (!m.cityf || m.hp <= 0 || m.boss || m.provoked) continue;
+      if (!(holy ? m.holyf : m.cityf) || m.hp <= 0 || m.boss || m.provoked) continue;
       if (m.fr == null) m.fr = R()();
       const calm = m.fr < ch;
       if (calm && m.faction === 'enemy') { m.faction = 'watch'; m.awake = false; }
@@ -1173,7 +1291,7 @@
       for (let dy = -R0; dy <= R0; dy++) for (let dx = -R0; dx <= R0; dx++) {
         if (Math.max(Math.abs(dx), Math.abs(dy)) !== R0) continue;
         const x = m.arena.x + dx, y = m.arena.y + dy, i = x + y * lv.w;
-        if (!inside(lv, x, y) || ![T.FLOOR, T.TIDE, T.QUICK].includes(lv.map[i])) continue;
+        if (!inside(lv, x, y) || ![T.FLOOR, T.TIDE, T.QUICK, T.HOLY].includes(lv.map[i])) continue;
         lv.map[i] = T.WALL; (lv.dw = lv.dw || []).push(i); cells.push([x, y]);
       }
       m.arena.r = R0 - 1; m.closed++;
@@ -1316,6 +1434,159 @@
   }
   E._mirrorFlip = () => { const m = S.lv.mons.find(o => o.type === 'mirror'); if (m && m.flip) mirrorFlip(m); };
 
+  // ---------- 第 5 章首領（M12-4）----------
+  // 劍之聖者：倒下三次、站起來兩次，每次換一把劍
+  function swordAct(m, tgt, c) {
+    const A = D.SWORD;
+    if (!m.said) { m.said = true; log(A.start, 'boss'); }
+    if (m.blade === 'fire' && S.turn % 2 === 0) {   // 火劍：身邊兩格每兩回合燒一次
+      const n = R().int(2, 4) + Math.round(m.mlvl * 0.5);
+      for (const u of [S.p].concat(S.allies)) {
+        if (!alive(u) || cheb(m.x, m.y, u.x, u.y) > A.burnR) continue;
+        const d = hurtUnit(u, n, 'fire');
+        if (isPlayer(u) && d) log(A.burn.replace('{d}', d), 'hurt');
+      }
+      fx({ k: 'area', cells: ringCells(m.x, m.y, A.burnR), c: 'fire' });
+    }
+    return false;
+  }
+  function ringCells(cx, cy, r) { const out = []; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (inside(S.lv, cx + dx, cy + dy)) out.push([cx + dx, cy + dy]); return out; }
+  function swordRise(m) {
+    const A = D.SWORD;
+    m.lives = (m.lives || A.lives) - 1;
+    if (m.lives <= 0) return false;
+    const stage = A.lives - m.lives;   // 1：冰劍；2：火劍
+    m.hp = m.maxhp; m.status = {};
+    m.innate = (m.innate || []).filter(k => k !== 'coldEnch' && k !== 'fireEnch');
+    if (stage === 1) { m.blade = 'ice'; m.chill = true; m.innate.push('coldEnch'); m.name = '劍之聖者（冰劍）'; }
+    else { m.blade = 'fire'; m.chill = false; m.innate.push('fireEnch'); m.name = '劍之聖者（火劍）'; }
+    log(A.rise[stage], 'boss'); fx({ k: 'shake' }); fx({ k: 'float', x: m.x, y: m.y, t: '再起', c: stage === 1 ? 'cold' : 'fire' });
+    return true;
+  }
+  // 大誓約
+  const shadesOf = m => S.lv.mons.filter(o => o.shadeOf && o.guardOf === m.uid && o.hp > 0);
+  function spawnShade(m, orig) {
+    const lv = S.lv, md = D.MONSTERS[orig], k = 1 + 0.35 * (m.mlvl - 1), kd = 1 + 0.25 * (m.mlvl - 1);
+    const spots = DIR8.map(([dx, dy]) => [m.x + dx * 2, m.y + dy * 2]).concat(DIR8.map(([dx, dy]) => [m.x + dx, m.y + dy])).filter(([x, y]) => passable(lv, x, y) && !unitAt(x, y));
+    if (!spots.length) return null;
+    const [x, y] = spots[0], o = makeMonster('shade', m.mlvl, x, y, R());
+    const hp = Math.max(1, Math.round((md.hp[0] + md.hp[1]) / 2 * k * D.OATH.shadeHp));
+    Object.assign(o, { name: (orig === 'mirror' ? '倒影' : md.name) + '的誓言之影', shadeOf: orig, guardOf: m.uid, summoned: true, awake: true,
+      hp, maxhp: hp, dmin: Math.round(md.dmg[0] * kd), dmax: Math.round(md.dmg[1] * kd), ranged: orig === 'abbess' || orig === 'anselia' });
+    o.cd.move = S.turn + 1;
+    lv.mons.push(o);
+    log(D.OATH.shade.replace('{n}', o.name), 'boss'); fx({ k: 'float', x, y, t: '誓言之影', c: 'holy' });
+    return o;
+  }
+  // 誓言之影：各自用原首領的一招
+  function shadeAct(m, tgt, c) {
+    const A = D.OATH, lv = S.lv, t = S.turn, L = A.shadeMove, bo = lv.mons.find(o => o.uid === m.guardOf);
+    if (t < (m.cd.move || 0)) return false;
+    const k = m.shadeOf;
+    if (k === 'anselia') {
+      if (!bo || bo.hp >= bo.maxhp) return false;
+      m.cd.move = t + A.shadeEvery;
+      const h = Math.min(bo.maxhp - bo.hp, Math.round(bo.maxhp * A.shadeHeal)); bo.hp += h;
+      fx({ k: 'float', x: bo.x, y: bo.y, t: '+' + h, c: 'heal' }); log(L.anselia.replace('{n}', m.name).replace('{h}', h), 'warn'); return true;
+    }
+    if (!isPlayer(tgt) || c > 6) return false;
+    m.cd.move = t + (k === 'mirror' ? 3 : A.shadeEvery);
+    if (k === 'abbess') {
+      const cells = ringCells(tgt.x, tgt.y, 1).filter(([x, y]) => !FP.solid(lv.map[x + y * lv.w]));
+      lv.mpend.push({ cells, land: t + 1, lo: 5 + m.mlvl * 2, hi: 9 + m.mlvl * 3, c: 'cold', name: m.name });
+    } else if (k === 'regent') {
+      const cells = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [tgt.x + dx, tgt.y + dy]).filter(([x, y]) => inside(lv, x, y) && !FP.solid(lv.map[x + y * lv.w]));
+      lv.mpend.push({ cells, land: t + 1, lo: 6 + m.mlvl * 2, hi: 10 + m.mlvl * 3, c: 'out', name: m.name, msg: '沙柱從地底噴出來，打中你，造成 {d} 點傷害。', noSlow: true });
+    } else if (k === 'mirror') {
+      if (!los(lv, m.x, m.y, tgt.x, tgt.y)) return false;
+      const own = Object.keys(S.p.skills || {}).filter(s => S.p.skills[s] > 0 && D.SKILLS[s] && D.SKILLS[s].type !== 'passive');
+      const sk = own.length ? D.SKILLS[R().pick(own)] : { name: '攻擊', ch: '✦' };
+      fx({ k: 'proj', x0: m.x, y0: m.y, x1: tgt.x, y1: tgt.y, ch: sk.ch || '✦' });
+      const d = hurtPlayer(Math.max(1, Math.round(R().int(m.dmin, m.dmax) * D.MIRROR.skillMult) - S.st.dmgRed), null);
+      log(L.mirror.replace('{n}', m.name).replace('{s}', sk.name).replace('{d}', d), 'hurt'); return true;
+    }
+    log(L[k].replace('{n}', m.name), 'warn'); return true;
+  }
+  function oathAct(m, tgt, c) {
+    const A = D.OATH, lv = S.lv, t = S.turn, r = m.hp / m.maxhp;
+    const ph = r <= A.phase3 ? 3 : r <= A.phase2 ? 2 : 1;
+    if (!m.phase) {
+      m.phase = 1; log(A.lines[1], 'boss');
+      m.queue = A.shades.filter(k => !(S.flags.c14_ring && k === A.skipRing));
+      m.cd.shade = t + 1;
+    }
+    if (m.phase < ph) {
+      m.phase = ph; log(A.lines[ph], 'boss'); fx({ k: 'shake' });
+      if (ph >= 2 && !m.p2) {   // 七個誓言結束：還在的影子散掉
+        m.p2 = true; m.queue = [];
+        for (const o of shadesOf(m)) { o.hp = 0; fx({ k: 'die', uid: o.uid }); }
+        lv.mons = lv.mons.filter(o => o.hp > 0 || !o.shadeOf);
+        m.cd.wave = t; m.cd.judge = t + 2;   // 一進審判就先預告第一片聖光
+      }
+      if (ph === 3) startVow(m);
+    }
+    if (ph === 1 && m.queue && m.queue.length && !shadesOf(m).length && t >= (m.cd.shade || 0)) {
+      spawnShade(m, m.queue.shift()); return true;
+    }
+    if (ph === 2) {
+      if (t >= (m.cd.wave || 0)) {   // 預告一回合：一大片地板要變成聖光格
+        m.cd.wave = t + A.waveEvery;
+        const centers = [[tgt.x, tgt.y]];
+        for (let k = 1; k < A.waveSpots; k++) centers.push([m.x + R().int(-4, 4), m.y + R().int(-4, 4)]);
+        const set = new Set();
+        for (const [cx, cy] of centers) for (const [x, y] of ringCells(cx, cy, A.waveR)) { const i = x + y * lv.w; if (lv.map[i] === T.FLOOR && R()() < 0.75) set.add(i); }
+        if (set.size) { lv.mpend.push({ cells: [...set].map(i => [i % lv.w, (i / lv.w) | 0]), land: t + 1, lo: 0, hi: 0, c: 'holy', toHoly: true }); log(A.wave, 'warn'); return true; }
+      }
+      if (t >= (m.cd.judge || 0) && isPlayer(tgt)) {   // 審判之光：預告一回合，落在你站的那一格
+        m.cd.judge = t + A.judgeEvery;
+        lv.mpend.push({ cells: [[tgt.x, tgt.y]], land: t + 1, lo: 10 + m.mlvl * 3, hi: 15 + m.mlvl * 4, c: 'holy', name: m.name, msg: A.judgeHit, noSlow: true });
+        log(A.judge, 'warn'); return true;
+      }
+    }
+    if (ph === 3 && m.vow === 'knight') vowKnight(m);
+    return false;
+  }
+  // 你的誓言（第三階段）：照職業出題
+  function startVow(m) {
+    const A = D.OATH, lv = S.lv, cls = S.p.cls in A.oath ? S.p.cls : 'knight';
+    m.vow = cls; m.lastBreak = -99;
+    log(A.vow[cls], 'boss');
+    if (cls === 'knight') {   // 門：離大誓約 4～6 格、走得到的地板
+      const reach = FP.bfs(lv.map, lv.w, lv.h, S.p.x, S.p.y), cand = [];
+      for (let i = 0; i < lv.w * lv.h; i++) { const x = i % lv.w, y = (i / lv.w) | 0, d = cheb(x, y, m.x, m.y);
+        if (d >= 4 && d <= 6 && reach[i] >= 0 && !FP.solid(lv.map[i])) cand.push([x, y]); }
+      const at = cand.length ? R().pick(cand) : [S.p.x, S.p.y];
+      m.door = { x: at[0], y: at[1] };
+    }
+  }
+  function vowBreak(m, why) {
+    const V = D.OATH.oath[m.vow];
+    if (S.turn - m.lastBreak > 1) log(D.OATH.broke[m.vow], 'corrupt');
+    m.lastBreak = S.turn;
+    E.addCorruption(V.corr);
+    const h = Math.min(m.maxhp - m.hp, Math.round(m.maxhp * V.heal)); m.hp += h;
+    if (h) fx({ k: 'float', x: m.x, y: m.y, t: '+' + h, c: 'heal' });
+  }
+  function vowKnight(m) {
+    const near = m.door && cheb(S.p.x, S.p.y, m.door.x, m.door.y) <= D.OATH.oath.knight.r;
+    if (near) { if (!m.inDoor) { m.inDoor = true; log(D.OATH.kept, 'sys'); } }
+    else { m.inDoor = false; vowBreak(m); }
+  }
+  // 守住誓言的好處：騎士在門旁邊它受傷 ×1.5；術士沒用火它的防禦 −25%（受傷 ×1.25）
+  function vowBonus(m) {
+    if (m.phase !== 3 || !m.vow) return 1;
+    const V = D.OATH.oath[m.vow];
+    if (m.vow === 'knight') return m.door && cheb(S.p.x, S.p.y, m.door.x, m.door.y) <= V.r ? V.bonus : 1;
+    if (m.vow === 'mage') return S.turn - m.lastBreak > V.grace ? V.defDown : 1;
+    return 1;
+  }
+  const vowBoss = k => S.lv && S.lv.mons.find(o => o.type === 'oath' && o.hp > 0 && o.phase === 3 && o.vow === k);
+  E.vowCrit = () => { const m = vowBoss('hunter'); return m && S.turn - m.lastBreak > D.OATH.oath.hunter.grace ? D.OATH.oath.hunter.crit : 0; };
+  E.vowState = () => { const m = S.lv && S.lv.mons.find(o => o.type === 'oath' && o.hp > 0 && o.phase === 3 && o.vow); if (!m) return null;
+    const V = D.OATH.oath[m.vow];
+    const ok = m.vow === 'knight' ? vowBonus(m) > 1 : S.turn - m.lastBreak > V.grace;
+    return { vow: m.vow, ok, door: m.door || null }; };
+  E._vowBreak = k => { const m = vowBoss(k); if (m) vowBreak(m); };
   function applyPoison(u, m) {
     const d = Math.max(1, Math.round((1 + m.mlvl) * 0.6 * (1 - (isPlayer(u) ? (S.st.resP || 0) : (typeof u.res === 'number' ? u.res : 0)) / 100)));
     u.status.poison = { t: 3, d };
@@ -1350,6 +1621,13 @@
   function monAttackOnce(m, ranged, dl) {
     S.lastHit = m.name;
     const p = S.p;
+    const gd = S.allies.find(a => alive(a) && mercHas(a, 'guardian') && !a.cd.guardian && cheb(a.x, a.y, p.x, p.y) <= 2);
+    if (gd) {   // 晨星：守護，替你擋下這一擊
+      gd.cd.guardian = D.MERC_SKILL.guardian.cd;
+      fx({ k: 'float', x: gd.x, y: gd.y, t: '守護', c: 'holy', delay: dl });
+      log(`${gd.name}舉盾擋到你前面，替你接下了${m.name}的攻擊。`, 'skill');
+      return monAttackAlly(m, ranged, dl, gd);
+    }
     const ar = 15 + m.mlvl * 12;
     const chance = hitChance(ar, S.st.defTotal, m.mlvl, p.lvl) - (S.allies.some(a => alive(a) && mercHas(a, 'sandVeil')) ? 10 : 0);   // 菈菈的沙之帷幕
     if (ranged) fx({ k: 'proj', x0: m.x, y0: m.y, x1: p.x, y1: p.y, ch: '➶', delay: dl });
@@ -1359,6 +1637,9 @@
     if (!sure && !ranged && S.st.dodge && R()() * 100 < S.st.dodge) { log(`你閃過了 ${m.name} 的攻擊。`, 'mmiss'); fx({ k: 'float', x: p.x, y: p.y, t: '閃避', c: 'miss', delay: dl }); return; }
     let dmg = Math.max(1, R().int(m.dmin, m.dmax) - S.st.dmgRed);
     if (hasAff(m, 'berserk') && m.hp < m.maxhp * 0.3) dmg = Math.round(dmg * 1.5);
+    if (m.holy && E.holyStage() >= 2) dmg = Math.round(dmg * (1 + D.HOLY.bonus * E.holyMul() / 100));   // 聖光：打在墮落的人身上特別痛
+    if (m.holy && E.holyRed()) dmg = Math.max(1, Math.round(dmg * (1 - E.holyRed() / 100)));   // 遮光、晨星的聖盾
+    dmg = judgedHit(dmg);
     const ag = p.buffs.aegis;
     let refl = 0;
     if (ag) { refl = Math.max(1, Math.round(dmg * 0.3)); dmg = Math.max(0, Math.round(dmg * (1 - ag.red / 100))); }
@@ -1379,7 +1660,7 @@
     }
     if (S.dead) return;
     if (m.poison) { if (!p.status.poison) log('你中毒了。', 'hurt'); applyPoison(p, m); }
-    if (m.chill) { if (!p.status.slow) log('刺骨的寒意讓你的動作變慢了。', 'hurt'); p.status.slow = Math.max(p.status.slow || 0, 2); }
+    if (m.chill && (!m.chillP || R()() < m.chillP)) { if (!p.status.slow) log('刺骨的寒意讓你的動作變慢了。', 'hurt'); p.status.slow = Math.max(p.status.slow || 0, 2); }   // chillP：雪狼只有一部分的咬會凍住你
     if (m.sandTrail) { if (!p.status.slow) log('流沙纏上你的腿，你的動作變慢了。', 'hurt'); p.status.slow = Math.max(p.status.slow || 0, 2); }
     if (m.curse) { if (!p.status.hexed) log(`${m.name} 的詛咒纏上了你：受到的傷害 +20%。`, 'hurt'); p.status.hexed = 4; }
     if (m.plague && chOf(S.lv) === 3 && !p.buffs.holy && (p.plague || 0) < D.PLAGUE.max && R()() < D.PLAGUE.chance * (S.flags.c8_burn ? D.C8_BURN.plague : 1) * (1 - Math.min(90, S.st.plagueRes || 0) / 100)) E.addPlague(1, m.name);
@@ -1547,7 +1828,16 @@
   }
   function allyMelee(a, m) {
     fx({ k: 'lunge', who: a.uid, dx: sgn(m.x - a.x), dy: sgn(m.y - a.y) });
-    let killed = allyHit(a, m, mercDmg(a));
+    let first = mercDmg(a);
+    if (mercHas(a, 'drawCut') && !a.cd.drawCut) {   // 無鋒：拔劍，這一擊必定暴擊
+      a.cd.drawCut = D.MERC_SKILL.drawCut.cd; first *= 2;
+      fx({ k: 'float', x: m.x, y: m.y, t: '拔劍！', c: 'crit' }); log(`${a.name}收劍入鞘，再拔出來的時候，${m.name}身上已經多了一道傷。`, 'skill');
+    }
+    let killed = allyHit(a, m, first);
+    if (!killed && mercHas(a, 'quickSlash') && !a.cd.quickSlash) {   // 無鋒：連斬，冷卻 4
+      a.cd.quickSlash = D.MERC_SKILL.quickSlash.cd;
+      fx({ k: 'lunge', who: a.uid, dx: sgn(m.x - a.x), dy: sgn(m.y - a.y), delay: 140 }); killed = allyHit(a, m, mercDmg(a), { delay: 160 });
+    }
     if (!killed && mercHas(a, 'twinSlash')) { fx({ k: 'lunge', who: a.uid, dx: sgn(m.x - a.x), dy: sgn(m.y - a.y), delay: 140 }); killed = allyHit(a, m, mercDmg(a), { delay: 160 }); }
     if (!killed && a.slowHit) m.status.slow = Math.max(m.status.slow || 0, 2);
     if (!killed && mercHas(a, 'shieldBash') && R()() < 0.25) m.status.stun = Math.max(m.status.stun || 0, 1);
@@ -1646,6 +1936,8 @@
     if (md.ch2 && !(S.lv && (S.lv.campId === 'oasis' || S.lv.campId === 'ship'))) return '只在七泉驛、灰鷗號雇得到';
     if (md.ch3 && !(S.lv && S.lv.campId === 'ship')) return '只在灰鷗號雇得到';
     if (md.ch4 && !(S.lv && (S.lv.campId === 'lake' || S.lv.campId === 'gate'))) return '只在湖岸營地、城門雇得到';
+    if (md.ch5 && !(S.lv && md.ch5Camp.includes(S.lv.campId))) return md.ch5Camp.length > 1 ? '只在山門營地、黑帳營地雇得到' : '只在山門營地雇得到';
+    if (md.maxCorr != null && CG.stage(S.p.corr) > md.maxCorr) return `她只跟隨腐化「${D.CORRUPTION.stages[md.maxCorr]}」以下的人`;
     if (md.needFlag && !S.flags[md.needFlag]) return md.needWhy || '還不能雇';
     if (md.needCity && E.cityTier() < md.needCity) return '倒懸之城的墮落者還把你當敵人，她不會跟你走';
     if (S.gold < E.mercHirePrice(id)) return '金幣不夠';
@@ -1703,6 +1995,71 @@
     delete a.equip[slot]; mercRecalc(a); save(); return true;
   };
 
+  // ---------- 誓言（M12-5）----------
+  const vowName = id => (D.VOW.list.find(v => v.id === id) || {}).name || '';
+  const vowField = lv => lv && chOf(lv) === 5 && lv.area.type !== 'camp';
+  const vowOn = id => S.vow && S.vow.id === id && vowField(S.lv);
+  function vowCount(lv) { return lv.mons.filter(m => m.hp > 0 && !m.summoned && !m.phantom && m.faction === 'enemy').length; }
+  function vowStart(lv) {
+    const V = D.VOW, n = vowCount(lv);
+    if (n < V.minTotal) { S.vow.area = null; log(V.log.few, 'sys'); return; }
+    Object.assign(S.vow, { area: lv.id, total: n, kills: 0, need: Math.ceil(n * V.clearPct) });
+    log(V.log.count.replace('{v}', vowName(S.vow.id)).replace('{n}', S.vow.need), 'sys');
+  }
+  E.vowAltarHere = () => { const sh = E.shrineHere(); return sh && sh.type === 'oath' ? sh : null; };
+  E.canSwear = () => !S.vow && chOf(S.lv) === 5 && (S.lv.area.type === 'camp' || !!E.vowAltarHere());
+  E.swear = function (id) {
+    const V = D.VOW;
+    if (S.vow) { log(V.log.busy.replace('{v}', vowName(S.vow.id)), 'warn'); return false; }
+    if (!E.canSwear() || !V.list.some(v => v.id === id)) return false;
+    const sh = E.vowAltarHere(); if (sh) sh.used = true;
+    S.vow = { id, area: null, total: 0, kills: 0, need: 0, t: S.turn };
+    let w = vowField(S.lv) ? V.log.where : V.log.next;
+    if (id === 'solo' && S.allies.some(a => a.mid)) { S.allies = S.allies.filter(a => !a.mid); w += V.log.solo; }
+    log(V.log.swear.replace('{v}', vowName(id)).replace('{w}', w), 'sys');
+    fx({ k: 'area', cells: [[S.p.x, S.p.y]], c: 'holy' });
+    if (vowField(S.lv)) vowStart(S.lv);
+    save(); return true;
+  };
+  function vowBroke() {
+    const V = D.VOW, n = vowName(S.vow.id);
+    log(V.log.broke.replace('{v}', n), 'corrupt'); fx({ k: 'float', x: S.p.x, y: S.p.y, t: '背棄', c: 'corrupt' });
+    beat({ k: 'vow', out: 'broke', name: n });
+    S.vow = null;
+    E.addCorruption(V.breakCorr);
+  }
+  function vowKill(lv, m) {
+    if (!S.vow || S.vow.area !== lv.id || m.summoned || m.phantom) return;
+    if (++S.vow.kills < S.vow.need) return;
+    const n = vowName(S.vow.id);
+    log(D.VOW.log.kept.replace('{v}', n), 'sys'); fx({ k: 'float', x: S.p.x, y: S.p.y, t: '守住誓言', c: 'holy' });
+    beat({ k: 'vow', out: 'kept', name: n });
+    S.vow = null; S.vowPick = true;
+  }
+  // 換區域時：不歸（從山上回營地）、獨行（帶傭兵進山）、計數換到新的一區
+  function vowEnter(prev, lv) {
+    if (S.vowLoot && S.vowLoot !== lv.id) S.vowLoot = null;
+    if (!S.vow) return;
+    if (lv.area.type === 'camp') { if (S.vow.id === 'home' && vowField(prev)) vowBroke(); return; }
+    if (chOf(lv) !== 5) return;
+    if (S.vow.id === 'solo' && S.allies.some(a => a.mid)) { vowBroke(); return; }
+    if (S.vow.area === lv.id) return;
+    if (S.vow.area) log(D.VOW.log.restart.replace('{v}', vowName(S.vow.id)), 'sys');
+    vowStart(lv);
+  }
+  E.vowReward = function (k) {
+    const V = D.VOW;
+    if (!S.vowPick || !V.rewards.some(r => r.id === k)) return false;
+    S.vowPick = false;
+    if (k === 'xp') { const n = Math.round(D.xpNeed(S.p.lvl) * V.xpPct / 100); gainXp(n); log(V.log.xp.replace('{n}', n), 'loot'); }
+    if (k === 'loot') { S.vowLoot = S.lv.id; log(V.log.loot, 'loot'); }
+    if (k === 'purify') { E.addCorruption(-V.purify); log(V.log.purify, 'heal'); }
+    save(); return true;
+  };
+  E.vowInfo = () => !S.vow ? null : Object.assign({ name: vowName(S.vow.id), pct: S.vow.need ? Math.min(100, Math.round(100 * S.vow.kills / S.vow.total)) : null }, S.vow);
+  E.vowPick = () => !!S.vowPick;
+  E.vowLoot = () => !!(S.vowLoot && S.lv && S.vowLoot === S.lv.id);
+
   // 黑暗祭壇
   E.shrineHere = function () {
     const sh = S.lv.shrine;
@@ -1746,6 +2103,10 @@
     for (const mp of (lv.mpend || []).slice()) if (mp.land <= S.turn) {
       lv.mpend.splice(lv.mpend.indexOf(mp), 1);
       fx({ k: 'area', cells: mp.cells, c: mp.c });
+      if (mp.toHoly) {   // 大誓約的審判：地板變成聖光格（記在 lv.dh，存檔時一起存）
+        for (const [x, y] of mp.cells) { const i = x + y * lv.w; if (lv.map[i] === T.FLOOR) { lv.map[i] = T.HOLY; (lv.dh = lv.dh || []).push(i); } }
+        log(D.OATH.waved, 'warn'); continue;
+      }
       for (const u of [p].concat(S.allies)) {
         if (!alive(u) || !mp.cells.some(([x, y]) => x === u.x && y === u.y)) continue;
         const n = R().int(mp.lo, mp.hi);
@@ -1827,6 +2188,7 @@
     stormTick();
     tideTick();
     sanityTick();
+    holyTick();
     // 冷卻與增益
     for (const k in p.cd) { p.cd[k]--; if (p.cd[k] <= 0) delete p.cd[k]; }
     if (p.buffs.thirst && CG.stage(p.corr) >= D.AMBER.deepStage && p.hp > 1) { p.hp -= D.AMBER.deepDrain; fx({ k: 'float', x: p.x, y: p.y, t: '-' + D.AMBER.deepDrain, c: 'corrupt' }); }
@@ -2008,10 +2370,10 @@
     const lvls = {};
     for (const id in S.levels) {
       const lv = S.levels[id];
-      lvls[id] = { seen: Array.from(lv.seen).join(''), mons: lv.mons, items: lv.items, ground: lv.ground, pend: lv.pend, shrine: lv.shrine || null, event: lv.event || null, mpend: lv.mpend || [], hazard: lv.hazard || [], corpses: lv.corpses || [], traps: lv.traps || [], rain: lv.rain || [], dq: lv.dq || [], tide: lv.tide || null, dw: lv.dw || [] };
+      lvls[id] = { seen: Array.from(lv.seen).join(''), mons: lv.mons, items: lv.items, ground: lv.ground, pend: lv.pend, shrine: lv.shrine || null, event: lv.event || null, mpend: lv.mpend || [], hazard: lv.hazard || [], corpses: lv.corpses || [], traps: lv.traps || [], rain: lv.rain || [], dq: lv.dq || [], tide: lv.tide || null, dw: lv.dw || [], dh: lv.dh || [] };
     }
     // ns：遊戲代號；ext：分支版本自己的欄位放這裡，不影響主線讀檔
-    return JSON.stringify({ v: FP.CONFIG.saveVersion, ns: FP.CONFIG.game, ext: S.ext || {}, roster: S.roster, allyIds: S.allies.map(a => a.uid), seed: S.seed, turn: S.turn, gold: S.gold, uid, p: S.p, cur: S.lv.id, levels: lvls, flags: S.flags, wps: S.wps, portal: S.portal, vassals: S.vassals || [], beats: S.beats || [], bounty: S.bounty || 0, hunt: { left: S.huntLeft || [], dead: S.huntDead || [], seen: S.huntSeen || [], cd: S.hunterCd || 0 }, log: S.log.slice(-12), dead: S.dead, at: S.savedAt || 0 });
+    return JSON.stringify({ v: FP.CONFIG.saveVersion, ns: FP.CONFIG.game, ext: S.ext || {}, roster: S.roster, allyIds: S.allies.map(a => a.uid), seed: S.seed, turn: S.turn, gold: S.gold, uid, p: S.p, cur: S.lv.id, levels: lvls, flags: S.flags, wps: S.wps, portal: S.portal, vassals: S.vassals || [], beats: S.beats || [], bounty: S.bounty || 0, endPending: !!S.endPending, vow: S.vow || null, vowLoot: S.vowLoot || null, vowPick: !!S.vowPick, hunt: { left: S.huntLeft || [], dead: S.huntDead || [], seen: S.huntSeen || [], cd: S.hunterCd || 0 }, log: S.log.slice(-12), dead: S.dead, at: S.savedAt || 0 });
   };
   // v1／v2 存檔的怪物：狀態欄位搬進 status
   function migrateMon(m) {
@@ -2050,9 +2412,10 @@
       lv.dq = ld.dq || []; for (const i of lv.dq) if (lv.map[i] === T.FLOOR) lv.map[i] = T.QUICK;
       lv.tide = ld.tide || null; if (lv.tide && lv.tide.high && lv.tidal) for (const i of lv.tidal) lv.map[i] = T.SEA;
       lv.dw = ld.dw || []; for (const i of lv.dw) lv.map[i] = T.WALL;   // 安瑟拉長進來的樹牆
+      lv.dh = ld.dh || []; for (const i of lv.dh) if (lv.map[i] === T.FLOOR) lv.map[i] = T.HOLY;   // 大誓約變出來的聖光格
       S.levels[id] = lv;
     }
-    S.flags = d.flags || {}; S.wps = d.wps || ['camp']; S.portal = d.portal || null; S.vassals = d.vassals || []; S.beats = d.beats || []; S.bounty = d.bounty || 0;
+    S.flags = d.flags || {}; S.wps = d.wps || ['camp']; S.portal = d.portal || null; S.vassals = d.vassals || []; S.beats = d.beats || []; S.bounty = d.bounty || 0; S.endPending = !!d.endPending; S.vow = d.vow || null; S.vowLoot = d.vowLoot || null; S.vowPick = !!d.vowPick;
     { const h = d.hunt || {}; S.huntLeft = h.left || []; S.huntDead = h.dead || []; S.huntSeen = h.seen || []; S.hunterCd = h.cd || 0; }
     if (!S.wps.includes('camp')) S.wps.unshift('camp');
     S.lv = S.levels[d.cur];
@@ -2096,14 +2459,21 @@
   const closeMult = m => cheb(S.p.x, S.p.y, m.x, m.y) <= 1 ? 0.7 : 1;   // 貼身射擊 −30%
   E.shoot = function (m) {
     if (S.dead || !E.canShoot(m)) return false;
+    if (dazed()) return true;
     const d = arrow(m.x, m.y);
     attackMon(m, closeMult(m), { noLunge: true, delay: d, verb: '你的箭射中' });
     endTurn(); return true;
   };
 
   // ---------- 玩家指令（回傳 true＝畫面要更新） ----------
+  // 被鐘聲震暈：這回合什麼都做不了
+  function dazed() {
+    if (!S.p.status.daze || E.inCamp()) return false;
+    delete S.p.status.daze; log(D.HOLY.log.dazed, 'warn'); endTurn(); return true;
+  }
   E.move = function (dx, dy, talkAlly) {
     if (S.dead) return false;
+    if (dazed()) return true;
     if (S.p.status.panic && !E.inCamp()) { const d = R().pick(DIR8); dx = d[0]; dy = d[1]; }   // 恐慌：腳不聽使喚，亂走
     if (S.mode === 'target') return E.castDir(dx, dy);
     const lv = S.lv, p = S.p, nx = p.x + dx, ny = p.y + dy;
@@ -2122,6 +2492,7 @@
       const why = p.status.stuck; delete p.status.stuck; log(why === 'vine' ? '你扯斷纏在腳上的根。' : '你拚命把腳從沙裡拔出來。', 'floor'); endTurn(); return true;
     }
     S.lastDir = [dx, dy]; S.lastMoveTurn = S.turn;
+    { const vb = vowBoss('hunter'); if (vb && cheb(nx, ny, vb.x, vb.y) > cheb(p.x, p.y, vb.x, vb.y)) vowBreak(vb); }   // 灰羽獵人違背「不後退」
     const al = S.allies.find(a => a.x === nx && a.y === ny && alive(a));
     // 營地裡撞到自己帶的傭兵：可以跟他說話（M7-4）；野外照舊換位置
     if (al && al.mid && talkAlly && E.inCamp()) { S.talk = { merc: al.mid }; return 'talk'; }
@@ -2133,7 +2504,7 @@
     if (t === T.UP) log('這裡有往上的出口（按「樓梯」）。', 'floor');
     if (t === T.NEXT) log(`這條路通往${D.AREAS[lv.area.next].name}（按「樓梯」）。`, 'floor');
     if (E.eventHere()) log(`${D.EVENTS[lv.event.id].icon} 這裡有些東西。`, 'floor');
-    if (E.shrineHere()) log('⛧ 你站在一座黑暗祭壇上。', 'corrupt');
+    { const sh = E.shrineHere(); if (sh) sh.type === 'oath' ? log('🛐 你站在一座誓言祭壇前。', 'sys') : log('⛧ 你站在一座黑暗祭壇上。', 'corrupt'); }
     if (t === T.WP) touchWaypoint();
     if (t === T.QUICK) { p.status.stuck = 1; log('腳下一軟——你陷進了流沙，下一步得先把腳拔出來。', 'warn'); }
     endTurn();
@@ -2149,7 +2520,16 @@
   };
   E.eventDef = id => D.EVENTS[id];
   // need.stage：腐化至少到這一階；need.maxStage：腐化最多到這一階（第 4 章「帶蘭希離開」）
-  const needOk = n => !n || ((n.stage == null || CG.stage(S.p.corr) >= n.stage) && (n.maxStage == null || CG.stage(S.p.corr) <= n.maxStage));
+  // M12-7：need.flag 要有這個旗標；need.noWarden 走過取代路線的人看不到；need.orWarden 走過取代路線就不看 stage
+  const needOk = n => {
+    if (!n) return true;
+    const st = CG.stage(S.p.corr);
+    if (n.flag && !S.flags[n.flag]) return false;
+    if (n.noWarden && anyWarden()) return false;
+    if (n.stage != null && st < n.stage && !(n.orWarden && anyWarden())) return false;
+    if (n.maxStage != null && st > n.maxStage) return false;
+    return true;
+  };
   E.eventText = id => { const d = D.EVENTS[id]; return (d.textBy && d.textBy[S.p.cls]) || d.text; };
   E.eventOptions = function (id) {
     return D.EVENTS[id].opts.map((o, i) => ({ i, o })).filter(({ o }) => needOk(o.need));
@@ -2161,7 +2541,7 @@
     ev.used = true;
     const f = o.fx || {}, p = S.p;
     const see = [def.seeBy && def.seeBy[p.cls], o.see].filter(Boolean).join('。');
-    beat({ k: 'event', id: ev.id, title: def.title, choice: !!def.choice, pick: o.t, area: S.lv.area.name, ...(see ? { see } : {}) });
+    beat({ k: 'event', id: ev.id, title: def.title, choice: !!def.choice, pick: o.t, area: S.lv.area.name, ...(see ? { see } : {}), ...(o.speak ? { speak: true } : {}) });
     if (o.log) log(o.log, def.choice ? 'boss' : 'sys');
     if (f.flag) S.flags[f.flag] = true;
     if (def.choice) S.flags[ev.id + '_done'] = true;
@@ -2178,6 +2558,20 @@
     if (f.san) { const d = addSanity(f.san, def.title, true); if (d) log(`理智 ${d}。`, 'corrupt'); }
     if (f.sanFull && sanOn()) { S.p.san = E.sanMax(); log('理智回滿了。', 'heal'); }
     if (ev.id === 'c10') cityFaction(S.lv);
+    if (ev.id === 'c13') {   // 大審判
+      if (f.flag === 'c13_confess') {
+        E.addCorruption(-D.C13.confessCorr); S.flags.hanyi_join = true; recalc(); p.hp = Math.min(p.hp, S.st.maxhp);
+        log(`腐化 −${D.C13.confessCorr}，生命上限永久 −${D.C13.confessHp}%。`, 'heal');
+      }
+      if (f.flag === 'c13_duel') duelPack(S.lv);
+      for (const L of Object.values(S.levels)) cityFaction(L);
+    }
+    if (ev.id === 'c15') {   // 結局
+      const en = D.ENDINGS[f.flag];
+      S.flags.ending = f.flag; S.endPending = true;
+      log(`【結局　${en.name}】`, 'boss');
+      beat({ k: 'ending', id: f.flag, name: en.name, speak: !!o.speak });
+    }
     if (ev.id === 'c11' && sanOn()) S.p.san = Math.min(S.p.san, E.sanMax());
     if (ev.id === 'c12') {
       if (f.flag === 'c12_accept') { recalc(); log(`所有屬性 +${D.C12.attrAll}。`, 'corrupt'); }
@@ -2190,7 +2584,7 @@
       const title = D.CLASSES[p.cls].title || '斷誓者';
       D.CH4_END.forEach(t => log(t, 'boss'));
       beat({ k: 'chend', ch: 4, title, route: f.flag });
-      log('（第 5 章將在之後的版本開放。）', 'sys');
+      log(E.ch5Open() ? '🏔 往北的路通了：想繼續第 5 章，就在傳送點選「前往誓約之巔」。' : '（第 5 章將在之後的版本開放。）', 'sys');
     }
     if (f.flag === 'c4_burn') for (const L of Object.values(S.levels)) if (L.id === 'city' || (L.area && L.area.id === 'city')) L.mons = L.mons.filter(m => m.type !== 'addict');
     if (ev.id === 'c7' && f.flag === 'c7_truth') {   // 說出真相：看腐化
@@ -2231,6 +2625,53 @@
     }
     save(); return true;
   };
+  // 大審判的決鬥：法庭的聖騎士圍成一圈，最強的幾個走進來
+  function duelPack(lv) {
+    const p = S.p, spots = [];
+    for (let r = 2; r <= 4 && spots.length < 12; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++)
+      if (Math.max(Math.abs(dx), Math.abs(dy)) === r && passable(lv, p.x + dx, p.y + dy) && !unitAt(p.x + dx, p.y + dy)) spots.push([p.x + dx, p.y + dy]);
+    let n = 0;
+    for (let k = 0; k < D.C13.duelN && spots.length; k++) {
+      const [x, y] = spots.splice(R().int(0, spots.length - 1), 1)[0], m = makeMonster('paladin', lv.area.mlvl + 1, x, y, R());
+      makeElite(m, R()); Object.assign(m, { duel: true, awake: true, provoked: true, faction: 'enemy', fr: 1 });
+      lv.mons.push(m); n++;
+    }
+    return n;
+  }
+  function duelWon(lv) {
+    S.flags.c13_duel_win = true;
+    log(D.C13.duelWin, 'boss');
+    const pool = D.UNIQUES.filter(u => !u.boss && !u.fixed && D.BASES[u.base].tier === 5);
+    if (pool.length) { const u = R().pick(pool), it = makeUnique(u, lv.area.mlvl); placeItem(S.p.x, S.p.y, { kind: 'gear', item: it }); log(`寒衣交給你：${u.name}。`, 'rare'); }
+    for (const L of Object.values(S.levels)) cityFaction(L);
+    beat({ k: 'duel' });
+  }
+  // 結局畫面（M12-7）
+  E.endPending = () => !!S.endPending;
+  E.closeEnding = () => { S.endPending = false; save(); return true; };
+  E.endingInfo = function () {
+    const id = S.flags.ending; if (!id) return null;
+    const en = D.ENDINGS[id], p = S.p, c = D.CLASSES[p.cls];
+    const picks = [];
+    for (const [eid, label] of D.ENDINGS.chapters) {
+      const def = D.EVENTS[eid]; if (!def) continue;
+      const o = def.opts.find(o => o.fx && o.fx.flag && S.flags[o.fx.flag]);
+      if (o) picks.push({ label, pick: o.t });
+    }
+    return { id, name: en.name, text: en.text, who: p.pname || c.defName, cls: c.name, lvl: p.lvl,
+      peak: D.CORRUPTION.stages[p.corr.peak || 0], now: D.CORRUPTION.stages[CG.stage(p.corr)], picks, turns: S.turn };
+  };
+  // 後日談：請 AI 為營地每一位還在的同伴演一段
+  E.requestAfter = function () {
+    if (!S.flags.ending) return false;
+    const camp = D.CAMPS[ch5CampId()];
+    const keep = S.lv; S.lv = Object.assign({}, keep, { campId: ch5CampId() });
+    const who = camp.npcs.filter(n => !n.noAI && npcShown(n)).map(n => n.name);
+    S.lv = keep;
+    for (const r of S.roster || []) if (r.mid && !who.includes(r.name)) who.push(r.name);
+    beat({ k: 'after', ending: D.ENDINGS[S.flags.ending].name, who: [...new Set(who)] });
+    save(); return true;
+  };
   // 給 AI 的狀態快照（只放演出需要的，不放數字細節）
   const FLAG_TXT = {
     note_scout: '讀過斥候的字條', note_swamp: '找到學者助手的筆記', note_bell: '讀過鐘樓的禱詞', dead_keeper: '擊敗守墓人',
@@ -2246,6 +2687,7 @@
     c6_seal: '第 2 章抉擇三：以女王的血封印第二封印', c6_devour: '第 2 章抉擇三：吞噬第二封印的核心', ch2_warden: '第 2 章抉擇三：取代第二封印的看守者，沉沙商都成為主角的第二座城',
     kira_alive: '綺菈活了下來，但從此被綁在金頂宮', kira_gone: '綺菈自己選擇用命封住了第二封印',
     ch4_start: '來到鏡湖岸邊的湖岸營地，湖面映著倒懸之城（第 4 章）',
+    ch5_start: '來到誓約之巔的山腳（第 5 章，最終章）',
     ch3_start: '搭走私船灰鷗號來到霧雨港外（第 3 章）', seth_saved: '從慈光救護院救出瘟疫醫生賽斯，他上了灰鷗號', vio_met: '在腐林外圍遇見守林人薇歐',
     note_queue: '在雨碼頭看到排隊領聖水、手背長根的人', note_ship: '在沉船裡找到線索：第一批聖水是從森林運出港的', dead_captain: '擊敗沉船墓場的溺死的船長',
     c7_block: '第 3 章抉擇一：擋下慈光會的遊行，把被押的人帶上灰鷗號', c7_join: '第 3 章抉擇一：喝下聖水、混進慈光會的遊行', c7_truth: '第 3 章抉擇一：在遊行前把聖水的真相說出來',
@@ -2262,6 +2704,14 @@
     c12_free: '第 4 章抉擇三：帶蘭希離開，倒懸之城崩塌沉回湖底；蘭希跟主角回到湖岸營地',
     dead_ago: '在沉沒的聖堂擊敗第一位斷誓者・亞戈（他說：深淵裡只有人丟掉的自己）', dead_mirror: '在深淵之心擊敗自己的倒影（第 4 章通關）',
     c9_hold: '第 3 章抉擇三：讓根繼續撐著第三封印（港口一輩子離不開聖水；薇歐留在森林）', c9_self: '第 3 章抉擇三：斬斷所有的根，由主角自己當根（全港痊癒、聖水消失；薇歐自由了）',
+    note_pilgrim: '在朝聖之路看見三百年來沒走到山頂的朝聖者，懷裡都抱著誓言', dead_sword: '在劍塚打倒劍之聖者（他說：向神祈禱了三百年，神從來沒有回應過）',
+    c13_confess: '第 5 章抉擇一：在大審判認罪受罰（寒衣親手扶起主角，到營地來了）', c13_duel: '第 5 章抉擇一：要求以決鬥代替審判', c13_duel_win: '在大審判的決鬥打贏了，白燭判主角無罪',
+    c13_tear: '第 5 章抉擇一：撕掉判決書，白燭聖城全城敵對',
+    c14_ring: '第 5 章抉擇二：替鐘之聖者敲鐘，記起每一個死去的人', c14_silence: '第 5 章抉擇二：讓鐘就此沉默，鐘之聖者終於睡著了', c14_abyss: '第 5 章抉擇二：把鐘聲裡的名字全交給深淵',
+    saint7_met: '在七聖者之廳見到第七位聖者（神從沒回應過任何人；大誓約是七位聖者彼此立的；每三百年續約一次，今年就是第三百年）',
+    dead_oath: '在誓約之巔打倒大誓約（全破）',
+    c15_oath: '結局：主角以自己的名字立下新的大誓約，成為第八位聖者，留在山頂', c15_break: '結局：主角打破大誓約，神聖之力和深淵一起消失，世界上不再有聖騎士與墮落者',
+    c15_abyss: '結局：主角吞下大誓約，成為深淵之主', c15_together: '結局：蘭希和營地裡願意的人跟主角一起分擔新的大誓約',
     c9_devour: '第 3 章抉擇三：吞噬第三封印的核心', ch3_warden: '第 3 章抉擇三：取代第三封印的看守者，腐林成了主角的第三座城', vio_forest: '薇歐留在森林裡'
   };
   E.snapshot = function () {
@@ -2276,6 +2726,11 @@
       vassals: (S.vassals || []).map(v => v.name),
       ...(S.flags.ch2_start && chOf(S.lv) === 2 ? { bounty: E.bountyStage().name } : {}),
       ...(E.sanity() != null ? { sanity: E.sanity(), sanityState: D.SANITY.see[E.sanStage()] } : {}),
+      ...(chOf(S.lv) === 5 && S.lv.area.holyf ? { paladins: E.holyFactionLabel() } : {}),
+      ...(chOf(S.lv) === 5 && S.p.buffs.ward ? { ward: '掛著淨化護符，聖光與聖騎士把主角當成還乾淨的人' } : {}),
+      ...(S.vow ? { vow: `立下了誓言「${(D.VOW.list.find(v => v.id === S.vow.id) || {}).name}」，還沒守住也還沒背棄` } : {}),
+      ...(S.flags.ending ? { ending: D.ENDINGS[S.flags.ending].name } : {}),
+      ...(S.flags.ch5_start ? { ch5From: ({ c12_break: '擊碎了自己的倒影', c12_accept: '接納了倒影、和它合而為一', ch4_warden: '登上了倒懸王座，倒懸之城跟著浮到山腳', c12_free: '帶著燈之聖者蘭希離開了倒懸之城' })[summitRoute()] } : {}),
       ...(S.flags.ch4_start ? { ch4From: ({ c9_hold: '讓根繼續撐著第三封印', c9_self: '斬斷所有的根、自己當根', c9_devour: '吞噬了第三封印的核心', ch3_warden: '取代了第三封印的看守者' })[lakeRoute()] } : {}),
       ...(S.flags.ch3_start ? { ch3From: ({ c6_seal: '以女王的血封印了第二封印', c6_devour: '吞噬了第二封印的核心', ch2_warden: '取代了第二封印的看守者' })[sailRoute()] } : {}),
       ...(p.buffs.amber ? { amber: '正在黑琥珀的效果裡' } : p.buffs.thirst ? { amber: '黑琥珀退了，正在乾渴' } : {}),
@@ -2392,7 +2847,7 @@
     S.wpOpen = true;
   }
   E.waypoints = () => Object.keys(D.AREAS).filter(id => S.wps.includes(id)).map(id => ({ id, ch: D.AREAS[id].ch || 1,
-    name: id === 'camp' ? D.CAMPS[ch1CampId()].name : id === 'camp4' ? D.CAMPS[ch4CampId()].name : D.AREAS[id].name, here: id === S.lv.id, sealed: id === 'city' && E.citySealed() }));
+    name: id === 'camp' ? D.CAMPS[ch1CampId()].name : id === 'camp4' ? D.CAMPS[ch4CampId()].name : id === 'camp5' ? D.CAMPS[ch5CampId()].name : D.AREAS[id].name, here: id === S.lv.id, sealed: id === 'city' && E.citySealed() }));
   // 南下（M8-1）：打完院長、做完抉擇三後，第 1 章營地的傳送點可以跟商隊南下；不強迫，也能隨時回第 1 章
   E.ch2Open = () => !!(FP.CONFIG.ch2 || (window.localStorage && (() => { try { return localStorage.getItem('fp-ch2') === '1'; } catch (e) { return false; } })()));
   E.canGoSouth = () => E.ch2Open() && !!S.flags.c3_done && !S.wps.includes('camp2');
@@ -2463,6 +2918,32 @@
     log('📜 第 4 章「倒懸之城」開始。湖岸營地的傳送點可以隨時送你回前三章。', 'sys');
     save(); return true;
   };
+  // 前往誓約之巔（M12-1）：第 4 章抉擇三之後，湖岸營地（或城門）的傳送點可以往北走；不強迫，也能隨時回前四章
+  E.ch5Open = () => !!(FP.CONFIG.ch5 || (window.localStorage && (() => { try { return localStorage.getItem('fp-ch5') === '1'; } catch (e) { return false; } })()));
+  E.canGoSummit = () => E.ch5Open() && !!S.flags.c12_done && !S.wps.includes('camp5');
+  const summitRoute = () => S.flags.c12_free ? 'c12_free' : S.flags.ch4_warden ? 'ch4_warden' : S.flags.c12_accept ? 'c12_accept' : 'c12_break';
+  E.summitRoute = summitRoute;
+  E.goSummit = function () {
+    if (!E.canGoSummit()) return false;
+    S.wpOpen = false;
+    const F = S.flags, route = summitRoute(), A = D.SUMMIT;
+    // 最終會合（M12-2）：湖岸營地（或城門）現在有誰，就有誰跟上山；山上營地標了 follow5 的人才會出現
+    const keep = S.lv;
+    S.lv = Object.assign({}, keep || {}, { campId: ch4CampId() });
+    const here = D.CAMPS[ch4CampId()].npcs.filter(n => npcShown(n)).map(n => n.id);
+    S.lv = keep;
+    for (const n of D.CAMPS[ch5CampId()].npcs) if (n.follow5 && here.includes(n.id)) F['sum_' + n.id] = true;
+    F.ch5_start = true;
+    S.wps.push('camp5');
+    if (route === 'c12_free' && !S.wps.includes('stair1')) S.wps.push('stair1');   // 蘭希知道近路
+    S.portal = null;
+    beat({ k: 'summit', see: A.see[route], route });
+    enterLevel('camp5', 'start');
+    A.lines.forEach(t => log(t, 'boss'));
+    log(A.log[route], route === 'c12_break' || route === 'c12_free' ? 'sys' : 'corrupt');
+    log('📜 第 5 章「誓約之巔」開始。山腳營地的傳送點可以隨時送你回前四章。', 'sys');
+    save(); return true;
+  };
   E.useWaypoint = function (id) {
     S.wpOpen = false;
     if (!S.wps.includes(id) || id === S.lv.id) return false;
@@ -2479,7 +2960,7 @@
   }
   E.wait = function () { if (S.dead) return false; endTurn(); return true; };
   // 測試用：直接摸到內部函式（遊戲本身不用）
-  Object.assign(E, { _allyMelee: allyMelee, _allyShoot: allyShoot, _monAttackAlly: monAttackAlly, _makeMonster: (t, l, x, y) => makeMonster(t, l, x, y, R()), _damageMon: damageMon, _monAttackOnce: monAttackOnce, _monAct: monAct, _hurtPlayer: hurtPlayer,
+  Object.assign(E, { _pay: pay, _allyMelee: allyMelee, _allyShoot: allyShoot, _monAttackAlly: monAttackAlly, _makeMonster: (t, l, x, y) => makeMonster(t, l, x, y, R()), _damageMon: damageMon, _monAttackOnce: monAttackOnce, _monAct: monAct, _hurtPlayer: hurtPlayer,
     _dist: () => bfsMulti(S.lv, hostilesOf({ faction: 'enemy' }).map(u => [u.x, u.y])) });
 
   E.pickup = function () {
@@ -2513,6 +2994,8 @@
   // ---------- 技能 ----------
   function pay(sk) {
     S.p.mp -= sk.mp;
+    if (sk.elem === 'fire') { const m = vowBoss('mage'); if (m) vowBreak(m); }
+    if (sk.corr != null && vowOn('fall')) vowBroke();   // 誓言「不墮」   // 灰燼術士違背「不讓火離開手」
     if (sk.hp) { S.p.hp -= sk.hp; fx({ k: 'float', x: S.p.x, y: S.p.y, t: '-' + sk.hp, c: 'dark' }); }
     if (sk.corrUse) { S.p.corrAcc = (S.p.corrAcc || 0) + sk.corrUse; if (S.p.corrAcc >= 1) { const n = Math.floor(S.p.corrAcc); S.p.corrAcc -= n; E.addCorruption(n); } }
     if (sk.cd) S.p.cd[sk.id] = sk.cd + 1;   // +1：本回合結束時就會先扣一次
@@ -2527,6 +3010,7 @@
   E.skill = function (id) {
     if (S.dead || !id) return false;
     if (S.p.status.panic) { log('你慌得連咒文都想不起來。（恐慌中不能放技能）', 'warn'); return false; }
+    if (S.mode !== 'target' && dazed()) return true;
     const sk = D.SKILLS[id], L = slx(id);
     if (!sk || !L) return false;
     if (S.mode === 'target' && S.pending === id) { S.mode = 'normal'; S.pending = null; log('取消技能。'); return true; }
@@ -2987,8 +3471,14 @@
       const d = addSanity(pd.calm); log(`你點起安神香，深吸一口。腦子裡的雜音退了下去（理智 +${Math.round(d)}）。`, 'heal');
       fx({ k: 'float', x: S.p.x, y: S.p.y, t: '理智+' + Math.round(d), c: 'heal' });
     }
+    if (pd.ward) {
+      S.p.buffs.ward = { t: pd.ward + 1 };
+      log(D.HOLY.log.ward, 'heal'); fx({ k: 'float', x: S.p.x, y: S.p.y, t: '淨化護符', c: 'holy' });
+      for (const L of Object.values(S.levels)) cityFaction(L);
+    }
     if (pd.heal) { const b = S.p.hp; S.p.hp = Math.min(S.st.maxhp, S.p.hp + Math.round(pd.heal * pk)); log(`你喝下${it.name}，恢復 ${S.p.hp - b} 點生命。`, 'heal'); fx({ k: 'float', x: S.p.x, y: S.p.y, t: '+' + (S.p.hp - b), c: 'heal' }); }
     if (pd.mana) { const b = S.p.mp; S.p.mp = Math.min(S.st.maxmp, S.p.mp + Math.round(pd.mana * pk)); log(`你喝下${it.name}，恢復 ${S.p.mp - b} 點法力。`, 'heal'); fx({ k: 'float', x: S.p.x, y: S.p.y, t: '+' + (S.p.mp - b), c: 'mana' }); }
+    if (vowOn('drink')) vowBroke();   // 誓言「不飲」
     S.p.belt[i] = null;
     const refill = S.p.bag.findIndex(b => b.kind === 'pot' && b.type === it.type);
     if (refill >= 0) S.p.belt[i] = S.p.bag.splice(refill, 1)[0];
@@ -3317,6 +3807,7 @@
     S.gold -= lost; S.dead = false;
     S.p.hp = S.st.maxhp; S.p.mp = S.st.maxmp; S.target = null; S.mode = 'normal'; S.turnPending = false;
     S.p.buffs = {}; S.p.status = {}; recalc();
+    if (S.vow) { log(D.VOW.log.dead.replace('{v}', vowName(S.vow.id)), 'sys'); S.vow = null; }   // 倒下：誓言作廢，不算背棄
     enterLevel(homeCamp(), 'start');
     log(`你在${campName()}醒來，遺失了 ${lost} 金幣。`, 'sys');
     save(); return true;

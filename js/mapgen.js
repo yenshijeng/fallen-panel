@@ -165,6 +165,21 @@
         for (const [dx, dy] of DIR8) { const j = c + dx + dy * w; if (j >= 0 && j < w * h && ok(j) && rng() < 0.45) m[j] = T.QUICK; }
       }
     }
+    // 聖光格（M12-3）：一小片一小片的發光石板，離入口遠一點
+    if (G.holy) {
+      const ev = lv.eventPos ? lv.eventPos.x + lv.eventPos.y * w : -1;
+      const ok = i => m[i] === T.FLOOR && dist[i] > 5 && i !== ev;
+      const cand = []; for (let i = 0; i < w * h; i++) if (ok(i)) cand.push(i);
+      const want = Math.round(cand.length * G.holy); let got = 0;
+      for (let k = 0; k < 60 && got < want && cand.length; k++) {
+        const q = [rng.pick(cand)], size = 3 + ((rng() * 6) | 0); let n = 0;
+        while (q.length && n < size && got < want) {
+          const c = q.shift(); if (!ok(c)) continue;
+          m[c] = T.HOLY; n++; got++;
+          for (const [dx, dy] of DIR8) { const j = c + dx + dy * w; if (j >= 0 && j < w * h && ok(j) && rng() < 0.55) q.push(j); }
+        }
+      }
+    }
     // 潮間帶（M9-3）：低處一大片一大片，離入口遠一點；退潮是地面，漲潮會被淹掉
     if (G.tide) {
       const ev = lv.eventPos ? lv.eventPos.x + lv.eventPos.y * w : -1;

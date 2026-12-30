@@ -41,6 +41,11 @@
     const ids4 = Object.keys(D.AREAS).filter(id => D.AREAS[id].type !== 'camp' && D.AREAS[id].ch === 4), base4 = base3 + ids3.length + 1;
     ids4.forEach((id, i) => { if (seen(id) && base4 + i + 1 >= deep) { deep = base4 + i + 1; deepName = D.AREAS[id].name; } });
     if (S.flags.dead_mirror) { deep = base4 + ids4.length + 1; deepName = '第 4 章通關'; }
+    // 第 5 章接著往下數（M12-1）；打倒大誓約＝全破
+    const ids5 = Object.keys(D.AREAS).filter(id => D.AREAS[id].type !== 'camp' && D.AREAS[id].ch === 5), base5 = base4 + ids4.length + 1;
+    ids5.forEach((id, i) => { if (seen(id) && base5 + i + 1 >= deep) { deep = base5 + i + 1; deepName = D.AREAS[id].name; } });
+    if (S.flags.dead_oath) { deep = base5 + ids5.length + 1; deepName = '全破'; }
+    if (S.flags.ending && D.ENDINGS && D.ENDINGS[S.flags.ending]) deepName = '全破：' + D.ENDINGS[S.flags.ending].name;   // 排行榜另外記是哪一種結局
     const c = D.CLASSES[p.cls];
     return { name: p.pname || c.defName, lv: p.lvl | 0, deep, deepName, job: c.name };
   };

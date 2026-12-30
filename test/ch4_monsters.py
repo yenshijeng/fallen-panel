@@ -63,7 +63,7 @@ with sync_playwright() as p:
     st = E(SET + "S.p.buffs.frost={t:20,red:10};S.p.buffs.thirst={t:5};const m=put('scavenger',1,0);m.dmin=m.dmax=1;S.st.defTotal=0;for(let i=0;i<30&&S.p.buffs.frost;i++){S.turnPending=true;E.finishTurn();}return [!S.p.buffs.frost, !!S.p.buffs.thirst]")
     check('拾荒者：打中你時摸走一個增益（乾渴這種壞效果不算）', st == [True, True], st)
     # 鎖鏈
-    ch = E(SET + "const m=put('chainBeast',3,0);m.dmin=m.dmax=1;S.st.defTotal=0;S.st.dodge=0;const x0=S.p.x;for(let i=0;i<40&&S.p.x===x0;i++){S.turnPending=true;E.finishTurn();}return [x0,S.p.x]")
+    ch = E(SET + "for(let i=1;i<=3;i++)S.lv.map[S.p.x+i+S.p.y*S.lv.w]=D.TILE.FLOOR;const m=put('chainBeast',3,0);m.dmin=m.dmax=1;S.st.defTotal=0;S.st.dodge=0;const x0=S.p.x;for(let i=0;i<40&&S.p.x===x0;i++){if(Math.max(Math.abs(m.x-S.p.x),Math.abs(m.y-S.p.y))<2){m.x=x0+3;m.y=S.p.y;m.cd.chain=0;}S.turnPending=true;E.finishTurn();}return [x0,S.p.x]")  # 沒命中就讓牠退回 3 格再甩一次
     check('鎖鏈怪：3 格內甩鎖鏈，命中把你拉近一格', ch[1] == ch[0] + 1, ch)
     # 深淵之手：纏住
     ah = E(SET + "const m=put('abyssHand',1,0);m.dmin=m.dmax=1;S.st.defTotal=0;let got=false;for(let i=0;i<30&&!got;i++){S.turnPending=true;E.finishTurn();got=S.p.status.stuck==='vine';}return [got, m.x===S.p.x+1]")

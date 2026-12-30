@@ -3,7 +3,7 @@
   const FP = window.FP;
   const D = FP.DATA = {};
 
-  D.TILE = { WALL: 0, FLOOR: 1, DOWN: 2, UP: 3, TENT: 4, FIRE: 5, PORTAL: 6, WP: 7, BOX: 8, NEXT: 9, WATER: 10, QUICK: 11, TIDE: 12, SEA: 13 };   // QUICK：流沙（走得進去，下一回合動不了）；TIDE：潮間帶（退潮時是地面）；SEA：漲潮時淹掉的潮間帶
+  D.TILE = { WALL: 0, FLOOR: 1, DOWN: 2, UP: 3, TENT: 4, FIRE: 5, PORTAL: 6, WP: 7, BOX: 8, NEXT: 9, WATER: 10, QUICK: 11, TIDE: 12, SEA: 13, HOLY: 14 };   // QUICK：流沙（走得進去，下一回合動不了）；TIDE：潮間帶（退潮時是地面）；SEA：漲潮時淹掉的潮間帶；HOLY：聖光格（M12-3）
   D.SOLID = [0, 4, 5, 8, 10, 13];   // 走不過去的圖塊（水看得穿、走不過）
 
   // 區域：第 1 章
@@ -158,9 +158,43 @@
                monsters: ['abyssHand', 'gazeEye', 'tentacle', 'reflection'], up: 'heart1', down: 'heart3', wp: true },
     heart3:  { id: 'heart3',  name: '深淵之心 第3層', see: '深淵的最底下，一面黑色的水鏡；鏡子裡站著的，是主角自己',
                type: 'dungeon', ch: 4, style: 'abyss', w: 40, h: 30, mlvl: 28, dens: 1.2,
-               monsters: ['abyssHand', 'gazeEye', 'reflection'], up: 'heart2', boss: 'mirror' }
+               monsters: ['abyssHand', 'gazeEye', 'reflection'], up: 'heart2', boss: 'mirror' },
+    // ---------- 第 5 章：誓約之巔（M12）----------
+    // M12-3：雪、白石、聖光。holyf：這一區的聖騎士看你的腐化決定敵友（D.HOLY_FACTION）；gen.holy：聖光格占地板的比例
+    camp5:    { id: 'camp5',    name: '山門營地',     type: 'camp',    ch: 5, w: 24, h: 18, mlvl: 0,
+                monsters: [], down: 'pilgrim', wp: true },
+    pilgrim:  { id: 'pilgrim',  name: '朝聖之路', event: 'note_pilgrim', eventAt: 0.6, see: '雪坡上的朝聖路，石階一路往山頂延伸；路邊坐著、躺著三百年來沒走到山頂的人，全被雪蓋住了',
+                type: 'field',   ch: 5, style: 'snow',  w: 44, h: 32, mlvl: 28, safe: 10,
+                monsters: ['frozenPilgrim', 'snowWolf', 'oathGhost'], up: 'camp5', side: 'sword1', next: 'holycity', wp: true, gen: { wall: 0.4 } },
+    sword1:   { id: 'sword1',   name: '劍塚 第1層', see: '第五位聖者的墓，地上插滿三百年來守誓者留下的劍，有些劍還在發光',
+                type: 'dungeon', ch: 5, style: 'swordtomb', w: 36, h: 28, mlvl: 29,
+                monsters: ['swordSpirit', 'tombKnight', 'oathGhost'], up: 'pilgrim', down: 'sword2', wp: true },
+    sword2:   { id: 'sword2',   name: '劍塚 第2層', type: 'dungeon', ch: 5, style: 'swordtomb', w: 36, h: 28, mlvl: 30,
+                monsters: ['swordSpirit', 'tombKnight', 'oathGhost'], up: 'sword1', elite: 0.25, boss: 'sword' },
+    holycity: { id: 'holycity', name: '白燭聖城', event: 'c13', eventAt: 0.7, see: '白燭騎士團的總院，白石街道一塵不染，每一個轉角都站著聖騎士；地上有幾塊石板在發光',
+                type: 'field',   ch: 5, style: 'holycity', w: 46, h: 34, mlvl: 30, dens: 1.3, safe: 10, holyf: true,
+                monsters: ['paladin', 'inquisitor', 'priest', 'hound'], up: 'pilgrim', side: 'bell', next: 'stair1', wp: true, gen: { wall: 0.36, holy: 0.05 } },
+    stair1:   { id: 'stair1',   name: '天梯 第1層', see: '一路往上的白色石階，越往上光越刺眼，石階兩旁跪著石頭天使',
+                type: 'dungeon', ch: 5, style: 'heaven', w: 40, h: 30, mlvl: 31, dens: 1.5, holyf: true,
+                monsters: ['stoneAngel', 'penitent', 'lightWarden', 'paladin'], up: 'holycity', down: 'stair2', wp: true, gen: { holy: 0.12 } },
+    stair2:   { id: 'stair2',   name: '天梯 第2層', type: 'dungeon', ch: 5, style: 'heaven', w: 40, h: 30, mlvl: 31, dens: 1.5, holyf: true,
+                monsters: ['stoneAngel', 'penitent', 'lightWarden', 'inquisitor'], up: 'stair1', down: 'hall', elite: 0.25, gen: { holy: 0.12 } },
+    bell:     { id: 'bell',     name: '鐘樓', event: 'c14', eventAt: 'last', see: '聖城邊上的老鐘樓，一口比房子還大的鐘吊在頂上；鐘下坐著一個很老的女人',
+                type: 'dungeon', ch: 5, style: 'belltower', w: 36, h: 28, mlvl: 32,
+                monsters: ['bellEcho', 'deafMonk'], up: 'holycity' },
+    hall:     { id: 'hall',     name: '七聖者之廳', event: 'saint7', eventAt: 0.75, see: '七根白石柱子圍成的大廳，其中四根已經暗了；大廳盡頭有人在等',
+                type: 'field',   ch: 5, style: 'hall', w: 46, h: 34, mlvl: 32, dens: 1.3, safe: 10, holyf: true, elite: 0.2,
+                monsters: ['paladin', 'inquisitor', 'oathShade'], up: 'stair2', down: 'summit1', wp: true, gen: { wall: 0.38, holy: 0.06 } },
+    summit1:  { id: 'summit1',  name: '誓約之巔 第1層', see: '山頂的風雪裡全是白光，看不清哪裡是雪、哪裡是光',
+                type: 'dungeon', ch: 5, style: 'peak', w: 40, h: 30, mlvl: 33, dens: 1.5,
+                monsters: ['oathShade', 'lightWarden', 'snowWolf'], up: 'hall', down: 'summit2', wp: true, gen: { holy: 0.08 } },
+    summit2:  { id: 'summit2',  name: '誓約之巔 第2層', type: 'dungeon', ch: 5, style: 'peak', w: 40, h: 30, mlvl: 33, dens: 1.5,
+                monsters: ['oathShade', 'lightWarden', 'stoneAngel', 'frozenPilgrim'], up: 'summit1', down: 'summit3', wp: true, gen: { holy: 0.08 } },
+    summit3:  { id: 'summit3',  name: '誓約之巔 第3層', see: '山頂的祭壇，七根柱子圍成一圈；三百年前七位聖者就站在這裡立誓',
+                type: 'dungeon', ch: 5, style: 'peak', w: 40, h: 30, mlvl: 34, dens: 1.2,
+                monsters: ['oathShade', 'lightWarden', 'stoneAngel'], up: 'summit2', boss: 'oath', gen: { holy: 0.08 } }
   };
-  D.CHAPTERS = { 1: { name: '霜燭修道院', camp: 'camp' }, 2: { name: '沉沙商都', camp: 'camp2' }, 3: { name: '雨港與腐林', camp: 'camp3' }, 4: { name: '倒懸之城', camp: 'camp4' } };
+  D.CHAPTERS = { 1: { name: '霜燭修道院', camp: 'camp' }, 2: { name: '沉沙商都', camp: 'camp2' }, 3: { name: '雨港與腐林', camp: 'camp3' }, 4: { name: '倒懸之城', camp: 'camp4' }, 5: { name: '誓約之巔', camp: 'camp5' } };
   // 第 2 章開局的懸賞：看第 1 章抉擇三
   D.BOUNTY0 = { ch1_warden: 40, c3_devour: 10, c3_seal: 0 };
   D.SOUTH = {
@@ -170,6 +204,19 @@
   };
   // 出海（M9-1）：第 2 章抉擇三之後，從傳送點搭灰鷗號去霧雨港
   // 前往鏡湖（M11-1）：看第 3 章抉擇三
+  // 前往誓約之巔（M12-1）：第 4 章抉擇三做完之後；開局四種看抉擇三
+  D.SUMMIT = {
+    lines: ['你離開鏡湖往北走。越往北，雪越大，路上的朝聖者越多，沒有一個人往回走。',
+            '第七天清晨，雪停了。誓約之巔就在眼前，整座山從山腳亮到山頂，像一根插在地上的白燭。山腳的石砌驛站前，騎士團的旗被風拉得筆直。'],
+    see: { c12_break: '主角擊碎倒影之後，身上的黑氣淡了許多；一路往北走到誓約之巔的山腳，山門的聖騎士看了主角一眼，讓開了路，總院派了人來接',
+           c12_accept: '主角和倒影合而為一，一路往北走到誓約之巔的山腳；山門的聖光一碰到主角就發出嘶嘶聲，守門的聖騎士拔出了劍，主角只好繞到朝聖者走的舊路',
+           ch4_warden: '主角登上了倒懸王座；倒懸之城跟著主角浮出湖面，一路漂到誓約之巔的山腳停下。墮落者在山腳搭起黑色的帳篷，等主角帶他們上山；山上的騎士團把這當成宣戰',
+           c12_free: '主角帶著蘭希離開了倒懸之城；蘭希認得這座山——她三百年前就是從這裡走下去的。她帶主角走一條只有聖者知道的近路，到了山腳' },
+    log: { c12_break: '🛡️ 山門的聖騎士讓開了路。總院派人來接你。',
+           c12_accept: '🌑 山門的聖光碰到你，發出嘶嘶聲。聖騎士拔出了劍；你繞到了朝聖者走的舊路。',
+           ch4_warden: '⛧ 倒懸之城跟著你浮出湖面，停在山腳。墮落者搭起了黑帳，等你帶他們上山。',
+           c12_free: '🏮 蘭希認得這條路。她帶你走了聖者才知道的近路——天梯第 1 層的傳送點已經亮了。' }
+  };
   D.LAKE = {
     lines: ['灰鷗號沿著河往內陸開了三天，河道窄到船過不去，剩下的路你用走的。',
             '第五天傍晚，你看見了鏡湖。湖面黑得像一面鏡子，鏡子裡掛著一座倒過來的城。湖岸的舊燈塔下，白燭騎士團的最後一面旗還插著。'],
@@ -264,6 +311,31 @@
     hangedCorpse: { name: '倒吊的屍體', ch: '💀', hp: [22, 28], dmg: [5, 8],  xp: 26, undead: true, hang: true },
     gazeEye:      { name: '凝視之眼',   ch: '👁️', hp: [26, 32], dmg: [4, 7],  xp: 28, still: true, ranged: true, gaze: true },
     abyssHand:    { name: '深淵之手',   ch: '🖐️', hp: [30, 38], dmg: [5, 9],  xp: 26, still: true, entangle: true },
+    // ---------- 第 5 章（M12-3）----------
+    // holy：攻擊帶聖光，你腐化「沾染」以上時傷害 +25%；judge：在你身上做審判記號（3 回合內下一次受傷 ×1.5，腐化越高越常用）
+    // bless：替身邊的同伴加一層護盾（擋下一次傷害）；confess：倒下時替你回 5% 生命（腐化「動搖」以下）
+    // bell：每 6 回合敲一次，看得見牠的你暈 1 回合；chill（冰凍）：命中讓你變慢；pack：一群 4～6 隻；holyf：聖騎士，看你的腐化決定敵友
+    frozenPilgrim:{ name: '凍死的朝聖者', ch: '🧊', hp: [30, 36], dmg: [5, 8],  xp: 30, slow: true, undead: true, chill: true, chillP: 0.3, res: { cold: 50 } },
+    snowWolf:     { name: '雪狼',       ch: '🐺', hp: [16, 20], dmg: [3, 6],  xp: 22, fast: true, chill: true, chillP: 0.25, pack: true, res: { cold: 30 } },
+    oathGhost:    { name: '守誓的幽魂', ch: '👻', hp: [22, 28], dmg: [4, 7],  xp: 28, undead: true, holy: true },
+    swordSpirit:  { name: '劍魂',       ch: '🗡️', hp: [20, 26], dmg: [6, 9],  xp: 28, fast: true },
+    tombKnight:   { name: '守墓騎士',   ch: '🛡️', hp: [46, 56], dmg: [6, 10], xp: 34, slow: true, undead: true, holy: true },
+    paladin:      { name: '白燭聖騎士', ch: '⚜️', hp: [40, 48], dmg: [6, 10], xp: 34, holy: true, holyf: true },
+    inquisitor:   { name: '審判官',     ch: '⚖️', hp: [30, 36], dmg: [5, 8],  xp: 32, judge: true, holyf: true },
+    priest:       { name: '白燭祭司',   ch: '🙏', hp: [20, 24], dmg: [3, 6],  xp: 30, ranged: true, holy: true, bless: true, holyf: true },
+    hound:        { name: '騎士團獵犬', ch: '🐕', hp: [18, 22], dmg: [4, 7],  xp: 22, fast: true, holyf: true },
+    stoneAngel:   { name: '石天使',     ch: '👼', hp: [50, 60], dmg: [6, 10], xp: 34, slow: true, holy: true, res: { cold: 30, fire: 30 } },
+    penitent:     { name: '懺悔者',     ch: '🙇', hp: [22, 28], dmg: [5, 8],  xp: 26, confess: true },
+    lightWarden:  { name: '光之守衛',   ch: '💠', hp: [26, 32], dmg: [4, 7],  xp: 30, ranged: true, holy: true },
+    bellEcho:     { name: '鐘聲的回音', ch: '🔔', hp: [18, 24], dmg: [3, 6],  xp: 28, still: true, ranged: true, bell: true },
+    deafMonk:     { name: '聾掉的修士', ch: '🧎', hp: [30, 36], dmg: [6, 9],  xp: 28, enrage: true },
+    oathShade:    { name: '誓言之影',   ch: '👤', hp: [30, 38], dmg: [5, 9], xp: 34, holy: true, judge: true },
+    // ---------- 第 5 章首領（M12-4）----------
+    sword: { name: '劍之聖者', reveal: { all: '第五位聖者守了三百年的劍塚；他最後一次倒下前說：他向神祈禱了三百年，神從來沒有回應過' }, ch: '⚔️', hp: [85, 95], dmg: [7, 11], xp: 2000, boss: true, undead: true,
+             deathLog: ['劍之聖者第三次跪下，這一次沒有再站起來。手裡的火劍熄了，劍塚裡所有的劍一起低鳴了一聲。', '「我向神祈禱了三百年，」遺骸的下顎動了動，「他一次都沒有回答。我守的到底是誰的誓言？」', '📜 他胸甲裡夾著一張發黃的紙，是七位聖者的名單——第七個名字的位置，是空的。'] },
+    oath: { name: '大誓約', reveal: { all: '大誓約碎開的時候，裡面七張臉一起說：這個誓不是跟神立的，是我們七個人彼此立的' }, ch: '✨', hp: [225, 235], dmg: [7, 10], xp: 4000, boss: true, phases: true, holy: true,
+            deathLog: ['那團白光從中間裂開，七張臉一張一張暗下去。', '「這個誓，不是跟神立的。」七個聲音一起說，「是我們七個人，彼此立的。」', '祭壇中間，一個看不出男女老少的人站在那裡，安安靜靜地看著你。'] },
+    shade: { name: '誓言之影', ch: '👤', hp: [40, 40], dmg: [6, 9], xp: 0 },
     // ---------- 第 4 章首領（M11-4）----------
     ago: { name: '第一位斷誓者・亞戈', reveal: { all: '他最後說：深淵裡沒有怪物，只有人丟掉的自己；三百年前，他是第一個把自己丟進去的人' }, ch: '🗡️', hp: [180, 190], dmg: [7, 11], xp: 1700, boss: true, fallen: true,
            deathLog: ['亞戈單膝跪進水裡，碎掉的光環沉了下去。', '「你以為深淵裡住著怪物？」他笑了，「深淵裡只有人丟掉的自己。我丟得最早，所以我在最底下等了三百年。」', '📜 他身上最後一道沒斷的鎖鏈上，蠟封寫著：「我發誓，永遠不放下這把劍。」'] },
@@ -527,6 +599,75 @@
         see: '主角拉起蘭希的手，帶她離開王座；第四位聖者三百年來第一次離開這座城，倒懸之城在身後一層一層崩塌、沉回湖底。蘭希上了湖岸，第一次聞到湖面上的風',
         log: '你拉起她的手。她愣了一下，燈掉在地上，碎了。你們一路往上跑，身後的城一層一層塌下去。' }
     ] };
+  // ---------- 第 5 章劇情與抉擇（M12-7）----------
+  D.EVENTS.note_pilgrim = { title: '沒走到山頂的人', icon: '❄️',
+    text: '石階旁邊坐著一排人，全被雪蓋住了。最前面那個還握著一根拐杖，臉朝著山頂。\n他們的衣服各不相同：三百年前的、一百年前的、去年的。每個人懷裡都抱著一張寫了字的紙。',
+    opts: [{ t: '抽出最前面那個人懷裡的紙', fx: { flag: 'note_pilgrim' }, see: '朝聖之路的石階旁坐著三百年來沒走到山頂的朝聖者，全凍在雪裡，臉都朝著山頂；每個人懷裡都抱著一張寫了誓言的紙，最前面那張寫著「我發誓，走到山頂之前不回頭」',
+      log: '紙上只有一行字：「我發誓，走到山頂之前不回頭。」他沒有回頭。他也沒有走到。' }] };
+  D.EVENTS.c13 = { title: '抉擇一　大審判', icon: '⚖️', choice: true,
+    text: '白燭聖城的法庭坐滿了聖騎士。總長寒衣坐在最上面，手邊一疊判決書，厚得像一本書。\n書記官把你這一路做過的事一件一件念出來：鹿角村、商都、港口、倒懸之城。念完，整座法庭安靜下來。\n「你有什麼要說的？」寒衣問。',
+    opts: [
+      { t: '認罪受罰', d: '接受淨化。腐化 −10（洗不掉的部分還是洗不掉），但生命上限永久 −5%；聖騎士對你再友善一階，寒衣會來營地。', need: { noWarden: true }, fx: { flag: 'c13_confess' },
+        see: '主角在法庭上認罪，跪下接受白燭的淨化；聖光從頭上淋下來，燒掉了一部分黑，也燒掉了一點主角自己。寒衣走下來，親手扶起主角：「我在山門營地等你。」',
+        log: '光很燙。燙完之後，你覺得身上輕了一點，也少了一點什麼。寒衣把你扶起來：「我在營地等你。」' },
+      { t: '要求以決鬥代替審判', d: '當場打一群精英聖騎士。打贏了就無罪：聖騎士對你再友善一階，還有一件總院的暗金。', fx: { flag: 'c13_duel' },
+        see: '主角拒絕被審判，要求照白燭的古法以決鬥代替；寒衣同意了，法庭的聖騎士圍成一圈，最強的幾個拔劍走進圈裡',
+        log: '寒衣舉起手：「依古法。」幾名聖騎士拔劍走進圈裡。打贏他們，你就無罪。' },
+      { t: '撕掉判決書', d: '腐化 +6。聖城從此全城敵對，之後在山上受到的聖光傷害 ×1.5。', fx: { flag: 'c13_tear', corr: 6 },
+        see: '主角走上去，把那疊判決書當著所有聖騎士的面撕成兩半；整座法庭同時拔劍，寒衣沒有動，只是看著主角，像在看一個她早就料到的結局',
+        log: '紙撕開的聲音很響。下一刻，整座法庭的劍一起出鞘。' }
+    ] };
+  D.EVENTS.c14 = { title: '抉擇二　鐘樓', icon: '🔔', choice: true,
+    text: '鐘下坐著一個很老的女人，手裡握著鐘繩。她每天敲一次，敲了三百年。\n「我老了，敲不動了，」鐘之聖者說，「這口鐘一敲，會把一路上死掉的人的名字喊一遍：鹿角村、商都、港口、倒懸之城。你要怎麼做？」',
+    opts: [
+      { t: '替她敲鐘', d: '記起每一個死去的人。獲得 1 技能點；最終首領第一階段少一個誓言之影。', fx: { flag: 'c14_ring', skillPts: 1 },
+        see: '主角接過鐘繩，替鐘之聖者敲了這一次鐘；鐘聲把一路上死去的人的名字一個一個喊出來，主角每一個都記得',
+        log: '鐘響了。名字一個一個落下來，你每一個都記得。老人閉上眼睛，笑了。' },
+      { t: '讓鐘就此沉默', d: '鐘之聖者終於可以休息。屬性點 +5。', fx: { flag: 'c14_silence', attrPts: 5 },
+        see: '主角輕輕把鐘繩從鐘之聖者手裡拿開，讓這口鐘從此沉默；老人靠在鐘下，三百年來第一次睡著了',
+        log: '你把鐘繩放下。鐘沒有響。老人靠著鐘睡著了，睡得很沉。' },
+      { t: '把鐘聲交給深淵', d: '所有名字落進深淵，變成你的力量。腐化 +8、獲得 1 技能點。', fx: { flag: 'c14_abyss', corr: 8, skillPts: 1 },
+        see: '主角敲響了鐘，卻把喊出來的每一個名字都交給了深淵；名字一個一個落進黑暗，變成主角身上的力量，鐘之聖者看著主角，哭了',
+        log: '鐘響了。名字一個一個落下來——落進你身體裡。你變強了。老人在哭。' }
+    ] };
+  D.EVENTS.saint7 = { title: '第七位聖者', icon: '🕯️',
+    text: '大廳盡頭站著一個人，看不出男女老少，聲音很平靜。\n「我在等你，」第七位聖者說，「三百年前，我為了大誓約放棄了自己的名字。後來的人把我叫做神。」',
+    textBy: {
+      knight: '大廳盡頭站著一個人，身後是一扇門——霜燭修道院地下那扇門，你被逐出騎士團那一夜離開的那扇門。\n「你發誓守在那扇門前，」第七位聖者說，「門一直在這裡等你。」',
+      mage: '大廳盡頭站著一個人，手裡托著一團灰白色的火——你被逐出灰塔時帶走的那團灰燼之火。\n「你以為這團火是你偷來的，」第七位聖者說，「它是三百年前我交給灰塔保管的。」',
+      hunter: '大廳盡頭站著一個人，手裡拿著一根灰色的羽毛——灰羽獵人的信物，你在那一夜轉身跑掉時丟下的那一根。\n「灰羽獵人的誓言只有一句，」第七位聖者說，「不後退。你記得嗎？」' },
+    seeBy: {
+      knight: '七聖者之廳：第七位聖者站在霜燭修道院那扇門前等主角。主角當年發誓守在那扇門前，後來被偽造的信騙走；門後是第一封印，門一直在等主角回來',
+      mage: '七聖者之廳：第七位聖者手托灰燼之火等主角。主角以為那團火是自己偷來、害自己被逐出灰塔的禁忌之火，其實是三百年前第七位聖者交給灰塔保管的封印之火',
+      hunter: '七聖者之廳：第七位聖者拿著主角在燒村那一夜丟下的灰羽。灰羽獵人的誓言只有一句：不後退；主角那一夜轉身跑了' },
+    opts: [{ t: '「你就是神？」', fx: { flag: 'saint7_met' }, see: '第七位聖者說：神從來沒有回應過任何人，大誓約不是跟神立的，是七位聖者彼此立的；他放棄名字站在中間當見證，後人把他當成了神。大誓約每三百年要續約一次，今年就是第三百年；深淵一路叫出主角的身分，是在問主角要不要來立這個誓。第一次那句「你早就背棄過一次了」，就是他的聲音',
+      log: '「我不是神。我只是一個把名字交出去的人。」他看著你，「山頂上，有人要立下一個三百年的誓言。我在那裡等你。」' }] };
+  D.EVENTS.c15 = { title: '抉擇三　下一個三百年', icon: '🕯️', choice: true, ending: true,
+    text: '大誓約碎了。祭壇中間，第七位聖者安安靜靜地站著。\n「封印還要再撐三百年，」他說，「得有人用自己的身體和名字，立下新的誓言。」\n「誰來？」',
+    opts: [
+      { t: '立下新的誓約', d: '你以自己的名字成為第八位聖者，大誓約再撐三百年；你留在山頂。（腐化「侵蝕」以下）', need: { maxStage: 3 }, fx: { flag: 'c15_oath' },
+        see: '主角走到祭壇中間，決定以自己的名字立下新的大誓約，成為第八位聖者，留在山頂守下一個三百年', speak: true,
+        log: '你走到祭壇中間。七根柱子同時亮起來，等你開口。' },
+      { t: '打破大誓約', d: '七座封印同時斷掉，神聖之力和深淵一起消失。世界上不再有聖騎士，也不再有墮落者；你回到營地。', fx: { flag: 'c15_break' },
+        see: '主角決定打破大誓約：七座封印會同時斷掉，神聖之力和深淵一起從世界上消失，沒有聖騎士、也沒有墮落者，人得學著自己守承諾', speak: true,
+        log: '你舉起手。七根柱子在等你的那一句話。' },
+      { t: '成為深淵之主', d: '你吞下大誓約，七座封印全變成你的東西。（腐化「墮落」以上，或走過取代路線）', need: { stage: 4, orWarden: true }, fx: { flag: 'c15_abyss' },
+        see: '主角把碎掉的大誓約吞了下去，七座封印、神聖之力和深淵全變成主角的東西；第七位聖者看著主角，沒有阻止，像是早就知道會這樣',
+        log: '白光的碎片在你嘴裡化開，又冷又甜。七座封印同時在你身體裡打開。' },
+      { t: '一起立誓', d: '蘭希和營地裡願意的人跟你一起分擔誓約，沒有人得一個人變成封印。（帶蘭希離開倒懸之城的人才有這條路）', need: { flag: 'c12_free' }, fx: { flag: 'c15_together' },
+        see: '蘭希提著燈走上祭壇，營地裡願意的同伴一個一個跟上來，和主角一起把手放在祭壇上，分擔新的大誓約；沒有人得一個人變成封印',
+        log: '蘭希第一個走上來，把手放在你的手上。然後是第二隻、第三隻。' }
+    ] };
+  // 大審判（M12-7）：認罪 → 腐化 −confessCorr、生命上限永久 −confessHp%；決鬥 → 叫出 duelN 個精英聖騎士
+  D.C13 = { confessCorr: 10, confessHp: 5, duelN: 4,
+    duelWin: '最後一名聖騎士跪下。寒衣站起來：「依古法，你無罪。」她把總院的一件寶物交到你手上。' };
+  // 四種結局（M12-7）
+  D.ENDINGS = {
+    c15_oath: { name: '第八位聖者', text: '你在祭壇上說出了那句誓言。七根柱子亮了，然後是第八根。\n大誓約又撐了三百年。山下的人不會知道是誰撐住的——就像三百年前，也沒有人記得第七位聖者的名字。\n你留在山頂。每天，你都能看見營火在山腳亮著。' },
+    c15_break: { name: '沒有神的早晨', text: '你說出了那句話。七座封印同時斷掉，聲音很輕，像冰裂開。\n第二天早上，世界上沒有聖騎士了，也沒有墮落者。聖光熄了，深淵也安靜了。\n人們得學著自己守承諾。你回到營地，營火還在燒。' },
+    c15_abyss: { name: '深淵之主', text: '七座封印全在你身體裡。修道院的、商都的、港口的、倒懸之城的、山頂的。\n你走下山的時候，雪在你腳邊融化，又在你身後結成黑色的冰。\n深淵終於有了主人。它一直在問的那個問題，你用自己回答了。' },
+    c15_together: { name: '眾人的誓言', text: '那一夜，祭壇上站滿了人。每個人說的誓言都不一樣，有的很長，有的只有一句。\n大誓約沒有落在任何一個人身上。它被分成了很多份，每一份都很輕。\n天亮的時候，蘭希提著燈站在你旁邊。燈火往上燒。' },
+    chapters: [['c3', '第 1 章'], ['c6', '第 2 章'], ['c9', '第 3 章'], ['c12', '第 4 章'], ['c13', '第 5 章抉擇一'], ['c14', '第 5 章抉擇二']] };
   D.C12 = { attrAll: 3, sanUp: 20 };   // 接納倒影：所有屬性 +3；帶蘭希離開：理智上限 +20
   D.C10_LIE = { chance: 0.25, pack: 3,
     log: '有人在街上指著你：「就是他！宴上說謊的那個！」幾個墮落者拔出了刀。' };
@@ -626,12 +767,28 @@
     fullplate:   { name: '全身板甲', slot: 'armor', lvl: 26, def: [44, 60], ch: '🥋', tier: 4 },
     gauntlets:   { name: '鐵手套', slot: 'gloves', lvl: 22, def: [5, 9],   ch: '🧤', tier: 4 },
     greaves:     { name: '戰靴',   slot: 'boots',  lvl: 22, def: [5, 9],   ch: '🥾', tier: 4 },
-    platebelt:   { name: '鐵板腰帶', slot: 'belt', lvl: 22, def: [5, 9],   ch: '🎗️', tier: 4 }
+    platebelt:   { name: '鐵板腰帶', slot: 'belt', lvl: 22, def: [5, 9],   ch: '🎗️', tier: 4 },
+    // 第 5 章（M12-6）：第五階，物品等級 28 起，數值約第四階的 1.4 倍
+    paladinsword:{ name: '聖騎士劍', slot: 'weapon', lvl: 28, dmg: [17, 41], ch: '🗡️', tier: 5 },
+    candlestaff: { name: '白燭杖',   slot: 'weapon', lvl: 28, dmg: [7, 28],  ch: '🪄', tier: 5 },
+    judgeaxe:    { name: '審判戰斧', slot: 'weapon', lvl: 29, dmg: [21, 46], ch: '🪓', tier: 5 },
+    snowbow:     { name: '雪原長弓', slot: 'weapon', lvl: 30, dmg: [13, 50], ch: '🏹', tier: 5, bow: true, range: 7, needDex: 100 },
+    oathgreat:   { name: '誓約巨劍', slot: 'weapon', lvl: 31, dmg: [21, 57], ch: '🗡️', tier: 5 },
+    holymaul:    { name: '聖錘',     slot: 'weapon', lvl: 32, dmg: [29, 67], ch: '🔨', tier: 5 },
+    holyshield:  { name: '白燭聖盾', slot: 'shield', lvl: 28, def: [28, 38], ch: '🛡️', tier: 5 },
+    whitehelm:   { name: '白盔',     slot: 'helm',   lvl: 28, def: [13, 21], ch: '⛑️', tier: 5 },
+    holyrobe:    { name: '聖袍',     slot: 'armor',  lvl: 28, def: [13, 24], ch: '👘', tier: 5 },
+    paladinplate:{ name: '聖騎士胸甲', slot: 'armor', lvl: 29, def: [38, 50], ch: '🥋', tier: 5 },
+    silverplate: { name: '白銀板甲', slot: 'armor',  lvl: 32, def: [62, 84], ch: '🥋', tier: 5 },
+    holygaunt:   { name: '聖手甲',   slot: 'gloves', lvl: 28, def: [7, 13],  ch: '🧤', tier: 5 },
+    snowboots:   { name: '雪靴',     slot: 'boots',  lvl: 28, def: [7, 13],  ch: '🥾', tier: 5 },
+    oathbelt:    { name: '誓約腰帶', slot: 'belt',   lvl: 28, def: [7, 13],  ch: '🎗️', tier: 5 }
   };
   // 物品等級到這裡以上，掉落時有 tier2Chance 的機率只從第二階底材裡挑
   D.TIER2 = { minIlvl: 8, chance: 0.75 };
   D.TIER3 = { minIlvl: 15, chance: 0.75 };
-  D.TIER4 = { minIlvl: 22, chance: 0.75 };   // 第 4 章：物品等級 22 起，75% 掉第四階   // 第 3 章：物品等級 15 起，75% 掉第三階
+  D.TIER4 = { minIlvl: 22, chance: 0.75 };
+  D.TIER5 = { minIlvl: 28, chance: 0.75 };   // 第 5 章：物品等級 28 起，75% 掉第五階   // 第 4 章：物品等級 22 起，75% 掉第四階   // 第 3 章：物品等級 15 起，75% 掉第三階
 
   // 詞綴：slots＝可以出現的部位；v＝數值範圍（會隨物品等級略為提高）
   const WEAPONISH = ['weapon', 'ring', 'amulet'];
@@ -664,7 +821,10 @@
     // 第 3 章（只出在黃裝以上、物品等級 15 起）
     { name: '退潮', key: 'ebb', v: [15, 30], slots: ['boots', 'belt', 'gloves', 'armor'], rare: true, minIlvl: 15, fmt: '漲潮時傷害 +{v}%、嗆水少受 {v}%' },
     // 第 4 章（只出在黃裝以上、物品等級 22 起）
-    { name: '安神', key: 'calmPct', v: [10, 25], slots: ['helm', 'amulet', 'ring', 'belt'], rare: true, minIlvl: 22, fmt: '理智下降 −{v}%' }
+    { name: '安神', key: 'calmPct', v: [10, 25], slots: ['helm', 'amulet', 'ring', 'belt'], rare: true, minIlvl: 22, fmt: '理智下降 −{v}%' },
+    // 第 5 章（只出在黃裝以上、物品等級 28 起）
+    { name: '聖輝', key: 'holyPct', v: [15, 35], slots: ['weapon', 'gloves', 'amulet', 'ring'], rare: true, minIlvl: 28, fmt: '站在聖光格上時傷害 +{v}%' },
+    { name: '遮光', key: 'wardPct', v: [10, 25], slots: ['armor', 'helm', 'shield', 'boots', 'belt'], rare: true, minIlvl: 28, fmt: '受到的聖光傷害 −{v}%' }
   ];
   D.SUFFIXES = [
     { name: '之力', key: 'str', v: [1, 5], slots: null, fmt: '+{v} 力量', scale: true },
@@ -780,6 +940,26 @@
     { id: 'u_fourthlamp', name: '第四盞燈', base: 'amulet', mods: { mfPct: 50, lootPct: 25, calmPct: 25, ene: 8 }, lore: '七盞聖燈只剩這一盞還亮著。燈芯是誰的頭髮，沒有人知道。' },
     // 首領必掉（不會隨機出現）
     { id: 'u_brokenhalo', name: '碎光環', base: 'amulet', boss: 'ago', mods: { crit: 12, ls: 6, hp: 40, calmPct: 30, steadyPct: 30 }, lore: '亞戈頭上那圈光環的碎片。三百年來，它一直在等下一個斷誓的人。' },
+    // ---------- 第 5 章暗金（M12-6）----------
+    // 騎士
+    { id: 'u_dawnoath', name: '黎明之誓', base: 'oathgreat', mods: { edPct: 110, str: 16, tree_oath: 1, holyPct: 30 }, lore: '第一位上山的騎士在黎明時立下的誓。三百年來，每個握過它的人都沒有活著下山。' },
+    { id: 'u_whiteaegis', name: '白燭聖盾', base: 'holyshield', mods: { defPct: 120, dmgRed: 8, wardPct: 30, resAll: 15 }, lore: '盾面上的白燭圖樣是用聖騎士的血畫的。光照在上面，會自己彎開。' },
+    // 法師
+    { id: 'u_firstcandle', name: '第一根白燭', base: 'candlestaff', mods: { tree_fire: 1, tree_frost: 1, mp: 60, holyPct: 30, fire: 10 }, lore: '白燭騎士團點起的第一根蠟燭，燒了三百年還沒燒完。火是白的，不燙手。' },
+    { id: 'u_snowrobe', name: '雪夜聖袍', base: 'holyrobe', mods: { ene: 22, resAll: 25, mp: 60, wardPct: 25 }, lore: '鐘樓那位老修女年輕時穿的袍子。衣擺縫著三百個小結，一年一個。' },
+    // 獵人
+    { id: 'u_lastarrow', name: '雪原的最後一箭', base: 'snowbow', mods: { edPct: 100, dex: 16, crit: 18, tree_bow: 1 }, lore: '弓弦上綁著一根灰羽。射出去的箭從來不回頭，就像當初的誓言。' },
+    { id: 'u_pilgrimboots', name: '朝聖者之靴', base: 'snowboots', mods: { dex: 14, dodge: 22, wardPct: 20, sight: 1 }, lore: '從路邊凍死的朝聖者腳上脫下來的。鞋底磨穿了，他離山頂只差三百級。' },
+    // 通用
+    { id: 'u_judgevisor', name: '審判官的面甲', base: 'whitehelm', mods: { hp: 50, resAll: 18, crit: 8, defPct: 60 }, lore: '面甲沒有眼洞。審判官說，看不見的人才判得公正。' },
+    { id: 'u_keptbelt', name: '守誓腰帶', base: 'oathbelt', mods: { str: 12, vit: 12, potPct: 70, wardPct: 20 }, lore: '腰帶內側寫滿了誓言，每守住一個，就有人在旁邊畫一道。最後一個沒有畫。' },
+    { id: 'u_bellring', name: '鐘之戒', base: 'ring', mods: { hpRegen: 10, resAll: 15, mpRegen: 3, ene: 8 }, lore: '鐘樓的鐘舌上掉下來的一小塊銅。貼在耳邊，還聽得見鐘聲。' },
+    { id: 'u_penitenthand', name: '懺悔者的手', base: 'holygaunt', mods: { ar: 180, crit: 15, lifeKill: 8, holyPct: 20 }, lore: '戴上它，你會想跪下。忍住不跪的人，手會變得很穩。' },
+    { id: 'u_silverbody', name: '白銀之軀', base: 'silverplate', mods: { defPct: 90, thorns: 22, dmgRed: 6, resAll: 18 }, lore: '天梯上一尊石天使的胸甲。它跪了三百年，膝蓋的地方磨得發亮。' },
+    { id: 'u_seventhname', name: '第七個名字', base: 'amulet', mods: { mfPct: 55, lootPct: 30, wardPct: 20, ene: 10 }, lore: '護符背面有七行刻字，第七行被刮掉了。刮痕很新，像是昨天才刮的。' },
+    // 首領必掉（不會隨機出現）
+    { id: 'u_threeblades', name: '三把劍', base: 'paladinsword', boss: 'sword', mods: { edPct: 120, str: 12, dex: 12, crit: 15, cold: 10, fire: 10 }, lore: '劍之聖者最後拔出的那三把劍，熔在一起打成的一把。劍身一半結霜、一半發燙。' },
+    { id: 'u_greatoath', name: '大誓約的碎片', base: 'amulet', boss: 'oath', mods: { resAll: 25, hp: 60, holyPct: 30, wardPct: 30, str: 6, dex: 6, vit: 6, ene: 6 }, lore: '那團白光碎掉時留下的一小片。握在手裡，聽得見七個人一起說話。' },
     { id: 'u_yourself', name: '你自己', base: 'ring', boss: 'mirror', mods: { str: 8, dex: 8, vit: 8, ene: 8, resAll: 20, steadyPct: 40 }, lore: '倒影碎掉之後留下的戒指。內側刻著的名字，是你的。' },
     // 不會隨機掉落（fixed）：第 2 章「以女王的血封印」綺菈不在時，出海前由艾絲黛交給你
     { id: 'u_kira_ring', name: '綺菈的金戒', base: 'ring', fixed: true, mods: { hp: 30, resAll: 12, mpRegen: 2, lootPct: 15 }, lore: '戒圈內側刻著歷代商王的續誓詞。最後一行是新刻的，字跡還很淺：「這一次，是我自己選的。」' },
@@ -841,7 +1021,14 @@
              skills: [[1, 'shackle'], [4, 'warden']], ch4: true, priceMul: 2, needFlag: 'loen_saved', needWhy: '救出洛恩之後，他才肯離開斷誓者之塔' },
     nichang: { name: '夢魔・霓裳', ch: '🦋', role: '夢魔', desc: '外城酒館的夢魔，靠別人的夢過活。她說你的夢很吵，所以想跟著你，看看你到底在怕什麼。',
              hp: 44, dmg: [4, 7], def: 10, range: 5, grow: { hp: 6, dmg: 0.85, def: 2 },
-             skills: [[1, 'charm'], [4, 'soothe']], ch4: true, priceMul: 2, needCorr: 2, needCity: 1 }
+             skills: [[1, 'charm'], [4, 'soothe']], ch4: true, priceMul: 2, needCorr: 2, needCity: 1 },
+    // 第 5 章（M12-6）：只在山門營地（晨星）、山門或黑帳營地（無鋒）雇得到，價格 ×2
+    chenxing: { name: '白燭聖騎士・晨星', ch: '⚜️', role: '聖騎士', desc: '白燭騎士團最年輕的聖騎士，二十出頭，盾比人還寬。總長派她來看著你，她說她是自己要來的。',
+             hp: 100, dmg: [6, 10], def: 30, range: 1, grow: { hp: 14, dmg: 1.0, def: 6 },
+             skills: [[1, 'holyShield'], [4, 'guardian']], ch5: true, ch5Camp: ['summit'], priceMul: 2, maxCorr: 3 },
+    wufeng: { name: '劍塚的亡靈劍士・無鋒', ch: '🗡️', role: '亡靈劍士', desc: '劍塚裡沒有名字的亡靈，看不出年紀。劍之聖者倒下之後，他從墓裡走出來，說他的劍還沒有主人。',
+             hp: 70, dmg: [7, 12], def: 18, range: 1, grow: { hp: 10, dmg: 1.1, def: 4 },
+             skills: [[1, 'quickSlash'], [4, 'drawCut']], ch5: true, ch5Camp: ['summit', 'blackcamp'], priceMul: 2, needFlag: 'dead_sword', needWhy: '打倒劍之聖者之後，他才會從劍塚走出來' }
   };
   D.MERC_SKILL = {
     volley:     { name: '連射', desc: '每 4 回合一次射出兩箭', cd: 4 },
@@ -861,7 +1048,11 @@
     shackle:    { name: '鎖住', desc: '命中的敵人 2 回合不能移動，冷卻 5 回合', cd: 5 },
     warden:     { name: '看守', desc: '你身邊 1 格內的敵人改打他（3 回合），冷卻 8 回合', cd: 8 },
     charm:      { name: '魅惑', desc: '讓一隻非首領敵人 3 回合內攻擊牠的同伴，冷卻 7 回合', cd: 7 },
-    soothe:     { name: '安撫', desc: '每 10 回合替你回 10 理智', cd: 10 }
+    soothe:     { name: '安撫', desc: '每 10 回合替你回 10 理智', cd: 10 },
+    holyShield: { name: '聖盾', desc: '你在她身邊 2 格內時，受到的聖光傷害 −50%' },
+    guardian:   { name: '守護', desc: '替你擋下一次攻擊（你在她身邊 2 格內），冷卻 8 回合', cd: 8 },
+    quickSlash: { name: '連斬', desc: '一回合砍兩下，冷卻 4 回合', cd: 4 },
+    drawCut:    { name: '拔劍', desc: '下一擊必定暴擊（兩倍傷害），冷卻 7 回合', cd: 7 }
   };
   D.MERC_PRICE = { hire: 40, revive: 30 };   // ×傭兵等級
   D.MERC_SLOTS = ['weapon', 'armor', 'helm'];
@@ -881,7 +1072,7 @@
   D.TOWN = {
     stock: [ { kind: 'pot', id: 'hp', price: 25 }, { kind: 'pot', id: 'mp', price: 25 },
              { kind: 'mat', id: 'scroll_id', price: 30 }, { kind: 'mat', id: 'scroll_tp', price: 40 },
-             { kind: 'pot', id: 'herb', price: 60, camp: 'ship' }, { kind: 'pot', id: 'calm', price: 120, camp: ['lake', 'gate'] } ],   // 草藥只有灰鷗號的蘿珊賣
+             { kind: 'pot', id: 'herb', price: 60, camp: 'ship' }, { kind: 'pot', id: 'calm', price: 120, camp: ['lake', 'gate'] }, { kind: 'pot', id: 'ward', price: 200, camp: ['summit', 'blackcamp'] } ],   // 草藥只有灰鷗號的蘿珊賣
     gearCount: [6, 8], magicChance: 0.25,
     identifyPrice: 20,      // 每件
     purifyPrice: 20,        // 每點腐化
@@ -1215,10 +1406,160 @@
         lines: ['你走到城門口的時候，我就在王座上看著你。', '三百年了，終於有人走進來，而不是被丟進來。'] }
     ]
   };
+  // 第 5 章：山門營地（M12-2）——最終會合，湖岸營地（或城門）的人全部跟上山（follow5）
+  D.CAMPS.summit = {
+    name: '山門營地',
+    intro: '誓約之巔山腳的朝聖者驛站。石牆圍成一圈，牆上的缺口就是通往山頂的石階；營火燒了一整夜，雪還是沒有停。',
+    look: { T: '⛺', F: '🔥' },
+    map: [
+      '########################',
+      '########################',
+      '########################',
+      '###########>.###########',
+      '#########......TT#######',
+      '######.TT......TT..#####',
+      '#####..TT........TT.####',
+      '####.B...........TT.####',
+      '####................####',
+      '####TT.....FF.....TT####',
+      '####TT.....FF.....TT####',
+      '####...............W####',
+      '####................####',
+      '#####..TT.......TT..####',
+      '######.TT.......TT######',
+      '###########..###########',
+      '###########O.###########',
+      '########################'
+    ],
+    start: [12, 12], box: 'stash', tentPlaces: ['mytent', 'theirtent'], tentName: '帳篷', tentIcon: '⛺',
+    npcs: [
+      { id: 'altar', name: '誓言祭壇', ch: '🛐', x: 12, y: 8, svc: ['oath'], noAI: true,
+        title: '誓言祭壇　三百年來，每個上山的人都在這裡立誓',
+        lines: ['石台上刻滿了名字，最底下的已經磨平了。'] },
+      { id: 'hed', name: '赫德老爹', ch: '🔨', x: 6, y: 7, svc: ['shop', 'stash'],
+        title: '赫德老爹　跟著補給車上山的鐵匠',
+        lines: ['山上的騎士團訂了一車鐵，我跟著送上來，順便把鋪子也搬來了。', '山上的光會咬人。你身上那點黑，自己心裡有數。',
+                '刀我照磨。上山之前，把該說的話都說了。', '我打了一輩子鐵……最後一把，我替你打。'] },
+      { id: 'aura', name: '奧菈婆婆', ch: '🔮', x: 5, y: 11, svc: ['respec'],
+        title: '奧菈婆婆　盲眼占卜師',
+        lines: ['三百年前我就看見這座山了，孩子。所有的線都從這裡開始，也在這裡打結。', '命運還能再改一次。最後一次了。',
+                '婆婆摸不到你的線了。……不，在這裡，還有一根。'] },
+      { id: 'envoy', name: '騎士團的聯絡人', ch: '📯', x: 13, y: 4, svc: ['quest'], cond: { notFlag: 'sum_leia' },
+        title: '騎士團的聯絡人　白燭聖城派來的年輕騎士',
+        lines: ['總長命我在這裡等你。上山之前，你得先過聖城的審判。', '山門的人說你身上有黑氣。我看不出來……也許是我不想看出來。',
+                '總長說，墮落的人走不到山頂。我希望她說錯了。'] },
+      { id: 'marin', name: '麥琳・朵恩', ch: '📖', x: 9, y: 6, svc: ['identify'], follow5: true,
+        title: '麥琳・朵恩　流亡學者',
+        lines: ['七根柱子、七個名字。史書寫錯的不只一件，寫對的只有一件：他們確實是在這座山上立的誓。', '拿來。山上的東西都很舊，舊到上面的字我得用猜的。',
+                '你知道我最想看的是什麼嗎？大誓約的原文。……上去之後，念給我聽。'] },
+      { id: 'loen', name: '洛恩', ch: '📜', x: 10, y: 5, svc: ['identify'], follow5: true,
+        title: '書記官・洛恩　倒懸之城的書記官',
+        lines: ['你的那一頁快寫滿了。剩下的，你自己寫。', '拿來。這把劍上刻過誓——三百年前的字，我認得。',
+                '總要有人記得。到了山頂，我替你記最後一行。'] },
+      { id: 'kald', name: '卡爾德・灰鬃', ch: '🪓', x: 16, y: 7, svc: ['merc'], follow5: true,
+        title: '卡爾德・灰鬃　傭兵隊長',
+        lines: ['最後一程了。要人，開口；這次我不收你錢……開玩笑的，照收。', '弟兄們說，從霜燭修道院一路跟到這裡，值了。',
+                '你回來的時候，我們還在這裡。不管你變成什麼樣子。'] },
+      { id: 'leia', name: '蕾雅娜', ch: '🛡️', x: 12, y: 5, svc: ['quest'], follow5: true,
+        title: '蕾雅娜・霍斯特　白燭騎士團殘部的指揮',
+        lines: ['總長在半山腰的聖城等你。她要先審你，才肯放你上山。', '從灰燼哨站到這裡……我燒過一個村子，你背過一個誓。我們誰也沒資格審誰。',
+                '我跟你走到這裡，不是因為騎士團。你知道的。', '上去吧。不管你在山頂說什麼，我都站在你這邊。'] },
+      { id: 'iris', name: '伊蘿絲修女', ch: '🕯️', x: 9, y: 10, svc: ['purify'], heal: true, follow5: true,
+        title: '伊蘿絲修女　白燭的修女',
+        lines: ['山上的光好亮……我的禱詞在這裡終於有回音了。可那不是神的聲音。', '坐下來，讓我替你包紮。最後一次也好。',
+                '你身上的黑氣碰到山上的光會痛。我陪你痛。', '我的禱詞碰不到你了。可是我還在這裡。'] },
+      { id: 'seth', name: '賽斯', ch: '🩺', x: 14, y: 10, svc: ['purify'], heal: true, follow5: true,
+        title: '賽斯　瘟疫醫生',
+        lines: ['高山的空氣治不了病，可是能讓人睡得著。你昨晚睡著了嗎？', '坐下，看著我。說說你在山上看見了什麼。',
+                '我治得了病，治不了想要那種平靜的人。……但我還是會試。'] },
+      { id: 'rosa', name: '蘿珊', ch: '⚓', x: 6, y: 12, svc: ['shop'], follow5: true,
+        title: '蘿珊　灰鷗號船長',
+        lines: ['船停在最近的河口，再往北船就沒用了。我把貨全背上來了。', '雪山上賣不了魚。賣你藥水倒是剛好。',
+                '你那股味道……算了。這是最後一批貨，算你便宜。'] },
+      { id: 'vio', name: '薇歐', ch: '🌿', x: 18, y: 12, svc: ['talk'], follow5: true,
+        title: '薇歐　守林人',
+        lines: ['山上沒有樹。……所以我的根在發抖。', '雪很乾淨。變成樹之前，我想看一次雪。現在看到了。',
+                '你身上的根跟我的長在一起了。上山的時候，帶著它們。', '別怕。長成樹的時候，不痛的。'] },
+      { id: 'mola', name: '墨菈', ch: '🕯️', x: 10, y: 13, svc: ['merc'], follow5: true,
+        title: '墨菈　暗祭司',
+        lines: ['山上的光好吵。山頂那個東西在叫你，叫得比深淵還大聲。', '騎士團的人不知道，山頂那個不是神。我知道。'] },
+      { id: 'faceless', name: '無面者', ch: '🎭', x: 13, y: 14, svc: ['faceless'], cond: { corr: 3, orFlag: ['c3_devour', 'ch1_warden', 'c6_devour', 'c9_devour'] },
+        title: '無面者　黑市商人',
+        lines: ['……', '……', '……', '山上的貨不多。結晶，照收。', '同類。山頂的東西，我替你看過了。', '主人。最後一盞燈，你自己點。'] },
+      { id: 'lanxi', name: '蘭希', ch: '🏮', x: 8, y: 8, svc: ['talk'], follow5: true,
+        title: '燈之聖者・蘭希　第四位聖者',
+        lines: ['三百年前，我就是從這條石階走下去的。那天下著跟今天一樣的雪。', '叫我蘭希就好。山頂上的人還記得我的名字，可我不想讓他們叫。',
+                '你的斷誓，我聽過。最後一個誓，我想聽你親口說。', '如果你要一個人上去……不。這次不行。'] },
+      // 抉擇一（白燭聖城的審判）之後才會來的人：旗標在 M12-7 接上
+      { id: 'hanyi', name: '寒衣', ch: '⚔️', x: 15, y: 8, svc: ['purify'], heal: true, cond: { flag: 'hanyi_join', maxCorr: 3 },
+        title: '總長・寒衣　白燭騎士團的總長',
+        lines: ['騎士團的總長不該離開聖城。可是審判結束了，我想看看你怎麼走完這段路。', '坐下。聖光我還借得到一點，替你壓一壓身上的黑氣。',
+                '三百年來，我們每年續一次小誓，從來沒有人問過大誓約該不該續下去。你是第一個問的人。', '你身上的黑……我不該放你上山的。可是我還是放了。'] }
+    ]
+  };
+  // 黑帳營地（M12-2）：第 1～4 章任何一次取代路線；倒懸之城的墮落者跟到山腳，服務改由他們提供
+  D.CAMPS.blackcamp = {
+    name: '黑帳營地',
+    intro: '誓約之巔山腳的一圈黑帳。黑色的蠟燭插在雪裡，營火是紫色的；墮落者們看著山頂，等你帶他們上去。',
+    look: { T: '⛺', F: '🔥' },
+    map: [
+      '########################',
+      '########################',
+      '########################',
+      '###########>.###########',
+      '######........TT...#####',
+      '####...B......TT.TT.####',
+      '###..............TTTT###',
+      '##.................TT.##',
+      '##.TT......FF.......TT##',
+      '##.TT......FF......WTT##',
+      '##.TT...............TT##',
+      '##.TT...............TT##',
+      '###..TT...........TT.###',
+      '###..TT.TT.....TT.TT.###',
+      '#####...TT.....TT..#####',
+      '###########..###########',
+      '###########O.###########',
+      '########################'
+    ],
+    start: [12, 11], box: 'stash', tentPlaces: ['blacktent', 'theirtent'], tentName: '黑帳', tentIcon: '⛺',
+    npcs: [
+      { id: 'altar', name: '誓言祭壇', ch: '🛐', x: 14, y: 10, svc: ['oath'], noAI: true,
+        title: '誓言祭壇　黑帳裡也有人在立誓',
+        lines: ['石台被搬進了黑帳，上面的名字被人用刀刮掉了一半。'] },
+      { id: 'gatekeep', name: '守門人', ch: '🗝️', x: 12, y: 5, svc: ['merc', 'quest'],
+        title: '守門人　倒懸之城的守門人',
+        lines: ['城跟著您浮到了山腳，我們也跟來了。要人，吩咐一聲。', '山上的騎士在磨劍。他們知道我們要上去。', '主人，最後一道門了。這一次，我替您守。'] },
+      { id: 'faceless', name: '無面者', ch: '🎭', x: 5, y: 9, svc: ['shop', 'faceless'],
+        title: '無面者　黑帳的管事',
+        lines: ['……', '山上的貨不多。結晶，照收。', '主人。最後一盞燈，你自己點。'] },
+      { id: 'aura', name: '奧菈婆婆', ch: '🔮', x: 16, y: 10, svc: ['respec'],
+        title: '奧菈婆婆　盲眼占卜師',
+        lines: ['黑帳、紫火……孩子，你把整座城都帶來了。', '命運還能再改一次。最後一次了。', '婆婆摸不到你的線了。……不，在這裡，還有一根。'] },
+      { id: 'marin', name: '麥琳・朵恩', ch: '📖', x: 8, y: 7, svc: ['identify'], follow5: true,
+        title: '麥琳・朵恩　流亡學者',
+        lines: ['我跟著墮落者上山，大概是學界第一人。……別笑。', '拿來。山上的東西都很舊，舊到上面的字我得用猜的。',
+                '你走的這條路，史書不會寫。所以我來寫。'] },
+      { id: 'leia', name: '蕾雅娜', ch: '🛡️', x: 15, y: 7, svc: ['quest'], follow5: true,
+        title: '蕾雅娜　站在黑帳裡的騎士',
+        lines: ['騎士團把這裡當成戰場了。我站哪一邊，你應該知道。', '我不跪。可是我跟你上山。', '你要的那個王座……給我一個站在旁邊的位子就好。'] },
+      { id: 'mola', name: '墨菈', ch: '🕯️', x: 7, y: 11, svc: ['merc'], follow5: true,
+        title: '墨菈　暗祭司',
+        lines: ['聖光好吵。可是黑帳裡很安靜。', '山頂那個不是神。我們去把它的名字拿回來。'] },
+      { id: 'loen', name: '洛恩', ch: '📜', x: 10, y: 6, svc: ['identify'], follow5: true,
+        title: '書記官・洛恩　倒懸之城的書記官',
+        lines: ['你的那一頁快寫滿了。剩下的，你自己寫。', '拿來。這把劍上刻過誓——三百年前的字，我認得。', '總要有人記得。到了山頂，我替你記最後一行。'] },
+      { id: 'lanxi', name: '蘭希', ch: '🏮', x: 13, y: 6, svc: ['talk'], follow5: true,
+        title: '燈之聖者・蘭希　第四位聖者',
+        lines: ['三百年前，我從這條石階走下去；現在，我跟著一座城走回來。', '王座分你一半，山頂也分你一半。', '你的斷誓，我聽過。最後一個誓，我想聽你親口說。'] }
+    ]
+  };
+
 
   // 私下相處（M7-4）：可以邀請到私人地點的人，與每座營地的私人地點
   D.PRIVATE = {
-    who: { leia: 1, iris: 1, marin: 1, kald: 1, faceless: 1, xilo: 1, mola: 1, esther: 1, nova: 1, lala: 1, kira: 1, rosa: 1, seth: 1, vio: 1, mei: 1, loen: 1, lanxi: 1, nichang: 1 },
+    who: { leia: 1, iris: 1, marin: 1, kald: 1, faceless: 1, xilo: 1, mola: 1, esther: 1, nova: 1, lala: 1, kira: 1, rosa: 1, seth: 1, vio: 1, mei: 1, loen: 1, lanxi: 1, nichang: 1, hanyi: 1, chenxing: 1 },
+    maxCorr: { chenxing: 3 },   // 晨星：腐化「侵蝕」以下才發展親密（純淨路線）
     places: {
       ash: [
         { id: 'mytent', name: '你的帳篷', see: '主角自己的帳篷，篝火的光透過帆布，外面的人聲聽得到、但看不見裡面' },
@@ -1254,6 +1595,17 @@
       ]
     }
   };
+  D.PRIVATE.places.summit = [
+    { id: 'mytent', name: '你的帳篷', see: '山門營地裡主角的帳篷，帆布上積著雪，營火的光透進來；外面的人聲聽得到、但看不見裡面' },
+    { id: 'theirtent', name: '對方的帳篷', see: '對方自己的帳篷，擺著對方一路帶上山的私人物品' },
+    { id: 'belfry', name: '驛站頂樓的鐘室', see: '石砌驛站頂樓的小鐘室，鐘早就不敲了；窗外是整座發著白光的雪山，沒有人會爬上來' }
+  ];
+  D.PRIVATE.places.blackcamp = [
+    { id: 'blacktent', name: '你的黑帳', see: '黑帳營地正中央主角的帳篷，黑色的帆布，紫色的燭火；守門人守在外面，誰都進不來' },
+    { id: 'theirtent', name: '對方的黑帳', see: '對方自己的黑帳，擺著對方的私人物品' },
+    { id: 'throne', name: '倒懸王宮的寢殿', need: 'ch4_warden', see: '跟著主角浮到山腳的倒懸王宮最深處的寢殿，床和燭台倒掛在天花板上；窗外就是發著白光的雪山' }
+  ];
+
 
   D.CAMPS.abbey = {
     name: '霜燭修道院',
@@ -1358,10 +1710,70 @@
   D.CH4_TRAITS = { screamEvery: 8, screamSan: 6, screamR: 7, gazeSan: 1, gazeR: 6, chainR: 3, chainCd: 3,
     stealSkip: ['thirst', 'trim'] };
   // 倒懸之城的陣營（M11-3）：外城、王宮的墮落者，依腐化分四階，每隻生成時擲一次骰，骰點低於這個機率就是中立
-  D.BUFF_NAME = { amber: '黑琥珀的效果', holy: '聖水的效果', frost: '霜甲', aegis: '誓約之盾', avatar: '墮落化身', shrine: '祭壇的祝福' };
+  D.BUFF_NAME = { ward: '淨化護符', amber: '黑琥珀的效果', holy: '聖水的效果', frost: '霜甲', aegis: '誓約之盾', avatar: '墮落化身', shrine: '祭壇的祝福' };
   D.CITY_FACTION = { chance: [0, 0.5, 0.8, 1], label: ['敵對', '半數中立', '多數中立', '全部中立'],
     stageTier: [0, 0, 1, 1, 2, 2],                // 純淨、動搖 → 0；沾染、侵蝕 → 1；墮落以上 → 2
     upFlags: ['ch3_warden', 'c10_truth'] };       // 取代路線，或抉擇一說真話：再往上一階
+  // 劍之聖者（M12-4）：倒下三次、站起來兩次；每次站起來換一把劍：一般 → 冰劍（命中冰凍）→ 火劍（身邊兩格燒）
+  D.SWORD = { lives: 3, burnR: 2,
+    start: '劍塚最深處，一具穿著聖騎士鎧甲的遺骸拄著劍站起來，空眼眶裡亮起一點白光：「又一個來立誓的人？先過我這一關。」',
+    rise: ['', '劍之聖者倒下了——又站了起來。他從身邊的墓裡拔出一把結著霜的劍：「第二把。這把劍的主人，凍死在第三百級石階上。」',
+      '劍之聖者再一次撐著站起來，拔出最後一把劍，劍身燒成了白色：「第三把。這把劍的主人，把自己燒成了燈。」'],
+    burn: '火劍的熱浪捲過來，你身上燒了起來（{d}）。' };
+  // 大誓約三階段（M12-4）：七個誓言（叫出前幾章首領的誓言之影）→ 審判（大片聖光格、審判之光）→ 你的誓言（照職業重新守一次）
+  // shades：依序叫出；c14_ring（抉擇二替她敲鐘）少 skipRing 那一個；影子血量＝原首領的 shadeHp，影子在場時大誓約受到的傷害 −shadeRed
+  D.OATH = { phase2: 0.70, phase3: 0.35, shades: ['abbess', 'regent', 'anselia', 'mirror'], skipRing: 'regent', shadeHp: 0.35, shadeRed: 0.5, shadeGap: 2,
+    shadeEvery: 4, shadeHeal: 0.03,
+    waveEvery: 4, waveR: 3, waveSpots: 2, holyX: 2, judgeEvery: 5,
+    oath: { knight: { r: 2, bonus: 1.5, corr: 1, heal: 0.02 }, mage: { defDown: 1.25, corr: 3, heal: 0.05, grace: 3 }, hunter: { crit: 20, corr: 1, heal: 0.02, grace: 3 } },
+    lines: ['', '祭壇中間的白光裡浮出七張臉，七個聲音一起說：「你背棄過的每一個誓言，都還在這裡。」',
+      '白光往四面八方炸開：「審判。」祭壇的地板一塊一塊亮了起來。',
+      '七張臉一起轉向你，只剩一個聲音在說話——那是你第一次立誓時自己的聲音。'],
+    shade: '白光裡走出一個影子：{n}。它跟你記得的一模一樣，只是全身都是白的。（影子在場時，大誓約受到的傷害 −50%）',
+    shadeMove: { abbess: '{n}舉起雙手，冰冷的光在你周圍凝聚……', regent: '{n}敲下拍賣槌——地面在你腳邊隆起，要噴沙了！',
+      anselia: '{n}唱起聖詩，大誓約的光在歌聲裡合起來（+{h}）。', mirror: '{n}用你的「{s}」打你，造成 {d} 點傷害。' },
+    wave: '大誓約的光照向地面——那幾塊地板要變成聖光了。', waved: '地板亮了起來。這一段的聖光是平常的兩倍。',
+    judge: '一道白光從天上鎖定你站的那一格——審判之光要落下來了，快走開！', judgeHit: '審判之光落在你身上，造成 {d} 點傷害。',
+    vow: { knight: '「你發誓守在那扇門前，」它說，「然後你走開了。」一扇門出現在祭壇邊上。（待在門旁邊 2 格內：它受到的傷害 ×1.5；走開：每回合腐化 +1、它回血）',
+      mage: '「你發誓不讓火離開你的手，」它說，「然後你燒了整座書庫。」（不用火系技能：它的防禦 −25%；用了：腐化 +3、它回血）',
+      hunter: '「你發誓不後退，」它說，「然後你在那一夜轉身跑了。」（每回合跟它的距離不能變遠：暴擊 +20%；後退：腐化 +1、它回血）' },
+    broke: { knight: '你離開了門。它笑了，傷口合起來一點。', mage: '火從你手裡竄出去——它看著那團火，傷口合起來了。', hunter: '你又往後退了一步。它的光亮了一點。' },
+    kept: '你守住了。它身上的光暗了一塊。' };
+  // 誓言（M12-5）：營地的誓言祭壇、山上每區一座的祭壇都能立誓，一次一個，只在第 5 章的野外與地城算
+  // 立誓之後進入的那一區（在祭壇所在的區立誓就是那一區）清掉 clearPct 的怪物＝守住，跳出三選一獎勵；違背＝腐化 +breakCorr、誓言作廢
+  D.VOW = { clearPct: 0.7, breakCorr: 3, minTotal: 5, xpPct: 10, lootPct: 50, purify: 3,
+    list: [
+      { id: 'drink', name: '不飲', desc: '不喝任何藥水' },
+      { id: 'fall',  name: '不墮', desc: '不用墮落系技能' },
+      { id: 'home',  name: '不歸', desc: '不回營地（不用傳送點、回城卷、樓梯回營地）' },
+      { id: 'solo',  name: '獨行', desc: '不帶傭兵（立誓時傭兵先回營地等）' } ],
+    rewards: [
+      { id: 'xp', name: '經驗', desc: '得到這一級所需經驗的 10%' },
+      { id: 'loot', name: '掉寶', desc: '這一區的掉寶率 +50%，直到你離開' },
+      { id: 'purify', name: '淨化', desc: '腐化 −3（洗不掉的部分還是洗不掉）' } ],
+    log: { swear: '🛐 你把手按在祭壇上，立下誓言：「{v}」。{w}', where: '（在這一區清掉七成的怪物，就算守住。）', next: '（下一個踏進的山上區域，清掉七成的怪物就算守住。）',
+      solo: '你的傭兵們留在營地等你。', count: '🛐 誓言「{v}」從這一區開始算：清掉 {n} 隻就算守住。', few: '這一區已經沒剩多少怪物了，誓言從下一區開始算。',
+      restart: '🛐 你換了一區，誓言「{v}」從這裡重新算起。',
+      kept: '🛐 你守住了「{v}」。祭壇的光從遠處亮了一下——這一次，你沒有背棄。', broke: '🛐 你背棄了「{v}」。腐化加深——你又背棄了一次。',
+      dead: '🛐 你倒下了，誓言「{v}」也跟著作廢。', busy: '你身上已經有一個誓言了：「{v}」。',
+      xp: '你得到了 {n} 點經驗。', loot: '這一區的掉寶率 +50%，直到你離開。', purify: '身上的黑氣退了一點。' } };
+  // 第 5 章（M12-3）：聖光與聖騎士，跟倒懸之城反過來——越乾淨越友善
+  // tilePct：站在聖光格上每回合生命 ±%（依腐化六階，正數回血）；bonus：holy 怪對「沾染」以上的你傷害 +%
+  // 聖騎士四階同 CITY_FACTION.chance；stageTier：純淨、動搖 → 多數中立，沾染、侵蝕 → 半數，墮落以上 → 敵對
+  // upFlags 各往上一階；hostileFlags：全部敵對；mulFlags：聖光傷害（聖光格扣血與 holy 怪加成）再乘上去
+  D.HOLY = { tilePct: [2, 2, -2, -3, -4, -5], bonus: 25, wardStage: 1,
+    stageTier: [2, 2, 1, 1, 0, 0], label: ['全部敵對', '半數中立', '多數中立', '全部中立'],
+    upFlags: ['c12_break', 'c13_confess', 'c13_duel_win'], hostileFlags: ['ch4_warden', 'c13_tear'],
+    mulFlags: { c12_accept: 1.2, c13_tear: 1.5 },
+    judgeR: 4, judgeCd: 5, judgeChance: [0.15, 0.2, 0.3, 0.4, 0.5, 0.6], judgeMul: 1.5, judgeTurns: 3,
+    blessR: 3, blessCd: 4, confessPct: 5, confessStage: 1, bellEvery: 6, bellR: 8, packN: [2, 4],
+    log: { heal: '腳下的聖光是溫的，傷口在光裡慢慢合起來。', burn: '腳下的聖光像燒紅的鐵——你身上墮落的那一部分在冒煙。',
+      judge: '{n}舉起判決書指著你：「有罪。」一道白色的記號烙在你身上。（3 回合內下一次受傷 ×1.5）', judged: '審判的記號亮起來——這一下特別痛。',
+      bless: '{n}替{t}念了一段祝福，一層白光罩在牠身上。', blocked: '{n}身上的祝福擋下了這一擊，碎成白光。',
+      confess: '{n}倒下前看著你，像是終於說出了什麼——你身上暖了一下。（生命 +{h}）',
+      bell: '{n}響了——那聲音從骨頭裡震出來，你整個人愣在原地。（暈 1 回合）', dazed: '鐘聲還在腦子裡嗡嗡響，你站在原地回不過神。',
+      provoke: '{n}拔出劍：「以白燭之名——你不配走上這座山。」',
+      ward: '你把淨化護符掛在胸前。白光掃過你的時候，像是沒看見你身上的黑。（300 回合內，聖光與聖騎士把你當成「動搖」）', wardEnd: '淨化護符的光滅了。' } };
   // 第 3 章：第一次進區域就遇見的人（M9-2 暫代；M9-7 改成劇情事件）
   D.MEET = {
     seth_saved: { who: '賽斯', log: '🩺 你在救護院最深處的禁閉室找到了戴鳥嘴面具的醫生賽斯。他跟你回到了灰鷗號。',
@@ -1396,6 +1808,22 @@
   D.QUEST.side4 = [
     { flag: 'dead_ago', text: '（支線）鏡湖底下的沉沒的聖堂：立下大誓約的地方，和第一位斷誓者。' },
     { flag: 'c11_done', text: '（支線）倒懸王宮旁的回憶迴廊。' }
+  ];
+  // 第 5 章委託（M12-1 骨架，M12-7 補完）
+  D.QUEST.ch5 = [
+    { flag: 'visit_pilgrim', text: '走上朝聖之路，往誓約之巔去。' },
+    { flag: 'visit_holycity', text: '到半山腰的白燭聖城，見騎士團總長。' },
+    { flag: 'c13_done', text: '在白燭聖城接受大審判（抉擇一）。' },
+    { flag: 'visit_stair1', text: '登上天梯。' },
+    { flag: 'visit_hall', text: '走進七聖者之廳。' },
+    { flag: 'saint7_met', text: '見到第七位聖者。' },
+    { flag: 'visit_summit1', text: '登上誓約之巔。' },
+    { flag: 'dead_oath', text: '打倒大誓約。' },
+    { flag: 'c15_done', text: '決定誰來立下一個三百年的誓言（抉擇三）。' }
+  ];
+  D.QUEST.side5 = [
+    { flag: 'dead_sword', text: '（支線）朝聖之路旁的劍塚：打倒守了三百年的劍之聖者。' },
+    { flag: 'c14_done', text: '（支線）白燭聖城邊上的鐘樓：替鐘之聖者做決定（抉擇二）。' }
   ];
   D.QUEST.side3 = [
     { flag: 'note_ship', text: '（支線）雨碼頭外的沉船墓場：第一批運聖水的船。' },
@@ -1440,7 +1868,9 @@
     herb:  { name: '草藥', ch: '🌿', herb: 1 },
     holy:  { name: '聖水', ch: '✨', holy: true },
     // 第 4 章（M11-5）
-    calm:  { name: '安神香', ch: '🕯️', calm: 40 }
+    calm:  { name: '安神香', ch: '🕯️', calm: 40 },
+    // 第 5 章（M12-3）
+    ward:  { name: '淨化護符', ch: '🧿', ward: 300 }
   };
   // 理智（M11-5）：只在第 4 章的野外、地城會掉（營地不掉）
   // 每 tickEvery 回合 −1；腐化越深掉得越慢（stageMul，依腐化六階）；自己當根的開局再 ×selfMul

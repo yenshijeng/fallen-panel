@@ -33,6 +33,7 @@
   function sprFile(kind, o) {
     if (kind === 'mon' && o.type === 'mirror') return heroFile(E.state().p);   // 倒影：用主角現在的樣子（顏色反過來）
     if (kind === 'mon' && o.echo) return FP.IMG.merc[o.echo] || '';            // 傭兵的倒影
+    if (kind === 'mon' && o.shadeOf) return o.shadeOf === 'mirror' ? heroFile(E.state().p) : FP.IMG.mon[o.shadeOf] || '';   // 誓言之影：舊首領的立繪加白光
     if (kind === 'mon') return FP.IMG.mon[o.type] || 'mon/mon_' + o.type;
     if (kind === 'ally') return o.mid ? FP.IMG.merc[o.mid] : o.type ? (FP.IMG.mon[o.type] || 'mon/mon_' + o.type) : '';
     if (kind === 'npc') return FP.IMG.npc[o.id] || '';
@@ -83,6 +84,9 @@
     $('btnShrineYes').onclick = () => { $('shrineModal').classList.add('hidden'); E.acceptShrine(); render(); };
     $('btnShrineNo').onclick = () => { $('shrineModal').classList.add('hidden'); render(); };
     $('btnEventLater').onclick = () => { $('eventModal').classList.add('hidden'); render(); };
+    $('btnEndGo').onclick = () => { E.closeEnding(); $('endingModal').classList.add('hidden'); render(); };
+    $('btnAfter').onclick = () => { E.requestAfter(); E.closeEnding(); $('endingModal').classList.add('hidden'); render();
+      if (FP.Bridge.on) { openStory(); FP.Bridge.send({}); renderStory(); } };
     // 劇情（只在 LunaTalk 裡顯示）
     $('embedBar').classList.toggle('hidden', !FP.Bridge.on);
     $('btnStory').onclick = () => openStory(null);
@@ -152,12 +156,32 @@
 
   // ---------- 行動與兩段動畫 ----------
   let shrineShownAt = '';
+  // 結局畫面：選完抉擇三就跳出來（讀檔時沒關掉的也會再跳）
+  function showEnding() {
+    const S = E.state(); if (!S || !E.endPending() || !$('endingModal').classList.contains('hidden')) return false;
+    const en = E.endingInfo(); if (!en) return false;
+    stopWalk();
+    const eimg = FP.img('end_' + en.id.replace('c15_', ''));   // 四種結局各一張圖（M12-8）
+    $('endingModal').style.backgroundImage = eimg ? `linear-gradient(rgba(6, 5, 4, .45), rgba(6, 5, 4, .9) 60%), url("${eimg}")` : '';
+    $('endName').textContent = `「${en.name}」`;
+    $('endText').innerHTML = en.text.split('\n').map(t => `<p>${esc(t)}</p>`).join('');
+    const row = (a, b) => `<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`;
+    $('endRecord').innerHTML = row('斷誓者', `${en.who}（${en.cls}）`) + row('等級', 'Lv ' + en.lvl) + row('腐化最深到', en.peak) + row('現在', en.now) +
+      en.picks.map(x => row(x.label, x.pick)).join('') + row('一共走了', en.turns + ' 回合');
+    $('btnAfter').classList.toggle('hidden', !FP.Bridge.on);
+    $('endingModal').classList.remove('hidden');
+    return true;
+  }
+  FP.showEnding = showEnding;
   function checkShrine() {
+    if (showEnding()) return;
+    if (E.vowPick() && $('townModal').classList.contains('hidden')) { stopWalk(); talkNpc = null; openTalk(['vowreward'], '🛐 守住了誓言', '選一樣祭壇給你的東西。'); return; }
     const sh = E.shrineHere();
     if (!sh) { shrineShownAt = ''; return; }
     const key = E.state().lv.id + ':' + sh.x + ',' + sh.y;
     if (shrineShownAt === key) return;
     shrineShownAt = key; stopWalk();
+    if (sh.type === 'oath') { talkNpc = null; openTalk(['oath'], '🛐 誓言祭壇　山上每一區都有一座', '石台上刻著三百年來每一個上山的人的名字。'); return; }
     const t = sh.type === 'candle' ? D.CANDLE : D.SHRINE.types.find(x => x.id === sh.type);
     $('shrineText').innerHTML = `<div class="sh-name">「${esc(t.name)}」</div><div>${esc(t.desc)}</div>` +
       (sh.type === 'candle' ? '<div class="hint">🕯 不用付出代價。祭壇只能使用一次。</div>' : `<div class="cwarn">⛧ 代價：腐化加深（約 ${D.SHRINE.corruption} 點）</div><div class="hint">祭壇只能使用一次。</div>`);
@@ -175,10 +199,10 @@
     $('eventText').innerHTML = E.eventText(ev.id).split('\n').map(t => `<p>${esc(t)}</p>`).join('');
     const box = $('eventOpts'); box.innerHTML = '';
     for (const { i, o } of E.eventOptions(ev.id)) {
-      const b = document.createElement('button'); b.className = 'ev-opt' + (o.need ? (o.need.maxStage != null ? ' light' : ' dark') : '');
+      const b = document.createElement('button'); b.className = 'ev-opt' + (o.need ? (o.need.maxStage != null || o.need.flag ? ' light' : o.need.stage != null ? ' dark' : '') : '');
       b.innerHTML = `<b>${esc(o.t)}</b>` + (o.d ? `<small>${esc(o.d)}</small>` : '');
       b.onclick = () => {
-        $('eventModal').classList.add('hidden'); E.chooseEvent(i); render();
+        $('eventModal').classList.add('hidden'); E.chooseEvent(i); render(); showEnding();
         // 抉擇（含章末）直接交給 AI 演出
         if (FP.Bridge.on && def.choice) { openStory(); FP.Bridge.send({}); renderStory(); }
       };
@@ -490,7 +514,15 @@
     prison: ['pr-floor', 'pr-wall', ['', '⛓️', '', '']],
     memory: ['me-floor', 'me-wall', ['', '🖼️', '', '']],
     throne: ['th-floor', 'th-wall', ['', '', '🕯️', '']],
-    abyss:  ['ab-floor', 'ab-wall', ['', '', '', '']]
+    abyss:  ['ab-floor', 'ab-wall', ['', '', '', '']],
+    // 第 5 章（M12-3）
+    snow:      ['sn-floor', 'sn-wall', ['🌲', '', '🪨', '']],
+    swordtomb: ['sd-floor', 'sd-wall', ['', '🗡️', '', '']],
+    holycity:  ['hy-floor', 'hy-wall', ['', '', '🕯️', '']],
+    heaven:    ['hv-floor', 'hv-wall', ['', '', '', '']],
+    belltower: ['bt-floor', 'bt-wall', ['', '🔔', '', '']],
+    hall:      ['hl-floor', 'hl-wall', ['', '', '', '']],
+    peak:      ['pk-floor', 'pk-wall', ['', '', '', '']]
   };
   function tileLook(lv, i) {
     const t = lv.map[i], type = lv.area.type, field = type === 'field', v = lv.variant[i];
@@ -516,6 +548,7 @@
     if (t === T.NEXT) return [base + ' stair', '»'];
     if (t === T.WP) return [base + ' wp' + (E.state().wps.includes(lv.id) ? '' : ' off'), ''];
     if (t === T.QUICK) return [base + ' quick', ''];
+    if (t === T.HOLY) return [base + ' holyt', ''];
     if (t === T.TIDE) { const ti = E.tideInfo(); return [base + ' tide' + (ti && ti.warn ? ' tidewarn' : ''), '']; }
     if (t === T.SEA) return lv.area.style === 'abyss' ? ['water abyssvoid', ''] : ['water sea', ''];   // 倒影翻進深淵的地板
     return [base, ''];
@@ -633,7 +666,8 @@
           else txt = f.kind === 'gold' ? '💰' : f.item.ch;
           if (f.kind === 'gear') cls += ' it-' + f.item.rarity;
         }
-        if (lv.shrine && lv.shrine.x + lv.shrine.y * lv.w === i && lv.shrine.type === 'candle') { txt = lv.shrine.used ? '🪔' : '🕯️'; cls += ' shrine candle' + (lv.shrine.used ? ' used' : ''); }
+        if (lv.shrine && lv.shrine.x + lv.shrine.y * lv.w === i && lv.shrine.type === 'oath') { txt = '🛐'; cls += ' shrine candle' + (lv.shrine.used ? ' used' : ''); }
+        else if (lv.shrine && lv.shrine.x + lv.shrine.y * lv.w === i && lv.shrine.type === 'candle') { txt = lv.shrine.used ? '🪔' : '🕯️'; cls += ' shrine candle' + (lv.shrine.used ? ' used' : ''); }
         else if (lv.shrine && lv.shrine.x + lv.shrine.y * lv.w === i) { const si = FP.IMG.base && FP.IMG.icons.has('it_shrine'); txt = si ? '' : '⛧'; cls += ' shrine' + (lv.shrine.used ? ' used' : '') + (si ? ' gicn ic-it_shrine' : ''); }
         if (S.portal && S.portal.id === lv.id && S.portal.x + S.portal.y * lv.w === i) { txt = ''; cls += ' portal'; }
         if (lv.event && !lv.event.used && lv.event.x + lv.event.y * lv.w === i) { txt = D.EVENTS[lv.event.id].icon; cls += ' event' + (D.EVENTS[lv.event.id].choice ? ' choice' : ''); }
@@ -687,8 +721,10 @@
       const d = document.createElement('div'); d.className = 'gfx crack'; d.style.transform = posG(h.x, h.y); g.appendChild(d);
     }
     for (const mp of lv.mpend || []) for (const [x, y] of mp.cells) {
-      const d = document.createElement('div'); d.className = 'gfx warn ' + (mp.c === 'cold' ? 'cold' : 'sand'); d.style.transform = posG(x, y); g.appendChild(d);
+      const d = document.createElement('div'); d.className = 'gfx warn ' + (mp.c === 'cold' ? 'cold' : mp.c === 'holy' ? 'holy' : 'sand'); d.style.transform = posG(x, y); g.appendChild(d);
     }
+    { const vs = E.vowState(); if (vs && vs.door) {   // 騎士的誓言：那扇門
+      const d = document.createElement('div'); d.className = 'gfx oathdoor'; d.style.transform = posG(vs.door.x, vs.door.y); d.textContent = '🚪'; g.appendChild(d); } }
     for (const tp of lv.traps || []) {
       const d = document.createElement('div'); d.className = 'gfx trap'; d.style.transform = posG(tp.x, tp.y); d.textContent = '🪤'; g.appendChild(d);
     }
@@ -739,6 +775,7 @@
       if (m.faction === 'neutral') cls += ' kneel';
       if (m.faction === 'watch') cls += ' watch';
       if (m.type === 'mirror' || m.echo) cls += ' mirrored';
+      if (m.shadeOf) cls += ' shade';
       if (m.status.rot) cls += ' rotting';
       if (m.status.freeze) cls += ' frozen';
       else if (m.status.slow) cls += ' slowed';
@@ -886,7 +923,7 @@
       if (!lv.seen[i]) continue;
       const t = lv.map[i];
       miniCtx.fillStyle = FP.solid(t) && t !== T.SEA ? (t === T.WALL ? '#4a4038' : '#5a5040') : t === T.FLOOR ? (lv.vis[i] ? '#a89878' : '#6b6050')
-        : t === T.WP ? '#7fd4ff' : t === T.PORTAL ? '#b07fff' : t === T.WATER || t === T.SEA ? '#2f5f78' : t === T.TIDE ? '#4a6a70' : '#ffd34d';
+        : t === T.WP ? '#7fd4ff' : t === T.PORTAL ? '#b07fff' : t === T.WATER || t === T.SEA ? '#2f5f78' : t === T.TIDE ? '#4a6a70' : t === T.HOLY ? (lv.vis[i] ? '#fff2b0' : '#bfb37a') : '#ffd34d';
       miniCtx.fillRect(x * k, y * k, k, k);
     }
     for (const m of lv.mons) if (lv.vis[m.x + m.y * lv.w]) { miniCtx.fillStyle = '#e04040'; miniCtx.fillRect(m.x * k, m.y * k, k, k); }
@@ -916,6 +953,13 @@
     { const sv = E.sanity(); if (sv != null) ps.push(`<span class="san s${E.sanStage()}">🕯 理智 ${sv}${p.status.panic ? `（恐慌 ${p.status.panic}）` : ''}</span>`); }
     if (S.lv && S.lv.storm) ps.push('🌪 沙暴（視野 -3）');
     { const fl = E.cityFactionLabel(); if (fl) ps.push(`⚖ 墮落者：${fl}`); }
+    { const hl = E.holyFactionLabel(); if (hl) ps.push(`✨ 聖騎士：${hl}`); }
+    if (p.status.judged) ps.push(`⚖️ 審判記號 ${p.status.judged}（下一次受傷 ×1.5）`);
+    if (p.status.daze) ps.push('🔔 被鐘聲震暈');
+    if (p.buffs.ward) ps.push(`🧿 淨化護符 ${p.buffs.ward.t}`);
+    { const v = E.vowInfo(); if (v) ps.push(`🛐 誓言：${v.name}${v.pct != null ? `（已清 ${v.pct}%）` : '（下一區開始算）'}`); }
+    if (E.vowLoot()) ps.push('🎁 誓言的獎勵：掉寶率 +50%');
+    { const vs = E.vowState(); if (vs) ps.push(`🕯 ${{ knight: '不離開這扇門', mage: '不讓火離開手', hunter: '不後退' }[vs.vow]}：${vs.ok ? '守住了' : '違背了'}`); }
     { const ti = E.tideInfo(); if (ti) ps.push(ti.high ? `🌊 漲潮（${ti.left} 回合後退）` : ti.warn ? `🌊 快漲潮了（${ti.left}）` : `🌊 退潮（${ti.left} 回合後漲）`); }
     if (p.buffs.amber) ps.push(`🟤 黑琥珀 ${p.buffs.amber.t}`);
     if (p.plague) ps.push(`🦠 疫病 ${p.plague} 層（最大生命 −${p.plague * D.PLAGUE.hpPct}%、回血變慢）`);
@@ -1280,7 +1324,7 @@
 
   // ---------- 城鎮 ----------
   let townTab = 'shop', talkSvc = [], talkNpc = null;
-  const SVC_NAME = { talk: '交談', shop: '商店', stash: '倉庫', identify: '鑑定', merc: '傭兵', purify: '淨化', respec: '洗點', quest: '委託', faceless: '黑市', wp: '傳送點' };
+  const SVC_NAME = { talk: '交談', shop: '商店', stash: '倉庫', identify: '鑑定', merc: '傭兵', purify: '淨化', respec: '洗點', oath: '立誓', vowreward: '獎勵', quest: '委託', faceless: '黑市', wp: '傳送點' };
   // ---------- 劇情頁（M5：LunaTalk 的 AI 演出，面板讀回來顯示） ----------
   let storyNpc = null;
   function openStory(npc) {
@@ -1401,7 +1445,7 @@
         openTalk(['talk'], `${md.ch} ${md.name}　你的${md.role}傭兵`, '', picTag(FP.IMG.merc[t.merc], 'npc-pic'));
         return true;
       }
-      talkNpc = n ? { id: n.id, name: n.name, title: n.title || n.name, line: E.npcLine(n) } : null;
+      talkNpc = n && !n.noAI ? { id: n.id, name: n.name, title: n.title || n.name, line: E.npcLine(n) } : null;
       if (n) openTalk(n.svc, `${n.ch} ${n.title || n.name}`, E.npcLine(n), picTag(FP.IMG.npc[n.id], 'npc-pic'));
       else openTalk(t.svc, `📦 ${t.title}`, t.line);
       return true;
@@ -1445,10 +1489,10 @@
     const h = t => { const d = document.createElement('h3'); d.textContent = t; box.appendChild(d); };
     if (townTab === 'wp') {
       h('傳送點');
-      const wps = E.waypoints(), two = wps.some(w => w.ch > 1) || E.canGoSouth() || E.canSail() || E.canGoLake();
-      for (const ch of [1, 2, 3, 4]) {
+      const wps = E.waypoints(), two = wps.some(w => w.ch > 1) || E.canGoSouth() || E.canSail() || E.canGoLake() || E.canGoSummit();
+      for (const ch of [1, 2, 3, 4, 5]) {
         const L = wps.filter(w => w.ch === ch);
-        if (two) { if (!L.length && !(ch === 2 && E.canGoSouth()) && !(ch === 3 && E.canSail()) && !(ch === 4 && E.canGoLake())) continue; box.insertAdjacentHTML('beforeend', `<div class="wp-ch">第 ${ch} 章　${esc(D.CHAPTERS[ch].name)}</div>`); }
+        if (two) { if (!L.length && !(ch === 2 && E.canGoSouth()) && !(ch === 3 && E.canSail()) && !(ch === 4 && E.canGoLake()) && !(ch === 5 && E.canGoSummit())) continue; box.insertAdjacentHTML('beforeend', `<div class="wp-ch">第 ${ch} 章　${esc(D.CHAPTERS[ch].name)}</div>`); }
         for (const w of L)
           box.appendChild(row(`<div class="iname normal">✴ ${esc(w.name)}</div>` + (w.sealed ? '<div class="isub cwarn">🎯 重金懸賞：城衛封住了這座傳送點，要從枯運河走進城</div>' : ''),
             w.here ? btn('你在這裡', () => {}, 'ghost', true) : w.sealed ? btn('被封鎖', () => {}, 'ghost', true) : btn('傳送', () => { E.useWaypoint(w.id); closeTown(); })));
@@ -1461,17 +1505,26 @@
         if (ch === 4 && E.canGoLake())
           box.appendChild(row(`<div class="iname unique">🕯 前往鏡湖</div><div class="isub">離開灰鷗號往內陸走，到鏡湖岸邊的湖岸營地，開始第 4 章。之後隨時可以從傳送點回來。</div>`,
             btn('出發', () => { closeTown(); act(() => E.goLake()); })));
+        if (ch === 5 && E.canGoSummit())
+          box.appendChild(row(`<div class="iname unique">🏔 前往誓約之巔</div><div class="isub">離開鏡湖往北走，到誓約之巔山腳的營地，開始第 5 章（最終章）。之後隨時可以從傳送點回來。</div>`,
+            btn('出發', () => { closeTown(); act(() => E.goSummit()); })));
       }
       box.insertAdjacentHTML('beforeend', '<p class="hint">每個區域入口附近都有一座傳送點，第一次走上去就會啟動。</p>');
     } else if (townTab === 'quest') {
       const qlist = (L, side) => { let cur = true; for (const st of L) { const done = st.flag && S.flags[st.flag]; const cls = done ? 'q-done' : side ? 'q-todo' : cur ? 'q-cur' : 'q-todo';
         box.insertAdjacentHTML('beforeend', `<div class="qstep ${cls}">${done ? '✔' : !side && cur ? '▶' : '・'} ${esc(st.text)}</div>`); if (!done) cur = false; } };
+      if (S.flags.ch5_start) {
+        h('第 5 章　誓約之巔');
+        qlist(D.QUEST.ch5);
+        h('支線');
+        qlist(D.QUEST.side5, true);
+      }
       if (S.flags.ch4_start) {
-        h('第 4 章　倒懸之城');
+        h(S.flags.ch5_start ? '第 4 章　倒懸之城（已完成）' : '第 4 章　倒懸之城');
         qlist(D.QUEST.ch4);
         h('支線');
         qlist(D.QUEST.side4, true);
-        if (S.flags.c12_done) box.insertAdjacentHTML('beforeend', '<div class="qstep q-cur">【第 4 章　完】第 5 章將在之後的版本開放。</div>');
+        if (S.flags.c12_done && !S.flags.ch5_start) box.insertAdjacentHTML('beforeend', `<div class="qstep q-cur">${E.ch5Open() ? '【第 4 章　完】在傳送點選「前往誓約之巔」，開始第 5 章。' : '【第 4 章　完】第 5 章將在之後的版本開放。'}</div>`);
       }
       if (S.flags.ch3_start) {
         h(S.flags.ch4_start ? '第 3 章　雨港與腐林（已完成）' : '第 3 章　雨港與腐林');
@@ -1606,12 +1659,13 @@
       }
     } else if (townTab === 'merc') {
       h('雇用');
-      box.insertAdjacentHTML('beforeend', `<p class="hint">雇用價格＝你的等級 × ${D.MERC_PRICE.hire}（傭兵與你同級；沙漠來的貴三成，灰鷗號上的貴五成，倒懸之城來的貴一倍）。一次帶一位，雇過的都留在名冊。</p>`);
+      box.insertAdjacentHTML('beforeend', `<p class="hint">雇用價格＝你的等級 × ${D.MERC_PRICE.hire}（傭兵與你同級；沙漠來的貴三成，灰鷗號上的貴五成，倒懸之城和山上來的貴一倍）。一次帶一位，雇過的都留在名冊。</p>`);
       for (const id in D.MERCS) {
         const md = D.MERCS[id], why = E.canHire(id);
         if (md.ch2 && !S.flags.ch2_start) continue;
         if (md.ch3 && !S.flags.ch3_start) continue;
         if (md.ch4 && !S.flags.ch4_start) continue;
+        if (md.ch5 && !S.flags.ch5_start) continue;
         const sk = md.skills.map(([lv, k]) => `${D.MERC_SKILL[k].name}（Lv${lv}）：${D.MERC_SKILL[k].desc}`).join('<br>');
         box.appendChild(row(`<div class="iname normal">${md.ch} ${md.name}　<small>${md.role}</small></div><div class="ilines">${esc(md.desc)}<br>${sk}</div>` +
           (why && why !== '金幣不夠' ? `<div class="sc-why">${esc(why)}</div>` : ''),
@@ -1643,6 +1697,17 @@
           }
         }
       }
+    } else if (townTab === 'oath') {
+      const V = D.VOW, cur = E.vowInfo();
+      h('立誓');
+      box.insertAdjacentHTML('beforeend', '<p class="hint">一次只能立一個誓言，只在第 5 章的山上算。立誓之後進入的那一區（在山上的祭壇立誓就是那一區）清掉七成的怪物就算守住，可以三選一拿獎勵；違背了，腐化 +3、誓言作廢。倒下的話誓言作廢，不算背棄。</p>');
+      if (cur) box.insertAdjacentHTML('beforeend', `<div class="emptyslot">你身上已經有一個誓言：「${esc(cur.name)}」${cur.pct != null ? `（已清 ${cur.pct}%）` : ''}。</div>`);
+      for (const v of V.list) box.appendChild(row(`<b>「${esc(v.name)}」</b><span class="mut">　${esc(v.desc)}</span>`,
+        btn('立誓', () => { if (E.swear(v.id)) closeTown(); }, '', !E.canSwear())));
+    } else if (townTab === 'vowreward') {
+      h('守住誓言的獎勵（三選一）');
+      for (const r of D.VOW.rewards) box.appendChild(row(`<b>${esc(r.name)}</b><span class="mut">　${esc(r.desc)}</span>`,
+        btn('選這個', () => { if (E.vowReward(r.id)) closeTown(); }, '', !E.vowPick())));
     } else if (townTab === 'respec') {
       const cost = E.respecCost();
       h('洗點');
@@ -1661,7 +1726,7 @@
     Numpad7: [-1,-1], Numpad9: [1,-1], Numpad1: [-1,1], Numpad3: [1,1],
     KeyK: [0,-1], KeyJ: [0,1], KeyH: [-1,0], KeyL: [1,0], KeyY: [-1,-1], KeyU: [1,-1], KeyB: [-1,1], KeyN: [1,1]
   };
-  function anyModal() { return ['bagModal', 'skillModal', 'classModal', 'townModal', 'shrineModal', 'eventModal', 'storyModal', 'rankModal', 'noticeModal', 'saveModal', 'clModal'].some(id => !$(id).classList.contains('hidden') && !(id === 'storyModal' && docked())); }
+  function anyModal() { return ['endingModal', 'bagModal', 'skillModal', 'classModal', 'townModal', 'shrineModal', 'eventModal', 'storyModal', 'rankModal', 'noticeModal', 'saveModal', 'clModal'].some(id => !$(id).classList.contains('hidden') && !(id === 'storyModal' && docked())); }
   function onKey(e) {
     const tg = e.target && e.target.tagName;
     if (tg === 'TEXTAREA' || tg === 'INPUT') { if (e.code === 'Escape' && docked()) e.target.blur(); return; }
@@ -1730,7 +1795,7 @@
         if (store.mode === 'memory') errBar();
       }
       const saved = store && store.get(FP.CONFIG.saveKey);
-      if (saved && E.load(saved)) { curLevel = null; lastLogSeq = -1; render(); }
+      if (saved && E.load(saved)) { curLevel = null; lastLogSeq = -1; render(); showEnding(); }
       else openClassSelect();
       FP.Bridge.start();
       FP.Notice.load().then(() => { if (FP.Notice.shouldPop()) openNotice(); });
